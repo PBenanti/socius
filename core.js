@@ -130,7 +130,198 @@
     return { terms: terms, results: results };
   }
 
-  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search };
+
+  // ------------------------------------------------------------------ parole
+  var WORD = /[\p{L}\p{N}]+/gu;
+
+  /* Forma canonica: le sole parole, minuscole e senza accenti, separate da uno spazio,
+     con uno spazio in testa e in coda (così ' parola ' trova solo parole intere). */
+  function canon(text) {
+    var m = normalize(text).match(WORD);
+    return m ? ' ' + m.join(' ') + ' ' : ' ';
+  }
+  function docCanon(d) { return d.canon || (d.canon = canon(d.text || '')); }
+
+  /* Posizioni [inizio, fine] nel testo originale delle parole da `first` a `last` (comprese). */
+  function wordSpan(text, first, last) {
+    var re = new RegExp(WORD.source, 'gu');
+    var norm = normalize(text);
+    var m, i = 0, start = -1, end = -1;
+    while ((m = re.exec(norm)) !== null) {
+      if (i === first) start = m.index;
+      if (i === last) { end = m.index + m[0].length; break; }
+      i++;
+    }
+    return (start === -1 || end === -1) ? null : { pos: start, len: end - start };
+  }
+
+  // ------------------------------------------------------------------ autoripetizione
+  function hashRange(str, from, to) {
+    var h = 0x811c9dc5;
+    for (var i = from; i < to; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+  var BUCKET_BITS = 20;
+
+  /* Indice dei gruppi di `n` parole del corpus, presi ogni `k` parole.
+     Interrogando il testo nuovo a ogni parola, ogni coincidenza di almeno n + k - 1 parole viene trovata. */
+  function buildShingleIndex(docs, opts) {
+    opts = opts || {};
+    var n = opts.n || 5, k = opts.k || 4;
+    var spacesOf = new Array(docs.length);
+    var M = 0;
+    for (var d = 0; d < docs.length; d++) {
+      var c = docCanon(docs[d]);
+      var cnt = 0;
+      for (var i = 0; i < c.length; i++) if (c.charCodeAt(i) === 32) cnt++;
+      var sp = new Int32Array(cnt);
+      var j = 0;
+      for (i = 0; i < c.length; i++) if (c.charCodeAt(i) === 32) sp[j++] = i;
+      spacesOf[d] = sp;
+      var wc = cnt - 1;
+      if (wc >= n) M += Math.floor((wc - n) / k) + 1;
+    }
+    var H = new Uint32Array(M), D = new Uint32Array(M), P = new Uint32Array(M);
+    var m = 0;
+    for (d = 0; d < docs.length; d++) {
+      c = docs[d].canon; sp = spacesOf[d]; wc = sp.length - 1;
+      for (j = 0; j + n <= wc; j += k) {
+        H[m] = hashRange(c, sp[j] + 1, sp[j + n]); D[m] = d; P[m] = sp[j]; m++;
+      }
+    }
+    // ordinamento per secchi sui bit alti dell'impronta
+    var nb = 1 << BUCKET_BITS, shift = 32 - BUCKET_BITS;
+    var start = new Uint32Array(nb + 1);
+    for (i = 0; i < M; i++) start[(H[i] >>> shift) + 1]++;
+    for (i = 0; i < nb; i++) start[i + 1] += start[i];
+    var fill = start.slice(0, nb);
+    var SH = new Uint32Array(M), SD = new Uint32Array(M), SP = new Uint32Array(M);
+    for (i = 0; i < M; i++) { var q = fill[H[i] >>> shift]++; SH[q] = H[i]; SD[q] = D[i]; SP[q] = P[i]; }
+    return { n: n, k: k, size: M, docs: docs, start: start, shift: shift, H: SH, D: SD, P: SP };
+  }
+
+  /* Cerca nel corpus i passi del testo nuovo già scritti altrove.
+     Uso: var sc = repeatScanner(testo, docs, { index }); while (!sc.done) sc.step(500); sc.results() */
+  function repeatScanner(newText, docs, opts) {
+    opts = opts || {};
+    var index = (opts.index && opts.index.docs === docs) ? opts.index : buildShingleIndex(docs, opts);
+    var n = index.n, minWords = opts.minWords || (index.n + index.k - 1);
+    var words = normalize(newText).match(WORD) || [];
+    var covered = new Array(docs.length).fill(0);   // per documento: prima parola non ancora coperta
+    var runs = [];
+    var i = 0;
+    var sc = { done: words.length < n, total: words.length, progress: 0, index: index };
+
+    function one(i) {
+      var inner = words.slice(i, i + n).join(' ');
+      var h = hashRange(inner, 0, inner.length);
+      var b = h >>> index.shift;
+      var probe = null;
+      for (var q = index.start[b]; q < index.start[b + 1]; q++) {
+        if (index.H[q] !== h) continue;
+        var d = index.D[q];
+        if (covered[d] > i) continue;
+        var c = docs[d].canon, p = index.P[q];
+        if (!probe) probe = ' ' + inner + ' ';
+        if (!c.startsWith(probe, p)) continue;
+        // estensione in avanti
+        var endNew = i + n, endC = p + probe.length;
+        while (endNew < words.length) {
+          var w = words[endNew];
+          if (c.substr(endC, w.length + 1) !== w + ' ') break;
+          endC += w.length + 1; endNew++;
+        }
+        // estensione all'indietro
+        var startNew = i, startC = p;
+        while (startNew > 0) {
+          var bw = words[startNew - 1];
+          if (startC - bw.length - 1 < 0 || c.substr(startC - bw.length - 1, bw.length + 1) !== ' ' + bw) break;
+          startC -= bw.length + 1; startNew--;
+        }
+        covered[d] = endNew;
+        var len = endNew - startNew;
+        if (len >= minWords) {
+          var firstWord = 0;
+          for (var x = 0; x < startC; x++) if (c.charCodeAt(x) === 32) firstWord++;
+          runs.push({ docIndex: d, newStart: startNew, len: len, docWord: firstWord });
+        }
+      }
+    }
+
+    sc.step = function (count) {
+      for (var x = 0; x < count && !sc.done; x++) {
+        one(i);
+        i++;
+        if (i + n > words.length) sc.done = true;
+      }
+      sc.progress = sc.done ? 1 : i / Math.max(1, words.length);
+    };
+
+    sc.results = function () {
+      var mark = new Uint8Array(words.length);
+      var byDoc = {};
+      runs.forEach(function (r) {
+        for (var x = r.newStart; x < r.newStart + r.len; x++) mark[x] = 1;
+        var g = byDoc[r.docIndex] || (byDoc[r.docIndex] = { doc: docs[r.docIndex], runs: [], words: 0 });
+        var dup = g.runs.some(function (y) { return y.newStart === r.newStart && y.len === r.len; });
+        if (!dup) { g.runs.push(r); g.words += r.len; }
+      });
+      var coveredWords = 0;
+      for (var x = 0; x < mark.length; x++) coveredWords += mark[x];
+      var groups = Object.keys(byDoc).map(function (key) {
+        var g = byDoc[key];
+        g.runs.sort(function (a, b2) { return a.newStart - b2.newStart; });
+        g.runs.forEach(function (r) {
+          var sp = wordSpan(newText, r.newStart, r.newStart + r.len - 1);
+          r.text = sp ? newText.slice(sp.pos, sp.pos + sp.len).replace(/\s+/g, ' ') : '';
+        });
+        return g;
+      });
+      groups.sort(function (a, b2) { return b2.words - a.words; });
+      return { totalWords: words.length, coveredWords: coveredWords, groups: groups };
+    };
+    return sc;
+  }
+
+  // ------------------------------------------------------------------ testi affini
+  var STOP = {};
+  ('alla alle allo agli anche ancora avere aveva avevano come cosa cose così cui dagli dalla dalle dallo degli della delle dello dentro dopo dove dunque ecco essa esse essere essi esso erano fare fatto fino fosse fra gia gli hanno loro mai mentre mio mia miei molto nella nelle nello negli noi non nostra nostro ogni oltre per perche pero piu poi puo quale quali qualche quando quanto quella quelle quelli quello questa queste questi questo quindi sara sarebbe senza sia siamo siano solo sono sopra sotto sua sue sugli sulla sulle sullo suo suoi tra tutta tutte tutti tutto una uno voi ' +
+   'about after also because been before being between both could does from have here into just like more most much only other over same should some such than that their them then there these they this those through under very were what when where which while will with would your').split(' ').forEach(function (w) { STOP[w] = 1; });
+
+  /* Documenti del corpus affini a un testo breve, per termini rari in comune.
+     Restituisce [{ doc, score, shared: [termini] }] in ordine di affinità. */
+  function related(text, docs, opts) {
+    opts = opts || {};
+    var words = normalize(text).match(WORD) || [];
+    var tf = {};
+    words.forEach(function (w) { if (w.length >= 4 && !STOP[w] && !/^\d+$/.test(w)) tf[w] = (tf[w] || 0) + 1; });
+    var terms = Object.keys(tf);
+    if (!terms.length || !docs.length) return [];
+    if (terms.length > 250) { terms.sort(function (a, b) { return tf[b] - tf[a]; }); terms = terms.slice(0, 250); }
+    var N = docs.length;
+    var scores = new Array(N).fill(0);
+    var shared = new Array(N);
+    terms.forEach(function (t) {
+      var probe = ' ' + t + ' ';
+      var hit = [];
+      for (var d = 0; d < N; d++) if (docCanon(docs[d]).indexOf(probe) !== -1) hit.push(d);
+      if (!hit.length || hit.length > Math.max(2, N * 0.4)) return;   // assente oppure troppo comune
+      var idf = Math.log(1 + N / hit.length);
+      var weight = idf * (1 + Math.log(tf[t]));
+      hit.forEach(function (d) { scores[d] += weight; (shared[d] || (shared[d] = [])).push({ t: t, w: weight }); });
+    });
+    var out = [];
+    for (var d = 0; d < N; d++) {
+      if (!scores[d] || !shared[d] || shared[d].length < (opts.minShared || 2)) continue;
+      var lengthK = docCanon(docs[d]).length / 6000;   // circa migliaia di parole
+      shared[d].sort(function (a, b) { return b.w - a.w; });
+      out.push({ doc: docs[d], score: scores[d] / (1 + 0.35 * Math.log(1 + lengthK)), shared: shared[d].slice(0, 6).map(function (x) { return x.t; }) });
+    }
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, opts.max || 8);
+  }
+
+  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search, canon: canon, wordSpan: wordSpan, buildShingleIndex: buildShingleIndex, repeatScanner: repeatScanner, related: related };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SociusCore = api;
 })(typeof self !== 'undefined' ? self : this);

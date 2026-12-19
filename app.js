@@ -16,6 +16,9 @@
     perm: {},             // id fonte -> 'granted' | 'prompt' | 'denied'
     busy: false,
     last: null,           // ultimo esito di ricerca
+    year: null,           // anno scelto nella vista «nel tempo»
+    mode: 'search',       // 'search' | 'rep'
+    shingle: null,        // indice per il controllo delle ripetizioni
     shown: 60,
     reader: null          // { doc, marks, idx }
   };
@@ -24,11 +27,12 @@
   var dbp = null;
   function db() {
     if (!dbp) dbp = new Promise(function (res, rej) {
-      var rq = indexedDB.open('socius', 1);
+      var rq = indexedDB.open('socius', 2);
       rq.onupgradeneeded = function () {
         var d = rq.result;
-        d.createObjectStore('sources', { keyPath: 'id' });
-        d.createObjectStore('docs', { keyPath: 'key' });
+        if (!d.objectStoreNames.contains('sources')) d.createObjectStore('sources', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('docs')) d.createObjectStore('docs', { keyPath: 'key' });
+        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
       };
       rq.onsuccess = function () { res(rq.result); };
       rq.onerror = function () { rej(rq.error); };
@@ -48,6 +52,8 @@
   var getAll = function (s) { return run(s, 'readonly', function (o) { return o.getAll(); }); };
   var put = function (s, v) { return run(s, 'readwrite', function (o) { return o.put(v); }); };
   var del = function (s, k) { return run(s, 'readwrite', function (o) { return o.delete(k); }); };
+  var kvGet = function (k) { return run('kv', 'readonly', function (o) { return o.get(k); }); };
+  var kvSet = function (k, v) { return run('kv', 'readwrite', function (o) { return o.put(v, k); }); };
 
   function hydrate(d) {
     d.norm = Core.normalize(d.text || '');
@@ -61,12 +67,14 @@
     var old = state.byKey.get(d.key);
     if (old) state.docs[state.docs.indexOf(old)] = d; else state.docs.push(d);
     state.byKey.set(d.key, d);
+    state.shingle = null;
   }
   function dropDoc(key) {
     var old = state.byKey.get(key);
     if (!old) return;
     state.docs.splice(state.docs.indexOf(old), 1);
     state.byKey.delete(key);
+    state.shingle = null;
   }
 
   // ------------------------------------------------------------------ utilità
@@ -298,6 +306,7 @@
   }
 
   function doSearch() {
+    if (state.mode === 'rep') return;
     var q = $('q').value;
     var box = $('results');
     box.textContent = '';
@@ -314,7 +323,32 @@
     var total = out.results.reduce(function (a, r) { return a + r.count; }, 0);
     box.appendChild(el('div', 'summary', out.results.length ? plural(out.results.length, 'documento', 'documenti') + ', ' + plural(total, 'occorrenza', 'occorrenze') : 'Nessun testo contiene tutti i termini cercati.'));
 
-    out.results.slice(0, state.shown).forEach(function (r) {
+    var shownResults = out.results;
+    var years = {};
+    out.results.forEach(function (r) { var y = new Date(r.doc.mtime || 0).getFullYear(); (years[y] || (years[y] = { docs: 0, count: 0 })).docs++; years[y].count += r.count; });
+    var ys = Object.keys(years).map(Number).sort();
+    if (ys.length > 1) {
+      if (state.year && !years[state.year]) state.year = null;
+      var max = Math.max.apply(null, ys.map(function (y) { return years[y].count; }));
+      var tl = el('div', 'timeline');
+      for (var y = ys[0]; y <= ys[ys.length - 1]; y++) (function (y) {
+        var info = years[y];
+        var col = el('button', 'tl-col' + (state.year === y ? ' on' : '') + (info ? '' : ' none'));
+        col.title = info ? y + ': ' + plural(info.docs, 'documento', 'documenti') + ', ' + plural(info.count, 'occorrenza', 'occorrenze') : y + ': nessuna occorrenza';
+        var bar = el('span', 'tl-bar');
+        bar.style.height = (info ? Math.max(3, Math.round(34 * info.count / max)) : 0) + 'px';
+        col.appendChild(bar);
+        col.appendChild(el('span', 'tl-year', String(y).slice(2)));
+        if (info) col.onclick = function () { state.year = (state.year === y ? null : y); state.shown = 60; doSearch(); };
+        else col.disabled = true;
+        tl.appendChild(col);
+      })(y);
+      box.appendChild(tl);
+      box.appendChild(el('div', 'hint tl-note', (state.year ? 'Solo il ' + state.year + ' — premi di nuovo la colonna per tornare a tutti gli anni. ' : 'Occorrenze per anno: premi una colonna per restringere. ') + 'L\'anno è quello dell\'ultima modifica del file.'));
+      if (state.year) shownResults = out.results.filter(function (r) { return new Date(r.doc.mtime || 0).getFullYear() === state.year; });
+    } else { state.year = null; }
+
+    shownResults.slice(0, state.shown).forEach(function (r) {
       var d = r.doc;
       var src = sourceById(d.sourceId);
       var card = el('div', 'res');
@@ -333,19 +367,94 @@
       card.onclick = function () { openReader(d, out.terms, r.hits[0].pos); };
       box.appendChild(card);
     });
-    if (out.results.length > state.shown) {
+    if (shownResults.length > state.shown) {
       var more = el('button', 'ghost', 'Mostra altri risultati');
       more.onclick = function () { state.shown += 60; doSearch(); };
       box.appendChild(more);
     }
   }
 
+  // ------------------------------------------------------------------ ripetizioni
+  function repMessage(text) {
+    var box = $('results');
+    box.textContent = '';
+    box.appendChild(el('p', 'empty', text));
+  }
+
+  function runRepeats() {
+    var text = $('rep-text').value;
+    state.mode = 'rep';
+    closeReader();
+    if (!state.docs.length) { repMessage('L\'indice è vuoto: aggiungi prima le fonti.'); return; }
+    if ((text.match(/\S+/g) || []).length < 8) { repMessage('Incolla o carica un testo di almeno qualche riga.'); return; }
+    repMessage(state.shingle ? 'Confronto in corso…' : 'Preparazione dell\'indice dei testi (solo la prima volta dopo un aggiornamento)…');
+    $('rep-run').disabled = true;
+    setTimeout(function () {
+      try {
+        if (!state.shingle || state.shingle.docs !== state.docs) state.shingle = Core.buildShingleIndex(state.docs);
+        var sc = Core.repeatScanner(text, state.docs, { index: state.shingle });
+        (function loop() {
+          sc.step(3000);
+          if (!sc.done) { repMessage('Confronto in corso… ' + Math.round(sc.progress * 100) + '%'); setTimeout(loop, 0); return; }
+          $('rep-run').disabled = false;
+          renderRepeats(sc.results());
+        })();
+      } catch (e) { $('rep-run').disabled = false; repMessage('Controllo non riuscito: ' + errText(e)); }
+    }, 30);
+  }
+
+  function renderRepeats(res) {
+    var box = $('results');
+    box.textContent = '';
+    if (!res.groups.length) {
+      box.appendChild(el('div', 'summary', 'Nessun passo di almeno 8 parole consecutive coincide con i testi indicizzati (' + plural(res.totalWords, 'parola controllata', 'parole controllate') + ').'));
+      return;
+    }
+    var pct = Math.round(100 * res.coveredWords / Math.max(1, res.totalWords));
+    box.appendChild(el('div', 'summary', plural(res.coveredWords, 'parola', 'parole') + ' su ' + res.totalWords.toLocaleString('it-IT') + ' (' + pct + '%) coincidono con passi già presenti in ' + plural(res.groups.length, 'documento', 'documenti') + '. Sono contati i passi di almeno 8 parole consecutive, citazioni comprese.'));
+    res.groups.slice(0, 80).forEach(function (g) {
+      var d = g.doc;
+      var src = sourceById(d.sourceId);
+      var card = el('div', 'res');
+      card.appendChild(el('div', 'res-title', d.name));
+      var meta = el('div', 'res-meta');
+      if (src) meta.appendChild(el('span', 'pill', src.label));
+      meta.appendChild(document.createTextNode(fmtDate(d.mtime) + ' · ' + plural(g.words, 'parola', 'parole') + ' in comune in ' + plural(g.runs.length, 'passo', 'passi') + ' · ' + d.path));
+      card.appendChild(meta);
+      if (g.words / Math.max(1, res.totalWords) > 0.8) card.appendChild(el('div', 'meta warnt', 'Coincide quasi per intero: è probabilmente lo stesso testo, già tra le fonti.'));
+      var open = function (run) {
+        var ranges = [];
+        g.runs.forEach(function (r) { var sp = Core.wordSpan(d.text, r.docWord, r.docWord + r.len - 1); if (sp) { ranges.push(sp); r.span = sp; } });
+        var target = (run && run.span) ? run.span.pos : (ranges[0] ? ranges[0].pos : 0);
+        openReader(d, [], target, ranges);
+      };
+      g.runs.slice(0, 5).forEach(function (r) {
+        var s = el('div', 'snip');
+        s.appendChild(el('mark', null, r.text.length > 320 ? r.text.slice(0, 320) + '…' : r.text));
+        s.appendChild(el('span', 'meta', '  ' + plural(r.len, 'parola', 'parole')));
+        s.onclick = function (ev) { ev.stopPropagation(); open(r); };
+        card.appendChild(s);
+      });
+      if (g.runs.length > 5) card.appendChild(el('div', 'meta', 'e altri ' + (g.runs.length - 5) + ' passi: apri il documento per vederli tutti.'));
+      card.onclick = function () { open(null); };
+      box.appendChild(card);
+    });
+  }
+
+  async function loadRepFile(file) {
+    var m = /\.([a-z0-9]+)$/i.exec(file.name);
+    var ext = m ? m[1].toLowerCase() : '';
+    if (!READ[ext]) { repMessage('Formato non letto: usa un file .docx, .md o .txt.'); return; }
+    try { $('rep-text').value = await readFile(file, ext); }
+    catch (e) { repMessage('File non leggibile: ' + errText(e)); }
+  }
+
   // ------------------------------------------------------------------ lettura
-  function openReader(doc, terms, target) {
-    var found = Core.searchDoc(doc.norm, terms);
+  function openReader(doc, terms, target, ranges) {
+    var found = ranges ? { hits: ranges.slice().sort(function (a, b) { return a.pos - b.pos; }) } : Core.searchDoc(doc.norm, terms);
     var hits = [];
     var lastEnd = -1;
-    (found ? found.hits : []).forEach(function (h) { if (h.pos >= lastEnd) { hits.push(h); lastEnd = h.pos + h.len; } });
+    (found ? found.hits : []).forEach(function (h) { if (h.pos >= lastEnd) { hits.push({ pos: h.pos, len: h.len }); lastEnd = h.pos + h.len; } });
 
     var body = $('rbody');
     body.textContent = '';
@@ -362,13 +471,15 @@
         while (hi < hits.length && hits[hi].pos < end) {
           var h = hits[hi];
           var hEnd = Math.min(h.pos + h.len, end);
-          if (h.pos > cur) p.appendChild(document.createTextNode(text.slice(cur, h.pos)));
-          var mk = el('mark', null, text.slice(h.pos, hEnd));
+          var hStart = Math.max(h.pos, cur);
+          if (hStart > cur) p.appendChild(document.createTextNode(text.slice(cur, hStart)));
+          var mk = el('mark', null, text.slice(hStart, hEnd));
           var dist = Math.abs(h.pos - target);
           if (dist < bestDist) { bestDist = dist; best = marks.length; }
           marks.push(mk);
           p.appendChild(mk);
           cur = hEnd;
+          if (h.pos + h.len > end + 1) { hits[hi] = { pos: end + 1, len: h.pos + h.len - (end + 1) }; break; }
           hi++;
         }
         if (cur < end) p.appendChild(document.createTextNode(text.slice(cur, end)));
@@ -406,8 +517,10 @@
   }
 
   // ------------------------------------------------------------------ avvio
+  var onShow = {};
   function showView(name) {
-    ['memoria', 'fonti', 'modello'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    ['memoria', 'zibaldone', 'fonti', 'modello'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    if (onShow[name]) onShow[name]();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
     if (name === 'memoria') $('q').focus();
   }
@@ -415,7 +528,10 @@
   async function boot() {
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.onclick = function () { showView(t.dataset.view); }; });
     var timer = null;
-    $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { state.shown = 60; doSearch(); }, 160); });
+    $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { state.shown = 60; state.year = null; state.mode = 'search'; doSearch(); }, 160); });
+    $('rep-open').onclick = function () { $('rep-panel').hidden = !$('rep-panel').hidden; if ($('rep-panel').hidden) { state.mode = 'search'; doSearch(); } else $('rep-text').focus(); };
+    $('rep-run').onclick = runRepeats;
+    $('rep-file').onchange = function () { if (this.files[0]) loadRepFile(this.files[0]); this.value = ''; };
     $('fsource').onchange = $('fsort').onchange = function () { state.shown = 60; doSearch(); };
     $('rclose').onclick = closeReader;
     $('rprev').onclick = function () { if (state.reader) goTo(state.reader.idx - 1); };
@@ -441,5 +557,6 @@
     }
   }
 
+  window.Socius = { state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow };
   boot();
 })();

@@ -14,6 +14,7 @@
   <div class="brand">Socius</div>
   <nav>
     <button class="tab active" data-view="memoria">Memoria dell'opera</button>
+    <button class="tab" data-view="zibaldone">Zibaldone</button>
     <button class="tab" data-view="fonti">Fonti</button>
     <button class="tab" data-view="modello">Modello</button>
   </nav>
@@ -34,6 +35,17 @@
         <option value="old">Più antichi</option>
       </select>
     </div>
+    <div class="subbar">
+      <button class="ghost small" id="rep-open">Controlla un testo nuovo</button>
+      <span class="hint">Trova i passi di un testo che ripetono cose già scritte.</span>
+    </div>
+    <div class="rep-panel card" id="rep-panel" hidden>
+      <textarea id="rep-text" placeholder="Incolla qui il testo da controllare, oppure carica un file." spellcheck="false"></textarea>
+      <div class="actions">
+        <button id="rep-run">Cerca le ripetizioni</button>
+        <label class="filebtn">Carica un file<input type="file" id="rep-file" accept=".docx,.md,.txt" hidden></label>
+      </div>
+    </div>
     <div class="cols">
       <div class="results" id="results"></div>
       <article class="reader" id="reader" hidden>
@@ -51,6 +63,27 @@
         </div>
         <div class="reader-body" id="rbody"></div>
       </article>
+    </div>
+  </section>
+
+  <!-- ZIBALDONE -->
+  <section id="view-zibaldone" class="view" hidden>
+    <h1>Zibaldone</h1>
+    <p class="lead">Le riflessioni vengono salvate come note Markdown nella cartella <code>Socius/zibaldone</code> del vault, con i collegamenti che confermi.</p>
+    <div id="z-setup" class="card" hidden></div>
+    <div id="z-main" hidden>
+      <div class="card">
+        <h2>Nuova riflessione</h2>
+        <textarea id="z-text" placeholder="Scrivi qui. Per dettare su Windows: tasto Windows + H."></textarea>
+        <div class="actions"><button id="z-propose">Proponi i collegamenti</button></div>
+      </div>
+      <div id="z-proposal" class="card" hidden></div>
+      <div id="z-msg" class="progress"></div>
+      <h2 class="sect">Da raccogliere</h2>
+      <p class="hint">Note trovate in <code>Socius/inbox</code>: dal telefono, crea lì le note con Obsidian.</p>
+      <div id="z-inbox"></div>
+      <h2 class="sect">Raccolte</h2>
+      <div id="z-list"></div>
     </div>
   </section>
 
@@ -126,5 +159,6 @@
 <script src="core.js"></script>
 <script src="app.js"></script>
 <script src="model.js"></script>
+<script src="zibaldone.js"></script>
 </body>
 </html>
