@@ -1,0 +1,24 @@
+# Socius — avviso di copyright e licenza
+
+Copyright © 2026 Paolo Benanti. Tutti i diritti riservati, salvo quanto concesso dalla licenza.
+
+Required Notice: Copyright Paolo Benanti (https://github.com/PBenanti/socius)
+
+Socius è distribuito secondo la **PolyForm Noncommercial License 1.0.0**, il cui testo integrale, in inglese, è nel file [LICENSE.md](LICENSE.md) ed è l'unico che fa fede.
+
+## In breve
+
+Questa sintesi non sostituisce la licenza.
+
+- È consentito usare, studiare, copiare e modificare Socius per scopi non commerciali: uso personale, studio, ricerca, didattica, attività di enti senza fine di lucro e di istituzioni pubbliche.
+- È vietato ogni uso commerciale: vendere Socius o sue parti, offrirlo come servizio a pagamento, inserirlo in un prodotto o in un servizio commerciale, usarlo nell'attività di un'impresa a scopo di profitto.
+- Chi ridistribuisce Socius, anche modificato, deve allegare la licenza e conservare la riga «Required Notice» riportata qui sopra.
+- Il software è fornito così com'è, senza garanzie.
+
+## Usi commerciali
+
+Ogni uso commerciale richiede un'autorizzazione scritta dell'autore. Per richiederla: info@paolobenanti.com
+
+## Componenti di terzi
+
+La cartella `vendor/` contiene [mammoth.js](https://github.com/mwilliamson/mammoth.js), usato per leggere i file .docx e distribuito con la propria licenza BSD a due clausole (`vendor/mammoth-LICENSE`). Quella licenza continua a valere per quel componente.

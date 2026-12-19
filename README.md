@@ -1,45 +1,69 @@
+<p align="center"><img src="icons/icon-192.png" width="96" height="96" alt="Icona di Socius"></p>
+
 # Socius
 
-Compagno di lavoro per ricerca, scrittura e riflessione: una web app installabile (PWA) a uso personale, che legge le cartelle autorizzate sul PC. Scrive soltanto nella cartella `Socius/` del vault di Obsidian, quando lo Zibaldone è attivo.
+Compagno di lavoro per chi fa ricerca e scrive. Conosce i testi che gli indichi, li ritrova, li collega, ne verifica le citazioni e li mette alla prova. Non scrive al posto dell'autore.
 
-## Stato
+Il nome viene dal latino: il *socius* è il compagno, e nella tradizione francescana il frate che ne accompagna un altro nel cammino e nel lavoro.
 
-Funzioni presenti:
+Socius è una web app installabile che gira nel browser, sul computer di chi la usa. I file restano dove sono.
 
-- **Memoria dell'opera**: ricerca per parole e frasi esatte nei testi in Word (.docx) e nelle note (.md, .txt), distribuzione delle occorrenze per anno, controllo delle ripetizioni in un testo nuovo.
-- **Zibaldone**: riflessioni salvate come note Markdown in `Socius/zibaldone` nel vault di Obsidian, con collegamenti proposti e confermati; raccolta delle note lasciate in `Socius/inbox`.
-- **Contraddittore**: obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo; al modello vanno solo la tesi e i passi scelti.
-- **Schedario**: biblioteca di Zotero in sola lettura (opere, evidenziazioni, note) e verifica letterale delle citazioni di un manoscritto contro quegli estratti e le fonti indicizzate.
-- **Officina**: lo stato di ogni pezzo lungo la filiera (idea, op-ed, Substack, podcast, podcast EN, LinkedIn), come note in `Socius/pezzi` nel vault, con le versioni già presenti tra i file indicizzati.
-- **Cruscotto**: tutte le scadenze in una vista, dalle note in `Socius/scadenze`, dai pezzi dell'Officina e dalle note del vault con `scadenza:` nell'intestazione.
-- **Modello**: scelta tra LM Studio in locale e API cloud.
+**App:** https://pbenanti.github.io/socius/
 
-Tappa successiva: ricerca semantica.
+## Funzioni
 
-## Uso
+| Scheda | Che cosa fa |
+| --- | --- |
+| **Memoria dell'opera** | Ricerca nei propri testi per parole e frasi esatte, distribuzione delle occorrenze per anno, controllo delle ripetizioni in un testo nuovo |
+| **Zibaldone** | Riflessioni salvate come note nel vault di Obsidian, con collegamenti proposti e confermati |
+| **Contraddittore** | Obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo |
+| **Schedario** | Biblioteca di Zotero e verifica letterale delle citazioni di un manoscritto |
+| **Officina** | Stato di ogni pezzo lungo la filiera: idea, op-ed, Substack, podcast, LinkedIn |
+| **Cruscotto** | Tutte le scadenze in una vista |
 
-1. Apri l'app con Edge o Chrome su Windows.
-2. In «Fonti» aggiungi la cartella dei testi in Word e il vault di Obsidian.
-3. In «Memoria dell'opera» cerca un tema, un nome o una «frase esatta».
+## Per cominciare
 
-Per installarla come app: menu del browser → App → Installa.
+Servono un PC con Windows e il browser Edge o Chrome.
+
+1. Apri https://pbenanti.github.io/socius/
+2. Dal menu del browser scegli la voce che installa il sito come app.
+3. Nella scheda **Fonti** aggiungi le cartelle con i tuoi testi (.docx, .md, .txt).
+4. Nella scheda **Memoria dell'opera** cerca un tema.
+
+Il resto è nel [manuale](docs/MANUALE.md), disponibile anche dentro l'app alla scheda **Guida**.
 
 ## Riservatezza
 
-I testi indicizzati restano nell'archivio del browser, sul computer. Online c'è soltanto il codice di questo repository. La ricerca non invia nulla a nessun servizio. Se nella scheda «Modello» si sceglie un modello cloud, i passi sottoposti al modello vengono inviati al fornitore scelto; la chiave API resta nel browser. Lo Schedario scarica da Zotero una copia della biblioteca, conservata nel browser; anche la chiave di Zotero resta lì.
+- I file sono letti sul computer e non vengono caricati da nessuna parte.
+- L'indice dei testi, le chiavi API e la copia della biblioteca di Zotero stanno nell'archivio del browser.
+- La ricerca, il controllo delle ripetizioni e la verifica delle citazioni avvengono sul computer.
+- Con un modello cloud, il Contraddittore invia al fornitore la tesi e i soli passi scelti dall'utente. Con un modello locale non esce nulla.
+- L'app non ha un server proprio e non raccoglie statistiche.
 
-## File
+Socius scrive soltanto nella cartella `Socius/` del vault di Obsidian. Le cartelle indicate come fonti non vengono mai modificate.
 
-- `index.html`, `style.css`, `app.js` — interfaccia
-- `core.js` — nucleo di ricerca, indipendente dal browser
-- `vault.js` — accesso in scrittura alla cartella `Socius/` del vault
-- `cruscotto.js` — Cruscotto: vista unica delle scadenze
-- `officina.js` — Officina: stato dei pezzi lungo la filiera
-- `zibaldone.js` — Zibaldone: cattura, collegamenti, scrittura nel vault
-- `contraddittore.js` — Contraddittore: scelta dei passi e interrogazione del modello
-- `schedario.js` — Schedario: Zotero e verifica delle citazioni
-- `model.js` — modello linguistico: LM Studio in locale oppure API cloud
-- `test/core.test.js` — prove del nucleo (`node test/core.test.js`)
-- `verifiche.html` — verifiche tecniche su cartelle, Word, Zotero e LM Studio
-- `sw.js`, `manifest.webmanifest`, `icons/` — installazione e aggiornamento
-- `vendor/` — libreria mammoth.js per la lettura dei .docx (licenza BSD, inclusa)
+## Documentazione
+
+- [Manuale](docs/MANUALE.md): uso di ogni scheda, problemi frequenti, limiti noti.
+- [Architettura](docs/ARCHITETTURA.md): moduli, dati, algoritmi, prove, pubblicazione.
+
+## Stato
+
+Versione 0.9. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; il collaudo su cartelle, modello e biblioteca reali è in corso.
+
+## Sviluppo
+
+Nessuna compilazione e nessuna dipendenza da installare: i file si modificano e si servono così come sono.
+
+```
+node test/core.test.js        # prove del nucleo
+python -m http.server 8000    # app in locale su http://localhost:8000
+```
+
+## Licenza
+
+Copyright © 2026 Paolo Benanti.
+
+Socius è distribuito con la [PolyForm Noncommercial License 1.0.0](LICENSE.md). L'uso personale, di studio, di ricerca e didattico è consentito. **Ogni uso commerciale è vietato** senza autorizzazione scritta dell'autore.
+
+La sintesi in italiano, la riga di attribuzione da conservare e i contatti per gli usi commerciali sono in [NOTICE.md](NOTICE.md). La libreria mammoth.js, nella cartella `vendor/`, mantiene la propria licenza BSD.

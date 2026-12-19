@@ -6,12 +6,14 @@
 <title>Socius</title>
 <meta name="theme-color" content="#3b2a1a">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand">Socius</div>
+  <button class="brand" id="brand" title="Informazioni su Socius"><img src="icons/icon.svg" alt="" width="30" height="30">Socius</button>
   <nav>
     <button class="tab active" data-view="memoria">Memoria dell'opera</button>
     <button class="tab" data-view="zibaldone">Zibaldone</button>
@@ -21,6 +23,7 @@
     <button class="tab" data-view="cruscotto">Cruscotto</button>
     <button class="tab" data-view="fonti">Fonti</button>
     <button class="tab" data-view="modello">Modello</button>
+    <button class="tab" data-view="guida">Guida</button>
   </nav>
   <div class="status" id="status"></div>
 </header>
@@ -237,6 +240,14 @@
     </div>
     <p class="hint">In uso: <span id="m-active"></span>. La chiave resta in questo browser, su questo computer: non è nel codice dell'app e non viene scritta nelle tue cartelle.</p>
   </section>
+  <!-- GUIDA -->
+  <section id="view-guida" class="view" hidden>
+    <div class="subbar">
+      <div id="g-toc" class="toc"></div>
+    </div>
+    <div class="subbar"><button class="ghost small" id="g-about">Informazioni e licenza</button></div>
+    <article id="g-body" class="guide"><p class="meta">Caricamento del manuale…</p></article>
+  </section>
 </main>
 
 <dialog id="dlg">
@@ -260,6 +271,23 @@
   </form>
 </dialog>
 
+<dialog id="about">
+  <div class="about">
+    <img src="icons/icon.svg" alt="" width="84" height="84">
+    <h2>Socius</h2>
+    <p class="meta" id="about-version"></p>
+    <p>Compagno di lavoro per ricerca, scrittura e riflessione.</p>
+    <p>Ideato e diretto da <strong>Paolo Benanti</strong>.<br>Copyright © 2026 Paolo Benanti.</p>
+    <p class="meta">Distribuito con la licenza PolyForm Noncommercial 1.0.0. L'uso personale, di studio e di ricerca è consentito. Ogni uso commerciale è vietato senza autorizzazione scritta dell'autore: <a href="mailto:info@paolobenanti.com">info@paolobenanti.com</a>.</p>
+    <p class="meta"><a href="https://github.com/PBenanti/socius/blob/main/LICENSE.md" target="_blank" rel="noopener">Testo della licenza</a> · <a href="https://github.com/PBenanti/socius/blob/main/NOTICE.md" target="_blank" rel="noopener">Avviso e sintesi</a> · <a href="https://github.com/PBenanti/socius" target="_blank" rel="noopener">Codice</a></p>
+    <p class="meta">Per leggere i file .docx Socius usa mammoth.js, distribuito con licenza BSD.</p>
+    <form method="dialog" class="actions">
+      <button type="button" class="ghost" id="about-guide">Apri la guida</button>
+      <button>Chiudi</button>
+    </form>
+  </div>
+</dialog>
+
 <script src="vendor/mammoth.browser.min.js"></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
@@ -270,5 +298,6 @@
 <script src="schedario.js"></script>
 <script src="officina.js"></script>
 <script src="cruscotto.js"></script>
+<script src="guida.js"></script>
 </body>
 </html>

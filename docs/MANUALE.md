@@ -1,0 +1,271 @@
+# Manuale di Socius
+
+Socius è un compagno di lavoro per chi fa ricerca e scrive. Conosce i testi che gli indichi, li ritrova, li collega, ne verifica le citazioni e li mette alla prova. Non scrive al posto dell'autore.
+
+Funziona nel browser, sul tuo computer. I tuoi file restano dove sono.
+
+## Che cosa serve
+
+- Un PC con Windows e il browser Edge oppure Chrome. Firefox e Safari non possono aprire le cartelle del disco, quindi non vanno bene.
+- Le cartelle con i tuoi testi: documenti Word in formato .docx, note in .md o .txt.
+- Per Zibaldone, Officina e Cruscotto: un vault di Obsidian.
+- Per il Contraddittore: un modello linguistico, locale (LM Studio) oppure cloud (chiave API).
+- Per lo Schedario: una chiave di sola lettura di Zotero, con la biblioteca sincronizzata online.
+
+## Installazione
+
+1. Apri con Edge o Chrome l'indirizzo dell'app: `https://pbenanti.github.io/socius/`
+2. Dal menu del browser scegli la voce che installa il sito come app: in Edge si trova sotto **App**, in Chrome sotto **Trasmetti, salva e condividi**. Spesso compare anche un'icona di installazione nella barra dell'indirizzo.
+3. Socius compare tra le app di Windows e si apre in una finestra propria.
+
+L'app si aggiorna da sola: a ogni apertura con la rete attiva scarica la versione più recente. Senza rete continua a funzionare con l'ultima versione scaricata.
+
+## Primo avvio: le fonti
+
+Le fonti sono le cartelle che Socius può leggere. Senza fonti l'app è vuota.
+
+1. Apri la scheda **Fonti** e premi **Aggiungi una cartella**.
+2. Scegli la cartella e conferma la richiesta del browser.
+3. Dai un nome alla fonte e scegli il tipo.
+4. Socius legge i file e costruisce l'indice. La prima volta può richiedere qualche minuto per le cartelle grandi.
+
+I tipi di fonte sono tre, e la scelta conta:
+
+- **Opera**: i testi scritti da te.
+- **Note**: un vault di Obsidian.
+- **Altro materiale**: testi altrui, schede di lettura, materiali di studio.
+
+Lo Schedario considera verificata una citazione solo se la ritrova in una fonte di tipo Note o Altro materiale, oppure in Zotero. Una cartella di schede di lettura va quindi aggiunta come Altro materiale, non come Opera.
+
+Che cosa viene letto:
+
+- I file .docx, .md e .txt, anche nelle sottocartelle.
+- I vecchi file .doc non vengono letti: vanno salvati come .docx. La scheda Fonti dice quanti ne ha trovati.
+- I file di OneDrive non scaricati sul disco possono risultare illeggibili: in Esplora file scegli **Mantieni sempre su questo dispositivo** per la cartella.
+
+A ogni avvio Socius controlla le cartelle e rilegge solo i file cambiati. Il pulsante **Aggiorna l'indice** fa lo stesso controllo a richiesta.
+
+Il browser può chiedere di riconfermare l'accesso alle cartelle. In quel caso compare un avviso in alto: basta premere **Riconferma l'accesso**. Nel frattempo la ricerca continua a funzionare sui testi già indicizzati.
+
+## Memoria dell'opera
+
+Serve a ritrovare dove hai già scritto di qualcosa.
+
+### Cercare
+
+- Scrivi una o più parole: Socius mostra i testi che le contengono tutte.
+- Per una frase esatta usa le virgolette o i caporali: `«condizione umana»`.
+- Maiuscole e accenti non contano: `algoretica` trova anche «Algorètica».
+- Puoi restringere a una fonte e ordinare per pertinenza o per data.
+
+Ogni risultato mostra fino a tre passi. Premendo un passo si apre il testo intero, con tutte le occorrenze evidenziate e due frecce per scorrerle.
+
+### Nel tempo
+
+Quando i risultati coprono più anni, sopra l'elenco compare una fila di colonne, una per anno. L'altezza indica quante occorrenze ci sono. Premendo una colonna restringi la ricerca a quell'anno; premendola di nuovo torni a tutti.
+
+L'anno è quello dell'ultima modifica del file, non della stesura. Un vecchio testo riaperto e risalvato si sposta in avanti.
+
+### Controllare un testo nuovo
+
+Serve prima di una consegna, per sapere se un testo ripete passi già pubblicati.
+
+1. Premi **Controlla un testo nuovo**.
+2. Incolla il testo oppure carica un file .docx, .md o .txt.
+3. Premi **Cerca le ripetizioni**.
+
+Socius elenca i documenti che contengono passi di almeno otto parole consecutive uguali a quelli del testo, e dice quante parole coincidono. Premendo un passo si apre il documento sul punto.
+
+Da sapere:
+
+- Sono contate anche le citazioni, perché sono sequenze di parole uguali.
+- Se il testo è già tra le fonti, ritrova sé stesso: l'app lo segnala.
+- La prima volta dopo un aggiornamento dell'indice il controllo richiede qualche secondo di preparazione.
+
+## Zibaldone
+
+Raccoglie le riflessioni e le collega a ciò che hai già scritto e letto.
+
+La prima volta chiede di indicare il vault di Obsidian e il permesso di scrivervi. Socius scrive soltanto nella cartella `Socius` che crea dentro il vault.
+
+### Scrivere una riflessione
+
+1. Scrivi nel riquadro. Per dettare su Windows premi il tasto Windows insieme a H.
+2. Premi **Proponi i collegamenti**.
+3. Socius mostra i testi indicizzati più affini e, per ciascuno, i termini in comune.
+4. Spunta quelli pertinenti, correggi il titolo se serve, premi **Salva nello zibaldone**.
+
+La nota finisce in `Socius/zibaldone`, con data e ora nel nome. I collegamenti alle note di Obsidian sono scritti come link di Obsidian; quelli ai documenti Word come rinvio al file.
+
+### Raccogliere le note dal telefono
+
+Sul telefono, in Obsidian, crea le note nella cartella `Socius/inbox`. Quando apri lo Zibaldone sul PC le trovi sotto **Da raccogliere**. Premendo **Raccogli** segui lo stesso percorso: collegamenti, conferma, salvataggio. La nota viene spostata da `inbox` a `zibaldone` solo dopo che la nuova copia è stata scritta e riletta.
+
+I collegamenti sono proposti in base alle parole rare in comune, non al significato. Colgono i temi espliciti; un'affinità di pensiero espressa con altre parole può sfuggire.
+
+## Contraddittore
+
+Mette alla prova una tesi con le obiezioni più forti che si possono trarre dai testi indicizzati.
+
+1. Scrivi la tesi o il paragrafo.
+2. Scegli da quali fonti prendere i passi.
+3. Premi **Cerca i passi**. La ricerca avviene sul computer: nulla viene inviato.
+4. Leggi i passi proposti e togli la spunta a quelli fuori tema.
+5. Premi **Formula le obiezioni**. Al modello vanno soltanto la tesi e i passi spuntati.
+
+Le obiezioni arrivano numerate, con rinvii tra parentesi quadre ai passi usati. Premendo un rinvio si apre il testo su quel punto.
+
+Come leggerle:
+
+- Il modello ha l'ordine di fondare ogni obiezione sui passi, di non lodare e di non riscrivere la tesi.
+- Un'obiezione che non ha appoggio nei passi deve comparire sotto il titolo «Senza appoggio nelle fonti».
+- Un rinvio a un passo che non esiste viene segnalato in rosso.
+- Le obiezioni vanno comunque verificate sui passi: un modello può fraintendere un testo.
+
+Perché obietti a partire dagli autori, tra le fonti deve esserci una cartella con testi altrui o schede di lettura. Con le sole fonti di tipo Opera, il Contraddittore ti oppone te stesso.
+
+Serve un modello scelto nella scheda **Modello**.
+
+## Schedario
+
+Tiene insieme la biblioteca di Zotero e la verifica delle citazioni.
+
+### Collegare Zotero
+
+1. Su `zotero.org/settings/keys` crea una chiave nuova con il solo permesso **Allow library access**.
+2. Nella scheda Schedario incolla la chiave e premi **Collega e leggi la biblioteca**.
+
+Socius scarica opere, evidenziazioni e note, e ne tiene una copia nel browser. Non scrive nulla su Zotero. **Aggiorna da Zotero** rilegge tutto; **Scollega** cancella chiave e copia locale.
+
+La biblioteca deve essere sincronizzata con il tuo account Zotero online: Socius legge da lì, non dal programma sul PC.
+
+### Verificare le citazioni di un manoscritto
+
+1. Scegli il documento tra quelli indicizzati. Il campo sopra l'elenco filtra per nome.
+2. Premi **Controlla le citazioni**.
+
+Sono considerate citazioni i passi tra caporali o tra virgolette, da cinque parole in su. Ognuna viene confrontata, parola per parola, con gli estratti di Zotero e con le fonti indicizzate. Il confronto ignora maiuscole, accenti e punteggiatura.
+
+Gli stati possibili:
+
+- **Verificata sul testo**: coincide con un'evidenziazione o una nota di Zotero, oppure con una fonte di tipo Note o Altro materiale. Per Zotero compaiono autore, titolo e pagina.
+- **Differisce dalla fonte**: quasi uguale ma non identica. Accanto compare il passo della fonte, per vedere che cosa cambia.
+- **Solo in altri tuoi testi**: l'hai già citata in un altro tuo scritto, ma manca il riscontro sull'originale.
+- **Da verificare**: nessun riscontro.
+
+Puoi segnare a mano una citazione come **Verificata a mano** oppure **Non reperita**. La casella **Mostra solo quelle da sistemare** nasconde le verificate.
+
+Da sapere:
+
+- Il riscontro vale quanto ciò che hai evidenziato o annotato. Una citazione esatta, presa da una pagina mai evidenziata, resta «da verificare».
+- Il testo integrale dei PDF non viene letto.
+- Gli stati segnati a mano sono conservati nel browser, non nel vault.
+
+## Officina
+
+Mostra a che punto è ogni pezzo lungo la filiera.
+
+1. Scrivi il titolo o il tema e premi **Aggiungi**.
+2. Il pezzo nasce con l'idea segnata come fatta e le altre tappe da fare.
+3. Premi una tappa per cambiarne lo stato: da fare, in corso, fatto, non previsto.
+
+Le tappe sono Idea, Op-ed, Substack, Podcast, Podcast EN, LinkedIn. Per ogni pezzo vedi che cosa è in corso e che cosa manca, e puoi fissare una scadenza.
+
+Sotto il pezzo compaiono i file indicizzati che portano quel titolo nel nome: sono le versioni già sul disco. Il riconoscimento avviene sul nome del file, non sul contenuto.
+
+Ogni pezzo è una nota in `Socius/pezzi`. Puoi aprirla e modificarla da Obsidian: ciò che scrivi nel corpo della nota resta intatto.
+
+## Cruscotto
+
+Riunisce tutte le scadenze in una vista, raggruppate per urgenza: in ritardo, entro sette giorni, entro trenta, più avanti.
+
+Le scadenze arrivano da tre parti:
+
+- Quelle che aggiungi dal Cruscotto: che cosa scade, data, tipo, progetto. Diventano note in `Socius/scadenze`. Si spostano cambiando la data e si chiudono con **Fatta**.
+- I pezzi dell'Officina che hanno una scadenza, con le tappe che mancano.
+- Le note del vault indicizzate che hanno una scadenza nell'intestazione.
+
+Per far comparire una nota di progetto scritta in Obsidian, mettile in testa un'intestazione così:
+
+```
+---
+titolo: Prefazione al volume
+tipo: prefazione
+progetto: Prefazioni
+scadenza: 2027-01-08
+---
+```
+
+Solo `scadenza` è obbligatoria. Con `stato: fatta` la nota esce dalle scadenze aperte. Perché queste note compaiano, il vault deve essere tra le fonti.
+
+Il Cruscotto è una vista da aprire: non invia promemoria e non legge il calendario.
+
+## Modello
+
+Qui scegli il modello linguistico usato dal Contraddittore. La ricerca non lo usa.
+
+- **Locale, LM Studio**: nulla lascia il computer. In LM Studio avvia il server locale, attiva CORS nelle impostazioni del server e carica un modello.
+- **Cloud, Anthropic**: con una chiave API creata su `console.anthropic.com`.
+- **Cloud, servizio compatibile OpenAI**: un altro fornitore o un router proprio, indicando indirizzo e chiave.
+
+Per tutte: premi **Carica i modelli**, scegline uno, premi **Prova** per vedere se risponde.
+
+La chiave resta nel browser di questo computer. **Cancella la chiave** la rimuove.
+
+## Che cosa scrive Socius nel vault
+
+Socius scrive soltanto nella cartella `Socius` del vault:
+
+- `Socius/inbox`: le note da raccogliere, lasciate da te.
+- `Socius/zibaldone`: le riflessioni raccolte.
+- `Socius/pezzi`: una nota per ogni pezzo dell'Officina.
+- `Socius/scadenze`: una nota per ogni scadenza aggiunta dal Cruscotto.
+
+Sono tutte note Markdown leggibili e modificabili da Obsidian. Se smetti di usare Socius, restano tue e complete.
+
+Le cartelle indicate come fonti non vengono mai modificate.
+
+## Riservatezza
+
+Resta sul computer:
+
+- I tuoi file, che Socius legge senza spostarli.
+- L'indice dei testi, conservato nell'archivio del browser.
+- Le chiavi API e la copia della biblioteca di Zotero.
+- Tutta la ricerca, il controllo delle ripetizioni, la verifica delle citazioni, la scelta dei passi e dei collegamenti.
+
+Esce dal computer, e solo quando lo chiedi:
+
+- Con un modello cloud, la tesi e i passi che hai spuntato nel Contraddittore vanno al fornitore del modello.
+- Collegando Zotero, la tua chiave viene inviata a Zotero per leggere la biblioteca.
+
+Online c'è soltanto il codice dell'app. L'app non raccoglie statistiche e non ha un server proprio.
+
+## Copie e cambio di computer
+
+L'indice, le chiavi, la biblioteca di Zotero e gli stati manuali dello Schedario stanno nell'archivio del browser. Cancellando i dati di navigazione del sito si perdono; i file e le note del vault no.
+
+Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fonti, la scelta del vault e l'inserimento delle chiavi. Le note in `Socius` viaggiano con il vault.
+
+## Problemi frequenti
+
+- **«Questo browser non può aprire le cartelle»**: stai usando Firefox, Safari o un telefono. Usa Edge o Chrome su PC.
+- **Compare l'avviso di riconfermare l'accesso**: è il browser che lo richiede periodicamente. Premi il pulsante dell'avviso.
+- **File non leggibili in una fonte**: sono aperti in Word, oppure non scaricati da OneDrive.
+- **Un documento non compare**: è un .doc, un PDF o un altro formato non letto.
+- **LM Studio non risponde**: il server locale non è avviato, oppure CORS non è attivo.
+- **Zotero rifiuta la chiave**: la chiave non ha il permesso di lettura della biblioteca.
+- **Il modello cloud risponde 401 o 403**: la chiave è errata o scaduta. Con 429 hai superato un limite di richieste o esaurito il credito.
+
+## Limiti noti
+
+- La ricerca, i collegamenti e la scelta dei passi lavorano sulle parole, non sul significato.
+- I PDF e i vecchi .doc non vengono letti.
+- Le date sono quelle di modifica dei file.
+- Le tappe dell'Officina sono fisse.
+- La scelta del modello vale per tutta l'app: non si può riservare una singola fonte al solo modello locale.
+- L'app funziona su PC; sul telefono serve solo Obsidian, per lasciare note nell'inbox.
+
+## Licenza
+
+Socius è di Paolo Benanti ed è distribuito con la licenza PolyForm Noncommercial 1.0.0. L'uso personale, di studio e di ricerca è consentito. Ogni uso commerciale è vietato senza autorizzazione scritta dell'autore. Il testo completo è nel file `LICENSE.md` del repository; la sintesi e i contatti sono in `NOTICE.md`.

@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — vault di Obsidian: la cartella in cui l'app scrive, condivisa da Zibaldone e Officina.
    L'app scrive soltanto dentro Socius/. */
 (function () {

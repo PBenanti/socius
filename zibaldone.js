@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — Zibaldone: cattura delle riflessioni, collegamenti proposti e confermati,
    scrittura delle note in Socius/zibaldone dentro il vault di Obsidian.
    È l'unica parte dell'app che scrive su disco, e soltanto nella cartella Socius/. */

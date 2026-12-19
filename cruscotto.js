@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — Cruscotto: tutte le scadenze in una vista.
    Tre provenienze: le note in Socius/scadenze (create da qui), i pezzi dell'Officina con una scadenza
    e le note del vault indicizzate che hanno «scadenza: AAAA-MM-GG» nell'intestazione. */
