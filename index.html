@@ -14,6 +14,10 @@
   <div class="brand">Socius</div>
   <nav>
     <button class="tab active" data-view="memoria">Memoria dell'opera</button>
+    <button class="tab" data-view="zibaldone">Zibaldone</button>
+    <button class="tab" data-view="contraddittore">Contraddittore</button>
+    <button class="tab" data-view="schedario">Schedario</button>
+    <button class="tab" data-view="officina">Officina</button>
     <button class="tab" data-view="fonti">Fonti</button>
     <button class="tab" data-view="modello">Modello</button>
   </nav>
@@ -34,6 +38,17 @@
         <option value="old">Più antichi</option>
       </select>
     </div>
+    <div class="subbar">
+      <button class="ghost small" id="rep-open">Controlla un testo nuovo</button>
+      <span class="hint">Trova i passi di un testo che ripetono cose già scritte.</span>
+    </div>
+    <div class="rep-panel card" id="rep-panel" hidden>
+      <textarea id="rep-text" placeholder="Incolla qui il testo da controllare, oppure carica un file." spellcheck="false"></textarea>
+      <div class="actions">
+        <button id="rep-run">Cerca le ripetizioni</button>
+        <label class="filebtn">Carica un file<input type="file" id="rep-file" accept=".docx,.md,.txt" hidden></label>
+      </div>
+    </div>
     <div class="cols">
       <div class="results" id="results"></div>
       <article class="reader" id="reader" hidden>
@@ -51,6 +66,104 @@
         </div>
         <div class="reader-body" id="rbody"></div>
       </article>
+    </div>
+  </section>
+
+  <!-- ZIBALDONE -->
+  <section id="view-zibaldone" class="view" hidden>
+    <h1>Zibaldone</h1>
+    <p class="lead">Le riflessioni vengono salvate come note Markdown nella cartella <code>Socius/zibaldone</code> del vault, con i collegamenti che confermi.</p>
+    <div id="z-setup" class="card" hidden></div>
+    <div id="z-main" hidden>
+      <div class="card">
+        <h2>Nuova riflessione</h2>
+        <textarea id="z-text" placeholder="Scrivi qui. Per dettare su Windows: tasto Windows + H."></textarea>
+        <div class="actions"><button id="z-propose">Proponi i collegamenti</button></div>
+      </div>
+      <div id="z-proposal" class="card" hidden></div>
+      <div id="z-msg" class="progress"></div>
+      <h2 class="sect">Da raccogliere</h2>
+      <p class="hint">Note trovate in <code>Socius/inbox</code>: dal telefono, crea lì le note con Obsidian.</p>
+      <div id="z-inbox"></div>
+      <h2 class="sect">Raccolte</h2>
+      <div id="z-list"></div>
+    </div>
+  </section>
+
+  <!-- CONTRADDITTORE -->
+  <section id="view-contraddittore" class="view" hidden>
+    <h1>Contraddittore</h1>
+    <p class="lead">Metti alla prova una tesi: Socius cerca nei testi indicizzati i passi pertinenti e chiede al modello le obiezioni più forti, con rinvio ai passi.</p>
+    <div class="card">
+      <textarea id="c-text" placeholder="Scrivi qui la tesi o il paragrafo da mettere alla prova."></textarea>
+      <div class="meta">Da quali fonti prendere i passi:</div>
+      <div id="c-sources" class="chkrow"></div>
+      <div class="actions">
+        <button id="c-find">Cerca i passi</button>
+        <button id="c-go" hidden>Formula le obiezioni</button>
+      </div>
+      <div class="meta">Modello in uso: <span id="c-model"></span></div>
+    </div>
+    <div id="c-cloud" class="card warn" hidden>È attivo un modello cloud: la tesi e i passi spuntati vengono inviati al fornitore. Niente altro lascia il computer.</div>
+    <div id="c-msg" class="progress"></div>
+    <div id="c-passages"></div>
+    <div id="c-answer" class="card" hidden>
+      <div class="src-head"><h2>Obiezioni</h2><button id="c-copy" class="ghost small">Copia</button></div>
+      <div id="c-answer-body" class="answer"></div>
+      <h2 class="sect" id="c-used-title">Passi usati</h2>
+      <div id="c-used"></div>
+    </div>
+  </section>
+
+  <!-- SCHEDARIO -->
+  <section id="view-schedario" class="view" hidden>
+    <h1>Schedario</h1>
+    <p class="lead">La biblioteca di Zotero e la verifica delle citazioni: prima di una consegna, quali citazioni del manoscritto trovano riscontro nelle fonti e quali no.</p>
+
+    <h2 class="sect">Verifica le citazioni di un manoscritto</h2>
+    <div class="card form">
+      <label>Documento
+        <input id="s-filter" type="text" placeholder="Filtra per nome" spellcheck="false" autocomplete="off">
+        <select id="s-doc"></select>
+      </label>
+      <div class="actions">
+        <button id="s-run">Controlla le citazioni</button>
+        <label class="chk"><input type="checkbox" id="s-open"> Mostra solo quelle da sistemare</label>
+      </div>
+      <div class="meta">Sono considerate citazioni i passi tra «caporali» o tra virgolette, da cinque parole in su. Il confronto è letterale: ignora maiuscole, accenti e punteggiatura.</div>
+    </div>
+    <div id="s-vmsg" class="progress"></div>
+    <div id="s-results"></div>
+
+    <h2 class="sect">Zotero</h2>
+    <div id="s-conn" class="card form"></div>
+    <div id="s-zmsg" class="progress"></div>
+    <div id="s-libwrap" hidden>
+      <div class="searchbar">
+        <input id="s-q" type="search" placeholder="Cerca per autore, titolo o anno" autocomplete="off" spellcheck="false">
+        <select id="s-coll"><option value="">Tutte le collezioni</option></select>
+      </div>
+      <div id="s-lib"></div>
+    </div>
+  </section>
+
+  <!-- OFFICINA -->
+  <section id="view-officina" class="view" hidden>
+    <h1>Officina</h1>
+    <p class="lead">A che punto è ogni pezzo lungo la filiera, quali versioni esistono già e che cosa manca. Ogni pezzo è una nota in <code>Socius/pezzi</code> nel vault.</p>
+    <div id="o-setup" class="card" hidden></div>
+    <div id="o-main" hidden>
+      <div class="searchbar">
+        <input id="o-title" type="text" placeholder="Titolo o tema di un nuovo pezzo" autocomplete="off">
+        <button id="o-add">Aggiungi</button>
+      </div>
+      <div class="subbar">
+        <span id="o-summary" class="meta"></span>
+        <label class="chk"><input type="checkbox" id="o-hide"> Nascondi i completati</label>
+      </div>
+      <div class="legend meta"><span class="stage sg-todo">da fare</span><span class="stage sg-doing">in corso</span><span class="stage sg-done">fatto</span><span class="stage sg-skip">non previsto</span> Premi una tappa per cambiarne lo stato.</div>
+      <div id="o-msg" class="progress"></div>
+      <div id="o-list"></div>
     </div>
   </section>
 
@@ -126,5 +239,10 @@
 <script src="core.js"></script>
 <script src="app.js"></script>
 <script src="model.js"></script>
+<script src="vault.js"></script>
+<script src="zibaldone.js"></script>
+<script src="contraddittore.js"></script>
+<script src="schedario.js"></script>
+<script src="officina.js"></script>
 </body>
 </html>
