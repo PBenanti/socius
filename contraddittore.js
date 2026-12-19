@@ -54,7 +54,6 @@
   }
 
   function openPassage(p) {
-    S.showView('memoria');
     S.openReader(p.doc, [], p.pos, [{ pos: p.pos, len: p.len }]);
   }
 
@@ -134,7 +133,7 @@
     var thesis = $('c-text').value.trim();
     if (!thesis) return;
     var cfg = M.load();
-    if (!cfg[cfg.provider].model) { out('ko', 'Nessun modello scelto: apri la scheda «Modello», carica i modelli e scegline uno.'); return; }
+    if (!cfg[cfg.provider].model) { out('ko', 'Nessun modello scelto: apri la sezione «Modello», carica i modelli e scegline uno.'); return; }
     used = [];
     Array.prototype.forEach.call($('c-passages').querySelectorAll('input[type=checkbox]:checked'), function (cb) { used.push(found[Number(cb.dataset.i)]); });
 

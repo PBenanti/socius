@@ -149,7 +149,7 @@
           var src = S.sourceById(d.sourceId);
           var b = el('button', 'ref', d.name + '.' + d.ext);
           b.title = (src ? src.label + ' · ' : '') + d.path + ' · ' + S.fmtDate(d.mtime);
-          b.onclick = function () { S.showView('memoria'); S.openReader(d, [], 0, []); };
+          b.onclick = function () { S.openReader(d, [], 0, []); };
           vbox.appendChild(b);
         });
         card.appendChild(vbox);

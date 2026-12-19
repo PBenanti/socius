@@ -27,13 +27,23 @@ Tre scelte reggono il resto:
 | `officina.js` | Officina |
 | `cruscotto.js` | Cruscotto |
 | `guida.js` | Manuale dentro l'app e finestra delle informazioni |
+| `shell.js` | Cornice: tema, ricerca rapida, larghezza del margine, scorciatoie |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installazione, aggiornamento, icone |
 | `verifiche.html` | Verifiche tecniche dell'ambiente |
-| `vendor/` | mammoth.js, per leggere i .docx |
+| `vendor/` | mammoth.js, per leggere i .docx; in `vendor/fonts/` i caratteri EB Garamond e Alegreya Sans, serviti dall'app senza chiamate esterne |
 | `test/core.test.js` | Prove del nucleo |
 | `docs/` | Manuale e questo documento |
 
 L'ordine di caricamento degli script in `index.html` conta: `core.js`, `app.js`, `model.js`, `vault.js`, poi le schede.
+
+## Interfaccia
+
+La finestra è divisa in tre: indice delle sezioni, sezione di lavoro, margine. L'idea è la pagina glossata: il lavoro al centro, il testo richiamato a margine.
+
+- Le sezioni sono elementi `section.view` mostrati uno alla volta da `showView()`; ogni modulo registra in `Socius.onShow` ciò che va fatto all'apertura.
+- `Socius.openReader(doc, termini, posizione, intervalli)` apre un documento nel margine senza cambiare sezione. Un pannello di lettura è un oggetto creato da `makePanel()`; quello agganciato porta gli identificatori storici (`reader`, `rtitle`, `rbody`…), quelli sganciati no, così possono coesistere.
+- Le schede libere sono elementi `div.float` in `#floats`, trascinabili con gli eventi del puntatore e ridimensionabili con la proprietà CSS `resize`.
+- Colori e caratteri sono variabili CSS in testa a `style.css`; il tema scuro ridefinisce le stesse variabili. La preferenza è in `localStorage` (`socius.theme`), la larghezza del margine in `socius.dock`.
 
 ## Dati
 
@@ -53,6 +63,7 @@ L'indice è incrementale: a ogni aggiornamento un file viene riletto solo se dat
 | --- | --- |
 | `socius.model` | Fornitore scelto, indirizzi, chiavi API, modello |
 | `socius.zotero` | Chiave API di Zotero |
+| `socius.theme`, `socius.dock` | Tema scelto e larghezza del margine |
 
 ### Note nel vault
 

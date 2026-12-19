@@ -288,7 +288,7 @@
       };
       tools.appendChild(sel);
       var open = el('button', 'ghost small', 'Apri nel manoscritto');
-      open.onclick = function () { S.showView('memoria'); S.openReader(last.doc, [], row.quote.pos, [{ pos: row.quote.pos, len: row.quote.len }]); };
+      open.onclick = function () { S.openReader(last.doc, [], row.quote.pos, [{ pos: row.quote.pos, len: row.quote.len }]); };
       tools.appendChild(open);
       head.appendChild(tools);
       card.appendChild(head);
@@ -312,7 +312,6 @@
           var os = el('button', 'ghost small', 'Apri la fonte');
           os.onclick = function () {
             var sp2 = Core.wordSpan(m.source.text, m.sourceWord, m.sourceWord + m.len - 1);
-            S.showView('memoria');
             S.openReader(m.source, [], sp2 ? sp2.pos : 0, sp2 ? [sp2] : []);
           };
           card.appendChild(os);

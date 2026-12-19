@@ -4,35 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Socius</title>
-<meta name="theme-color" content="#3b2a1a">
+<meta name="theme-color" content="#E9E8E3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>try { var t = localStorage.getItem('socius.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <button class="brand" id="brand" title="Informazioni su Socius"><img src="icons/icon.svg" alt="" width="30" height="30">Socius</button>
-  <nav>
-    <button class="tab active" data-view="memoria">Memoria dell'opera</button>
-    <button class="tab" data-view="zibaldone">Zibaldone</button>
-    <button class="tab" data-view="contraddittore">Contraddittore</button>
-    <button class="tab" data-view="schedario">Schedario</button>
-    <button class="tab" data-view="officina">Officina</button>
-    <button class="tab" data-view="cruscotto">Cruscotto</button>
-    <button class="tab" data-view="fonti">Fonti</button>
-    <button class="tab" data-view="modello">Modello</button>
-    <button class="tab" data-view="guida">Guida</button>
-  </nav>
-  <div class="status" id="status"></div>
-</header>
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <button class="brand" id="brand" title="Informazioni su Socius"><img src="icons/icon.svg" alt="" width="36" height="36">Socius</button>
+    <button class="pal-open" id="pal-open" title="Cerca o vai a… (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.4-4.4"/></svg><span>Cerca o vai a…</span><kbd>Ctrl K</kbd></button>
+    <nav aria-label="Sezioni">
+      <button class="tab active" data-view="memoria" title="Memoria dell'opera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v13c-3-1.2-6-1-9 1-3-2-6-2.2-9-1z"/><path d="M12 6.5v13"/></svg><span>Memoria dell'opera</span></button>
+      <button class="tab" data-view="zibaldone" title="Zibaldone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 16z"/><path d="M14.5 6.5l3 3"/></svg><span>Zibaldone</span></button>
+      <button class="tab" data-view="contraddittore" title="Contraddittore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/></svg><span>Contraddittore</span></button>
+      <button class="tab" data-view="schedario" title="Schedario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="10.5" rx="1.2"/><path d="M6.5 6h11"/><path d="M9 3.2h6"/></svg><span>Schedario</span></button>
+      <hr>
+      <button class="tab" data-view="officina" title="Officina"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h2.6"/><path d="M14.2 12h2.6"/></svg><span>Officina</span></button>
+      <button class="tab" data-view="cruscotto" title="Cruscotto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.8"/><path d="M4 10h16"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Cruscotto</span></button>
+      <hr>
+      <button class="tab" data-view="fonti" title="Fonti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.9l2 2.2h7.7A2.2 2.2 0 0 1 21 9.4v7.4a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 16.8z"/></svg><span>Fonti</span></button>
+      <button class="tab" data-view="modello" title="Modello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Modello</span></button>
+      <button class="tab" data-view="guida" title="Guida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.4c-.8.4-1.2 1-1.2 1.8"/><path d="M12 17h.01"/></svg><span>Guida</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="status" id="status"></div>
+      <button class="theme" id="theme" title="Cambia tema"></button>
+    </div>
+  </aside>
 
+  <div class="work">
 <div class="banner" id="banner" hidden></div>
 
 <main>
   <!-- MEMORIA DELL'OPERA -->
   <section id="view-memoria" class="view">
+    <h1>Memoria dell'opera</h1>
+    <p class="lead">Dove ne hai già scritto, come è cambiato nel tempo, che cosa stai ripetendo.</p>
     <div class="searchbar">
       <input id="q" type="search" placeholder="Cerca nei tuoi testi: parole, oppure una «frase esatta»" autocomplete="off" spellcheck="false">
       <select id="fsource" title="Fonte"><option value="">Tutte le fonti</option></select>
@@ -53,24 +64,7 @@
         <label class="filebtn">Carica un file<input type="file" id="rep-file" accept=".docx,.md,.txt" hidden></label>
       </div>
     </div>
-    <div class="cols">
-      <div class="results" id="results"></div>
-      <article class="reader" id="reader" hidden>
-        <div class="reader-head">
-          <div>
-            <h2 id="rtitle"></h2>
-            <div class="meta" id="rmeta"></div>
-          </div>
-          <div class="reader-tools">
-            <button class="ghost" id="rprev" title="Occorrenza precedente">‹</button>
-            <span id="rpos" class="meta"></span>
-            <button class="ghost" id="rnext" title="Occorrenza successiva">›</button>
-            <button class="ghost" id="rclose" title="Chiudi">Chiudi</button>
-          </div>
-        </div>
-        <div class="reader-body" id="rbody"></div>
-      </article>
-    </div>
+    <div class="results" id="results"></div>
   </section>
 
   <!-- ZIBALDONE -->
@@ -242,13 +236,26 @@
   </section>
   <!-- GUIDA -->
   <section id="view-guida" class="view" hidden>
-    <div class="subbar">
-      <div id="g-toc" class="toc"></div>
-    </div>
-    <div class="subbar"><button class="ghost small" id="g-about">Informazioni e licenza</button></div>
+    <div id="g-toc" class="toc"></div>
+    <div class="actions"><button class="ghost small" id="g-about">Informazioni e licenza</button></div>
     <article id="g-body" class="guide"><p class="meta">Caricamento del manuale…</p></article>
   </section>
 </main>
+  </div>
+
+  <aside class="dock" id="dock" hidden aria-label="Testo a margine">
+    <div class="dock-grip" id="dock-grip" title="Trascina per allargare o restringere"></div>
+    <div id="dock-slot"></div>
+  </aside>
+</div>
+
+<div id="floats"></div>
+
+<dialog id="palette" aria-label="Cerca o vai a">
+  <input id="pal-q" type="text" placeholder="Cerca un testo, un documento o una sezione" autocomplete="off" spellcheck="false">
+  <div id="pal-list"></div>
+  <div class="pal-foot">Frecce per scegliere, Invio per aprire, Esc per chiudere</div>
+</dialog>
 
 <dialog id="dlg">
   <form method="dialog">
@@ -299,5 +306,6 @@
 <script src="officina.js"></script>
 <script src="cruscotto.js"></script>
 <script src="guida.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

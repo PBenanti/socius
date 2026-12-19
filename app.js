@@ -362,10 +362,10 @@
       r.snippets.forEach(function (h) {
         var s = el('div', 'snip');
         markInto(s, Core.snippet(d.text, h.pos, h.len));
-        s.onclick = function (ev) { ev.stopPropagation(); openReader(d, out.terms, h.pos); };
+        s.onclick = function (ev) { ev.stopPropagation(); openReader(d, out.terms, h.pos); card.classList.add('open'); };
         card.appendChild(s);
       });
-      card.onclick = function () { openReader(d, out.terms, r.hits[0].pos); };
+      card.onclick = function () { openReader(d, out.terms, r.hits[0].pos); card.classList.add('open'); };
       box.appendChild(card);
     });
     if (shownResults.length > state.shown) {
@@ -450,15 +450,47 @@
     catch (e) { repMessage('File non leggibile: ' + errText(e)); }
   }
 
-  // ------------------------------------------------------------------ lettura
-  function openReader(doc, terms, target, ranges) {
+  // ------------------------------------------------------------------ lettura: il testo a margine e le schede libere
+  /* Un pannello di lettura può stare agganciato al margine destro (uno solo) oppure
+     libero sulla scrivania come scheda trascinabile (quante se ne vogliono). */
+  var docked = null;
+  var floatZ = 30, floatN = 0;
+  var IDS = { root: 'reader', title: 'rtitle', meta: 'rmeta', body: 'rbody', pos: 'rpos', prev: 'rprev', next: 'rnext', close: 'rclose' };
+
+  function setIds(P, on) { Object.keys(IDS).forEach(function (k) { if (on) P[k].id = IDS[k]; else P[k].removeAttribute('id'); }); }
+
+  function makePanel() {
+    var P = { doc: null, marks: [], idx: 0, floating: false, frame: null };
+    P.root = el('article', 'reader');
+    P.head = el('div', 'reader-head');
+    var info = el('div');
+    P.title = el('h2');
+    P.meta = el('div', 'meta');
+    info.appendChild(P.title); info.appendChild(P.meta);
+    var tools = el('div', 'reader-tools');
+    P.prev = el('button', 'ghost', '‹'); P.prev.title = 'Occorrenza precedente';
+    P.pos = el('span', 'meta');
+    P.next = el('button', 'ghost', '›'); P.next.title = 'Occorrenza successiva';
+    P.pin = el('button', 'ghost', 'Sgancia'); P.pin.title = 'Stacca il testo in una scheda libera, da spostare e affiancare ad altre';
+    P.close = el('button', 'ghost', 'Chiudi');
+    [P.prev, P.pos, P.next, P.pin, P.close].forEach(function (n) { tools.appendChild(n); });
+    P.head.appendChild(info); P.head.appendChild(tools);
+    P.body = el('div', 'reader-body');
+    P.root.appendChild(P.head); P.root.appendChild(P.body);
+    P.prev.onclick = function () { goTo(P, P.idx - 1); };
+    P.next.onclick = function () { goTo(P, P.idx + 1); };
+    P.close.onclick = function () { closePanel(P); };
+    P.pin.onclick = function () { if (P.floating) dockPanel(P); else floatPanel(P); };
+    return P;
+  }
+
+  function fillPanel(P, doc, terms, target, ranges) {
     var found = ranges ? { hits: ranges.slice().sort(function (a, b) { return a.pos - b.pos; }) } : Core.searchDoc(doc.norm, terms);
     var hits = [];
     var lastEnd = -1;
     (found ? found.hits : []).forEach(function (h) { if (h.pos >= lastEnd) { hits.push({ pos: h.pos, len: h.len }); lastEnd = h.pos + h.len; } });
 
-    var body = $('rbody');
-    body.textContent = '';
+    P.body.textContent = '';
     var marks = [];
     var text = doc.text;
     var hi = 0, start = 0, best = 0, bestDist = Infinity;
@@ -488,33 +520,102 @@
       }
       start = end + 1;
     }
-    body.appendChild(frag);
+    P.body.appendChild(frag);
 
     var src = sourceById(doc.sourceId);
-    $('rtitle').textContent = doc.name;
-    $('rmeta').textContent = (src ? src.label + ' · ' : '') + doc.path + ' · modificato il ' + fmtDate(doc.mtime);
-    state.reader = { doc: doc, marks: marks, idx: best };
-    $('reader').hidden = false;
-    document.querySelector('.cols').classList.add('reading');
-    Array.prototype.forEach.call(document.querySelectorAll('.res.open'), function (n) { n.classList.remove('open'); });
-    goTo(best, true);
+    P.title.textContent = doc.name;
+    P.meta.textContent = (src ? src.label + ', ' : '') + doc.path + ', modificato il ' + fmtDate(doc.mtime);
+    P.doc = doc; P.marks = marks; P.idx = best;
+    var many = marks.length > 1;
+    P.prev.hidden = P.next.hidden = !many;
+    P.pos.hidden = !marks.length;
+    if (!marks.length) P.body.scrollTop = 0;
+    goTo(P, best, true);
   }
 
-  function goTo(i, instant) {
-    var r = state.reader;
-    if (!r || !r.marks.length) { $('rpos').textContent = ''; return; }
-    if (r.marks[r.idx]) r.marks[r.idx].classList.remove('on');
-    r.idx = (i + r.marks.length) % r.marks.length;
-    var m = r.marks[r.idx];
+  function goTo(P, i, instant) {
+    if (!P.marks.length) { P.pos.textContent = ''; return; }
+    if (P.marks[P.idx]) P.marks[P.idx].classList.remove('on');
+    P.idx = (i + P.marks.length) % P.marks.length;
+    var m = P.marks[P.idx];
     m.classList.add('on');
     m.scrollIntoView({ block: 'center', behavior: instant ? 'auto' : 'smooth' });
-    $('rpos').textContent = (r.idx + 1) + ' di ' + r.marks.length;
+    P.pos.textContent = (P.idx + 1) + ' di ' + P.marks.length;
   }
 
-  function closeReader() {
+  function mountDock(P) {
+    var slot = $('dock-slot');
+    slot.textContent = '';
+    slot.appendChild(P.root);
+    setIds(P, true);
+    docked = P;
+    state.reader = P;
+    $('dock').hidden = false;
+  }
+
+  /* Apre un documento nel margine. Se il margine è occupato, ne prende il posto:
+     per tenere aperto il testo precedente basta sganciarlo prima. */
+  function openReader(doc, terms, target, ranges) {
+    if (!docked) mountDock(makePanel());
+    fillPanel(docked, doc, terms || [], target || 0, ranges);
+    $('dock').hidden = false;
+    state.reader = docked;
+    Array.prototype.forEach.call(document.querySelectorAll('.res.open'), function (n) { n.classList.remove('open'); });
+  }
+
+  function closePanel(P) {
+    if (P.floating) { P.frame.remove(); return; }
+    $('dock').hidden = true;
+    $('dock-slot').textContent = '';
+    docked = null;
     state.reader = null;
-    $('reader').hidden = true;
-    document.querySelector('.cols').classList.remove('reading');
+    Array.prototype.forEach.call(document.querySelectorAll('.res.open'), function (n) { n.classList.remove('open'); });
+  }
+  function closeReader() { if (docked) closePanel(docked); }
+
+  function floatPanel(P) {
+    var scroll = P.body.scrollTop;
+    setIds(P, false);
+    docked = null; state.reader = null;
+    $('dock').hidden = true;
+    var frame = el('div', 'float');
+    var w = Math.min(560, window.innerWidth - 40), h = Math.min(640, Math.round(window.innerHeight * 0.72));
+    var step = (floatN++ % 6) * 28;
+    frame.style.width = w + 'px';
+    frame.style.height = h + 'px';
+    frame.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, Math.round(window.innerWidth * 0.32) + step)) + 'px';
+    frame.style.top = Math.max(12, Math.min(window.innerHeight - h - 12, 64 + step)) + 'px';
+    frame.style.zIndex = ++floatZ;
+    frame.appendChild(P.root);
+    $('floats').appendChild(frame);
+    P.floating = true; P.frame = frame;
+    P.pin.textContent = 'Aggancia'; P.pin.title = 'Riporta il testo nel margine';
+    P.body.scrollTop = scroll;
+    frame.addEventListener('pointerdown', function () { frame.style.zIndex = ++floatZ; });
+    P.head.addEventListener('pointerdown', function (ev) {
+      if (!P.floating || ev.target.closest('button')) return;
+      var r = frame.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+      frame.classList.add('dragging');
+      P.head.setPointerCapture(ev.pointerId);
+      function move(e) {
+        frame.style.left = Math.max(80 - r.width, Math.min(window.innerWidth - 80, e.clientX - dx)) + 'px';
+        frame.style.top = Math.max(0, Math.min(window.innerHeight - 44, e.clientY - dy)) + 'px';
+      }
+      function up() { frame.classList.remove('dragging'); P.head.removeEventListener('pointermove', move); P.head.removeEventListener('pointerup', up); P.head.removeEventListener('pointercancel', up); }
+      P.head.addEventListener('pointermove', move);
+      P.head.addEventListener('pointerup', up);
+      P.head.addEventListener('pointercancel', up);
+    });
+  }
+
+  function dockPanel(P) {
+    var scroll = P.body.scrollTop;
+    var frame = P.frame;
+    P.floating = false; P.frame = null;
+    P.pin.textContent = 'Sgancia'; P.pin.title = 'Stacca il testo in una scheda libera, da spostare e affiancare ad altre';
+    mountDock(P);
+    frame.remove();
+    P.body.scrollTop = scroll;
   }
 
   // ------------------------------------------------------------------ avvio
@@ -523,6 +624,7 @@
     ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
     if (onShow[name]) onShow[name]();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
+    var m = document.querySelector('main'); if (m) m.scrollTop = 0;
     if (name === 'memoria') $('q').focus();
   }
 
@@ -534,9 +636,6 @@
     $('rep-run').onclick = runRepeats;
     $('rep-file').onchange = function () { if (this.files[0]) loadRepFile(this.files[0]); this.value = ''; };
     $('fsource').onchange = $('fsort').onchange = function () { state.shown = 60; doSearch(); };
-    $('rclose').onclick = closeReader;
-    $('rprev').onclick = function () { if (state.reader) goTo(state.reader.idx - 1); };
-    $('rnext').onclick = function () { if (state.reader) goTo(state.reader.idx + 1); };
     $('add').onclick = addSource;
     $('reindex').onclick = function () { reindexAll(false); };
     if (!canPick) { $('unsupported').hidden = false; $('add').disabled = true; $('reindex').disabled = true; }
@@ -558,6 +657,6 @@
     }
   }
 
-  window.Socius = { version: '0.9.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader };
+  window.Socius = { version: '0.9.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader };
   boot();
 })();
