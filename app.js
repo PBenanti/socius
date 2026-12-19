@@ -407,7 +407,7 @@
 
   // ------------------------------------------------------------------ avvio
   function showView(name) {
-    ['memoria', 'fonti'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    ['memoria', 'fonti', 'modello'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
     if (name === 'memoria') $('q').focus();
   }
