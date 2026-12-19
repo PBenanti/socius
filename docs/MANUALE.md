@@ -18,7 +18,7 @@ Funziona nel browser, sul tuo computer. I tuoi file restano dove sono.
 2. Dal menu del browser scegli la voce che installa il sito come app: in Edge si trova sotto **App**, in Chrome sotto **Trasmetti, salva e condividi**. Spesso compare anche un'icona di installazione nella barra dell'indirizzo.
 3. Socius compare tra le app di Windows e si apre in una finestra propria.
 
-L'app si aggiorna da sola: a ogni apertura con la rete attiva scarica la versione più recente. Senza rete continua a funzionare con l'ultima versione scaricata.
+L'app si aggiorna da sola: a ogni apertura con la rete attiva scarica la versione più recente. Senza rete continua a funzionare con l'ultima versione scaricata. Il numero di versione è in fondo all'indice. Se una versione nuova arriva mentre l'app è aperta, lì compare il pulsante **Versione nuova: ricarica**. Per forzare l'aggiornamento: Ctrl, Maiusc e R insieme.
 
 ## Come è fatta la finestra
 

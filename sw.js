@@ -1,7 +1,7 @@
 /* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — service worker.
    Prima la rete, così l'app si aggiorna da sola; la copia locale serve quando si è senza connessione. */
-var CACHE = 'socius-v9';
+var CACHE = 'socius-v10';
 var SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'model.js', 'vault.js', 'zibaldone.js', 'contraddittore.js', 'schedario.js', 'officina.js', 'cruscotto.js', 'guida.js', 'shell.js', 'docs/MANUALE.md', 'verifiche.html', 'manifest.webmanifest', 'vendor/mammoth.browser.min.js', 'vendor/fonts/eb-garamond-latin-wght-normal.woff2', 'vendor/fonts/eb-garamond-latin-wght-italic.woff2', 'vendor/fonts/alegreya-sans-latin-400-normal.woff2', 'vendor/fonts/alegreya-sans-latin-400-italic.woff2', 'vendor/fonts/alegreya-sans-latin-500-normal.woff2', 'vendor/fonts/alegreya-sans-latin-700-normal.woff2', 'icons/icon.svg', 'icons/icon-32.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -18,7 +18,8 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request).then(function (resp) {
+    // «no-cache»: il browser chiede sempre al server se il file è cambiato, invece di fidarsi della copia tenuta per dieci minuti
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(function (resp) {
       if (resp && resp.ok) { var copy = resp.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); }
       return resp;
     }).catch(function () {

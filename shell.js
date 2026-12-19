@@ -8,6 +8,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var el = S.el;
 
+  $('version').textContent = 'Versione ' + S.version;
+
   // ------------------------------------------------------------------ tema
   var THEMES = ['auto', 'light', 'dark'];
   var THEME_NAME = { auto: 'Tema: come il sistema', light: 'Tema: chiaro', dark: 'Tema: scuro' };

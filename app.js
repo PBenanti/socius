@@ -653,10 +653,16 @@
     if (canPick) { await checkPerms(); renderSources(); reindexAll(true); }
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) { /* facoltativo */ } }
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      try { await navigator.serviceWorker.register('sw.js'); } catch (e) { /* l'app funziona anche senza */ }
+      try {
+        var hadController = !!navigator.serviceWorker.controller;
+        var reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+        // quando una versione nuova prende il controllo, lo si dice: i file già aperti sono ancora quelli vecchi
+        navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadController) $('update').hidden = false; });
+        reg.update().catch(function () { /* senza rete si resta alla versione presente */ });
+      } catch (e) { /* l'app funziona anche senza */ }
     }
   }
 
-  window.Socius = { version: '0.9.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader };
+  window.Socius = { version: '0.10.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader };
   boot();
 })();
