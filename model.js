@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — modello linguistico: locale (LM Studio) oppure API cloud.
    Espone SociusModel.chat() per le funzioni che useranno il modello
    e gestisce la scheda «Modello». La configurazione resta in questo browser. */

@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — nucleo: normalizzazione del testo e ricerca.
    Non dipende dal browser: lo stesso file gira in Node per le prove
    e potrà essere riusato in un'eventuale app desktop. */

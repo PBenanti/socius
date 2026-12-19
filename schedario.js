@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — Schedario vivo: biblioteca di Zotero e verifica delle citazioni di un manoscritto.
    Da Zotero si leggono opere, evidenziazioni e note (sola lettura, API web).
    La verifica confronta, parola per parola e in locale, le citazioni del manoscritto con quegli estratti e con le fonti indicizzate. */

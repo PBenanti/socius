@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — Officina: lo stato di ogni pezzo lungo la filiera.
    Ogni pezzo è una nota Markdown in Socius/pezzi nel vault: le tappe stanno nell'intestazione della nota,
    il resto della nota è libero e si scrive in Obsidian. */

@@ -1,0 +1,172 @@
+# Architettura di Socius
+
+Documento tecnico: come è fatta l'app, dove tiene i dati, come si prova e come si pubblica. Per l'uso, vedi il [manuale](MANUALE.md).
+
+## Impianto
+
+Socius è una PWA statica: HTML, CSS e JavaScript senza passaggi di compilazione, senza framework e senza server proprio. È pubblicata con GitHub Pages dal ramo `main`.
+
+Tre scelte reggono il resto:
+
+- **Locale per impostazione.** I file dell'utente sono letti con la File System Access API e non lasciano il computer. Per questo servono Edge o Chrome.
+- **Nucleo separato dall'interfaccia.** `core.js` non tocca il DOM né il browser: gira anche in Node, dove è provato. Può essere riusato in un'eventuale app desktop.
+- **Markdown come fonte di verità.** Tutto ciò che l'app produce è una nota nella cartella `Socius/` del vault di Obsidian. L'archivio del browser contiene solo ciò che si può ricostruire, più chiavi e preferenze.
+
+## File
+
+| File | Compito |
+| --- | --- |
+| `index.html`, `style.css` | Struttura e aspetto di tutte le schede |
+| `core.js` | Nucleo: normalizzazione, ricerca, ripetizioni, testi affini, passi, citazioni |
+| `app.js` | Archivio, fonti, indice, Memoria dell'opera, lettore; espone `window.Socius` |
+| `model.js` | Modello linguistico: `SociusModel.chat()` e scheda Modello |
+| `vault.js` | Accesso in scrittura a `Socius/` nel vault; intestazioni delle note |
+| `zibaldone.js` | Zibaldone |
+| `contraddittore.js` | Contraddittore |
+| `schedario.js` | Zotero e verifica delle citazioni |
+| `officina.js` | Officina |
+| `cruscotto.js` | Cruscotto |
+| `guida.js` | Manuale dentro l'app e finestra delle informazioni |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Installazione, aggiornamento, icone |
+| `verifiche.html` | Verifiche tecniche dell'ambiente |
+| `vendor/` | mammoth.js, per leggere i .docx |
+| `test/core.test.js` | Prove del nucleo |
+| `docs/` | Manuale e questo documento |
+
+L'ordine di caricamento degli script in `index.html` conta: `core.js`, `app.js`, `model.js`, `vault.js`, poi le schede.
+
+## Dati
+
+### Archivio del browser (IndexedDB, base `socius`, versione 2)
+
+| Store | Chiave | Contenuto |
+| --- | --- | --- |
+| `sources` | `id` | Le fonti: nome, tipo (`opera`, `note`, `altro`), cartella autorizzata, esito dell'ultimo aggiornamento |
+| `docs` | `key` = id fonte + `/` + percorso | I documenti indicizzati: nome, estensione, data e dimensione del file, testo |
+| `kv` | nome | `vault` (cartella del vault), `zotero` (copia della biblioteca), `schede` (stati manuali delle citazioni) |
+
+L'indice è incrementale: a ogni aggiornamento un file viene riletto solo se data di modifica o dimensione sono cambiate; i documenti spariti dal disco vengono tolti.
+
+### Preferenze (localStorage)
+
+| Chiave | Contenuto |
+| --- | --- |
+| `socius.model` | Fornitore scelto, indirizzi, chiavi API, modello |
+| `socius.zotero` | Chiave API di Zotero |
+
+### Note nel vault
+
+Tutte hanno un'intestazione di righe `chiave: valore` tra due righe di tre trattini. Le righe non riconosciute sono conservate quando l'app riscrive la nota.
+
+`Socius/zibaldone/AAAA-MM-GG HHMM titolo.md`
+
+```
+---
+data: 2026-12-19T22:06
+origine: socius
+---
+
+Testo della riflessione.
+
+## Collegamenti
+
+- [[Nome di una nota]]
+- Opera: «Nome del documento» (fonte · percorso)
+```
+
+`Socius/pezzi/titolo.md`
+
+```
+---
+tipo: pezzo
+titolo: "Titolo: con due punti"
+creato: 2026-12-19
+idea: fatto
+op-ed: in corso
+substack: da fare
+podcast: da fare
+podcast-en: non previsto
+linkedin: da fare
+scadenza: 2026-12-24
+---
+```
+
+`Socius/scadenze/AAAA-MM-GG titolo.md`
+
+```
+---
+tipo: prefazione
+titolo: Prefazione al volume
+scadenza: 2027-01-08
+progetto: Prefazioni
+stato: aperta
+---
+```
+
+## Nucleo
+
+Tutte le funzioni lavorano su una forma normalizzata del testo: minuscole, senza accenti, con la stessa lunghezza dell'originale, così che ogni posizione trovata valga anche nel testo vero.
+
+| Funzione | Che cosa fa |
+| --- | --- |
+| `normalize`, `canon` | Forma normalizzata; forma canonica di sole parole separate da uno spazio |
+| `parseQuery`, `search`, `snippet` | Ricerca per parole e frasi esatte, con passi d'esempio |
+| `buildShingleIndex`, `repeatScanner` | Indice delle sequenze di parole del corpus e ricerca dei tratti coincidenti |
+| `related` | Documenti affini a un testo breve, per termini rari in comune |
+| `chunks`, `passages` | Suddivisione in passi e scelta dei più pertinenti a una tesi |
+| `extractQuotes`, `verifyQuotes` | Estrazione delle citazioni e confronto letterale con un insieme di fonti |
+
+### Indice delle sequenze
+
+`buildShingleIndex(docs, { n, k })` registra l'impronta di ogni gruppo di `n` parole, preso ogni `k` parole, in vettori tipizzati ordinati per secchi. Interrogando il testo nuovo a ogni parola, ogni coincidenza di almeno `n + k - 1` parole viene trovata; il tratto è poi esteso parola per parola nei due sensi.
+
+- Controllo delle ripetizioni: `n = 5`, `k = 4`, quindi tratti da otto parole.
+- Verifica delle citazioni: `n = 4`, `k = 2`, quindi tratti da cinque parole. Una citazione con una parola cambiata si spezza in due tratti, che vengono sommati.
+
+Su un corpus di 35 MB la costruzione dell'indice più rado richiede circa due secondi; il controllo di tremila parole meno di mezzo secondo.
+
+### Affinità
+
+`related` e `passages` pesano ogni termine per la sua rarità nel corpus. Non c'è ricerca semantica: due testi sullo stesso tema con lessico diverso non vengono accostati.
+
+## Chiamate verso l'esterno
+
+L'app non ha un server. Le uniche chiamate di rete, oltre al proprio codice, sono queste:
+
+| Destinazione | Quando | Che cosa parte |
+| --- | --- | --- |
+| `api.anthropic.com` | Contraddittore o prova del modello, con fornitore Anthropic | Chiave, tesi, passi spuntati |
+| Indirizzo indicato dall'utente | Come sopra, con servizio compatibile OpenAI | Chiave, tesi, passi spuntati |
+| `localhost` (LM Studio) | Come sopra, con modello locale | Resta sul computer |
+| `api.zotero.org` | Collegamento o aggiornamento dello Schedario | Chiave; in risposta, la biblioteca |
+
+Le chiamate ad Anthropic partono dal browser con l'intestazione `anthropic-dangerous-direct-browser-access`. La chiave è dell'utente e resta nel suo browser.
+
+## Aggiornamento
+
+`sw.js` serve prima dalla rete e, in mancanza, dalla copia locale. A ogni modifica dei file dell'app va cambiato il nome in `CACHE` e aggiornato l'elenco `SHELL`, altrimenti i file nuovi non sono disponibili senza rete.
+
+## Prove
+
+Le prove del nucleo si eseguono con Node, senza dipendenze:
+
+```
+node test/core.test.js
+```
+
+Le schede sono state provate in Chrome con Playwright, usando cartelle fittizie nell'archivio privato del browser e servizi simulati per modello e Zotero. Quegli script non fanno parte del repository.
+
+Non sono ancora provati con dati reali: cartelle OneDrive con file non scaricati, vault di grandi dimensioni, un modello vero, una biblioteca Zotero vera.
+
+## Pubblicazione
+
+1. Modifiche su un ramo, poi richiesta di unione verso `main`.
+2. All'unione GitHub Pages pubblica il sito in un paio di minuti.
+3. Le app installate si aggiornano alla prima apertura con la rete attiva.
+
+## Estensioni previste
+
+- Ricerca semantica, per accostare testi con lessico diverso.
+- Lettura dei PDF.
+- Stati dello Schedario scritti nel vault.
+- Fonti marcabili come riservate, da non inviare mai a un modello cloud.

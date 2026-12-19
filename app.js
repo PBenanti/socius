@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — interfaccia: fonti, indice, Memoria dell'opera. */
 (function () {
   'use strict';
@@ -519,7 +520,7 @@
   // ------------------------------------------------------------------ avvio
   var onShow = {};
   function showView(name) {
-    ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'officina', 'fonti', 'modello'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
     if (onShow[name]) onShow[name]();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
     if (name === 'memoria') $('q').focus();
@@ -557,6 +558,6 @@
     }
   }
 
-  window.Socius = { state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader };
+  window.Socius = { version: '0.9.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader };
   boot();
 })();

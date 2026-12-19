@@ -1,3 +1,4 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
 /* Socius — Contraddittore: obiezioni a una tesi, fondate sui passi dei testi indicizzati.
    Due tempi: prima si scelgono i passi (tutto in locale), poi si interroga il modello.
    Al modello arrivano soltanto la tesi e i passi spuntati. */
