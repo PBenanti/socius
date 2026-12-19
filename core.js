@@ -405,7 +405,64 @@
     return found.slice(0, max);
   }
 
-  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search, canon: canon, wordSpan: wordSpan, buildShingleIndex: buildShingleIndex, repeatScanner: repeatScanner, related: related, chunks: chunks, passages: passages };
+  // ------------------------------------------------------------------ citazioni
+  /* Estrae le citazioni dirette di un testo: ciò che sta tra «…», “…” oppure "…", da `minWords` parole in su.
+     Restituisce [{ pos, len, text, words }] con posizione e lunghezza del contenuto, virgolette escluse. */
+  function extractQuotes(text, minWords) {
+    minWords = minWords || 5;
+    var out = [];
+    var res = [/«([^«»]{12,2500})»/g, /\u201C([^\u201C\u201D]{12,2500})\u201D/g, /"([^"\n]{12,900})"/g];
+    res.forEach(function (re) {
+      var m;
+      while ((m = re.exec(text)) !== null) {
+        var inner = m[1];
+        var lead = inner.length - inner.replace(/^\s+/, '').length;
+        var body = inner.trim();
+        var w = (normalize(body).match(WORD) || []).length;
+        if (w >= minWords) out.push({ pos: m.index + 1 + lead, len: body.length, text: body, words: w });
+      }
+    });
+    out.sort(function (a, b) { return a.pos - b.pos; });
+    return out.filter(function (q, i) { return i === 0 || q.pos >= out[i - 1].pos + out[i - 1].len; });
+  }
+
+  /* Cerca ogni citazione, parola per parola, in un insieme di fonti (documenti o estratti con campo `text`).
+     `skip(fonte)` esclude una fonte, per esempio il manoscritto stesso.
+     Per ogni citazione restituisce le migliori coincidenze: [{ source, len, total, sourceWord, exact }], le più complete per prime. */
+  function verifyQuotes(quotes, sources, opts) {
+    opts = opts || {};
+    var index = (opts.index && opts.index.docs === sources) ? opts.index : buildShingleIndex(sources, opts);
+    var skip = opts.skip || function () { return false; };
+    return quotes.map(function (q) {
+      var matches = [];
+      if (q.words < index.n + index.k - 1) {
+        // citazione breve: ricerca diretta della sequenza intera
+        var probe = canon(q.text);
+        for (var d = 0; d < sources.length; d++) {
+          if (skip(sources[d])) continue;
+          var c = docCanon(sources[d]);
+          var p = c.indexOf(probe);
+          if (p === -1) continue;
+          var fw = 0;
+          for (var x = 0; x < p; x++) if (c.charCodeAt(x) === 32) fw++;
+          matches.push({ source: sources[d], len: q.words, total: q.words, sourceWord: fw, exact: true });
+        }
+      } else {
+        var sc = repeatScanner(q.text, sources, { index: index });
+        while (!sc.done) sc.step(5000);
+        sc.results().groups.forEach(function (g) {
+          if (skip(g.doc)) return;
+          var best = g.runs.reduce(function (a, b) { return b.len > a.len ? b : a; });
+          // `total`: parole coperte sommando i tratti coincidenti (una parola cambiata spezza la citazione in due tratti)
+          matches.push({ source: g.doc, len: best.len, total: Math.min(q.words, g.words), sourceWord: best.docWord, exact: best.len >= q.words });
+        });
+      }
+      matches.sort(function (a, b) { return (b.exact - a.exact) || (b.total - a.total) || (b.len - a.len); });
+      return { quote: q, matches: matches.slice(0, 6) };
+    });
+  }
+
+  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search, canon: canon, wordSpan: wordSpan, buildShingleIndex: buildShingleIndex, repeatScanner: repeatScanner, related: related, chunks: chunks, passages: passages, extractQuotes: extractQuotes, verifyQuotes: verifyQuotes, hash: function (str) { return hashRange(str, 0, str.length); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SociusCore = api;
 })(typeof self !== 'undefined' ? self : this);

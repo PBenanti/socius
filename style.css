@@ -21,7 +21,7 @@ nav { display: flex; gap: 4px; }
 
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .view { flex: 1; min-height: 0; padding: 18px 20px; display: flex; flex-direction: column; }
-#view-fonti, #view-modello, #view-zibaldone, #view-contraddittore { max-width: 820px; overflow: auto; }
+#view-fonti, #view-modello, #view-zibaldone, #view-contraddittore, #view-schedario { max-width: 820px; overflow: auto; }
 h1 { font-size: 26px; font-weight: normal; margin: 0 0 4px; }
 h2 { font-size: 19px; font-weight: normal; margin: 0; }
 .lead { color: var(--muted); margin: 0 0 16px; }
@@ -107,3 +107,12 @@ code { font: 13.5px Consolas, monospace; background: #f0e9dc; padding: 1px 5px; 
 .ref { font: 13px Consolas, monospace; padding: 0 3px; margin: 0 1px; background: #f0e9dc; color: var(--accent); border: 0; border-radius: 3px; }
 .ref:hover { background: var(--mark); }
 #c-text { margin-bottom: 8px; }
+
+.st { font-size: 13px; padding: 2px 9px; border-radius: 10px; border: 1px solid currentColor; }
+.st-ok { color: var(--ok); } .st-warn { color: var(--warn); } .st-ko { color: var(--ko); }
+select.small { font-size: 13px; padding: 3px 6px; }
+.quote .note-body { margin: 8px 0 6px; }
+.quote .snip { cursor: default; }
+.libro { padding: 7px 0; border-top: 1px solid var(--line); }
+#s-doc { margin-top: 6px; }
+.top nav { flex-wrap: wrap; }

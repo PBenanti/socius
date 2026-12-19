@@ -16,6 +16,7 @@
     <button class="tab active" data-view="memoria">Memoria dell'opera</button>
     <button class="tab" data-view="zibaldone">Zibaldone</button>
     <button class="tab" data-view="contraddittore">Contraddittore</button>
+    <button class="tab" data-view="schedario">Schedario</button>
     <button class="tab" data-view="fonti">Fonti</button>
     <button class="tab" data-view="modello">Modello</button>
   </nav>
@@ -113,6 +114,38 @@
     </div>
   </section>
 
+  <!-- SCHEDARIO -->
+  <section id="view-schedario" class="view" hidden>
+    <h1>Schedario</h1>
+    <p class="lead">La biblioteca di Zotero e la verifica delle citazioni: prima di una consegna, quali citazioni del manoscritto trovano riscontro nelle fonti e quali no.</p>
+
+    <h2 class="sect">Verifica le citazioni di un manoscritto</h2>
+    <div class="card form">
+      <label>Documento
+        <input id="s-filter" type="text" placeholder="Filtra per nome" spellcheck="false" autocomplete="off">
+        <select id="s-doc"></select>
+      </label>
+      <div class="actions">
+        <button id="s-run">Controlla le citazioni</button>
+        <label class="chk"><input type="checkbox" id="s-open"> Mostra solo quelle da sistemare</label>
+      </div>
+      <div class="meta">Sono considerate citazioni i passi tra «caporali» o tra virgolette, da cinque parole in su. Il confronto è letterale: ignora maiuscole, accenti e punteggiatura.</div>
+    </div>
+    <div id="s-vmsg" class="progress"></div>
+    <div id="s-results"></div>
+
+    <h2 class="sect">Zotero</h2>
+    <div id="s-conn" class="card form"></div>
+    <div id="s-zmsg" class="progress"></div>
+    <div id="s-libwrap" hidden>
+      <div class="searchbar">
+        <input id="s-q" type="search" placeholder="Cerca per autore, titolo o anno" autocomplete="off" spellcheck="false">
+        <select id="s-coll"><option value="">Tutte le collezioni</option></select>
+      </div>
+      <div id="s-lib"></div>
+    </div>
+  </section>
+
   <!-- FONTI -->
   <section id="view-fonti" class="view" hidden>
     <h1>Fonti</h1>
@@ -187,5 +220,6 @@
 <script src="model.js"></script>
 <script src="zibaldone.js"></script>
 <script src="contraddittore.js"></script>
+<script src="schedario.js"></script>
 </body>
 </html>

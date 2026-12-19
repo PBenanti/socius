@@ -76,6 +76,36 @@ var ch = C.chunks('a'.repeat(10) + ' ' + 'parola '.repeat(600), 500, 1300);
 assert.ok(ch.length >= 3 && ch.every(function (c) { return c.len <= 1300; }));
 assert.strictEqual(C.passages('', lib2).length, 0);
 
+// citazioni
+var ms1 = 'Come scrive Anders, «l’uomo è più piccolo di sé stesso e resta indietro rispetto ai propri prodotti» (p. 24). Altrove: “la vergogna prometeica nasce davanti alla qualità delle cose fabbricate”. Una breve: «sì, certo». E una "citazione tra virgolette dritte abbastanza lunga da contare". Infine «il dislivello prometeico cresce ogni giorno di più tra noi e le macchine che costruiamo».';
+var qs = C.extractQuotes(ms1);
+assert.strictEqual(qs.length, 4);
+assert.strictEqual(ms1.slice(qs[0].pos, qs[0].pos + qs[0].len), qs[0].text);
+assert.ok(/^l’uomo è più piccolo/.test(qs[0].text) && /^la vergogna/.test(qs[1].text) && /^citazione tra/.test(qs[2].text));
+var srcs = [
+  { id: 'e1', text: 'L’uomo è più piccolo di sé stesso e resta indietro rispetto ai propri prodotti.' },
+  { id: 'e2', text: 'Nota di lettura. La vergogna prometeica nasce davanti alla perfezione delle cose fabbricate, dice Anders.' },
+  { id: 'e3', text: 'Altro materiale: una citazione tra virgolette dritte abbastanza lunga da contare, e poi altro.' },
+  { id: 'self', text: ms1 }
+];
+var vr = C.verifyQuotes(qs, srcs, { skip: function (x) { return x.id === 'self'; } });
+assert.strictEqual(vr[0].matches[0].source.id, 'e1'); assert.strictEqual(vr[0].matches[0].exact, true);
+assert.strictEqual(vr[1].matches.length, 0);            // «qualità» contro «perfezione»: nessuna sequenza di 8 parole
+assert.strictEqual(vr[2].matches[0].source.id, 'e3'); assert.strictEqual(vr[2].matches[0].exact, true);
+assert.strictEqual(vr[3].matches.length, 0);
+var srcs2 = [{ id: 'f1', text: 'Il dislivello prometeico cresce ogni giorno di più tra noi e gli apparecchi che costruiamo.' }];
+var vr2 = C.verifyQuotes([qs[3]], srcs2);
+assert.strictEqual(vr2[0].matches[0].exact, false); assert.strictEqual(vr2[0].matches[0].len, 11);
+var sp2 = C.wordSpan(srcs2[0].text, vr2[0].matches[0].sourceWord, vr2[0].matches[0].sourceWord + vr2[0].matches[0].len - 1);
+assert.strictEqual(srcs2[0].text.slice(sp2.pos, sp2.pos + sp2.len), 'Il dislivello prometeico cresce ogni giorno di più tra noi e');
+// una parola cambiata a metà: con l'indice fine i due tratti si sommano
+var fine = C.verifyQuotes([qs[1]], [{ id: 'g1', text: 'La vergogna prometeica nasce davanti alla umiliante qualità delle cose fabbricate dagli uomini stessi.' }], { n: 4, k: 2 });
+assert.strictEqual(fine[0].matches.length, 1); assert.strictEqual(fine[0].matches[0].exact, false);
+assert.strictEqual(fine[0].matches[0].total, 6); assert.strictEqual(fine[0].quote.words, 10);   // il secondo tratto ha solo 4 parole
+var shortQ = C.extractQuotes('Dice che «la tecnica non è neutrale mai» e basta.');
+assert.strictEqual(shortQ[0].words, 6);
+assert.strictEqual(C.verifyQuotes(shortQ, [{ text: 'Sappiamo che la tecnica non è neutrale mai, in nessun caso.' }])[0].matches[0].exact, true);
+
 // testo lungo: velocità
 var big = []; for (var i = 0; i < 400; i++) big.push(doc('k' + i, 'Doc ' + i, ('La questione della tecnica e della libertà umana ritorna. ').repeat(1500) + (i % 7 === 0 ? ' algoretica' : ''), i));
 var t = Date.now(); r = C.search(big, 'algoretica libertà'); var ms = Date.now() - t;
