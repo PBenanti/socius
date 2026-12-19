@@ -1,0 +1,445 @@
+/* Socius — interfaccia: fonti, indice, Memoria dell'opera. */
+(function () {
+  'use strict';
+
+  var Core = window.SociusCore;
+  var $ = function (id) { return document.getElementById(id); };
+  var READ = { md: 1, markdown: 1, txt: 1, docx: 1 };
+  var SKIP_DIR = { '.obsidian': 1, '.git': 1, '.trash': 1, 'node_modules': 1 };
+  var KIND = { opera: 'Opera', note: 'Note', altro: 'Altro' };
+  var canPick = typeof window.showDirectoryPicker === 'function';
+
+  var state = {
+    sources: [],          // { id, label, kind, folder, handle, stats }
+    docs: [],             // { key, sourceId, path, name, ext, mtime, size, text, norm, nameNorm }
+    byKey: new Map(),
+    perm: {},             // id fonte -> 'granted' | 'prompt' | 'denied'
+    busy: false,
+    last: null,           // ultimo esito di ricerca
+    shown: 60,
+    reader: null          // { doc, marks, idx }
+  };
+
+  // ------------------------------------------------------------------ archivio
+  var dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise(function (res, rej) {
+      var rq = indexedDB.open('socius', 1);
+      rq.onupgradeneeded = function () {
+        var d = rq.result;
+        d.createObjectStore('sources', { keyPath: 'id' });
+        d.createObjectStore('docs', { keyPath: 'key' });
+      };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+    return dbp;
+  }
+  function run(store, mode, fn) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var tx = d.transaction(store, mode);
+        var rq = fn(tx.objectStore(store));
+        tx.oncomplete = function () { res(rq ? rq.result : undefined); };
+        tx.onerror = tx.onabort = function () { rej(tx.error); };
+      });
+    });
+  }
+  var getAll = function (s) { return run(s, 'readonly', function (o) { return o.getAll(); }); };
+  var put = function (s, v) { return run(s, 'readwrite', function (o) { return o.put(v); }); };
+  var del = function (s, k) { return run(s, 'readwrite', function (o) { return o.delete(k); }); };
+
+  function hydrate(d) {
+    d.norm = Core.normalize(d.text || '');
+    d.nameNorm = Core.normalize(d.name || '');
+    return d;
+  }
+  function stored(d) {  // senza i campi derivati
+    return { key: d.key, sourceId: d.sourceId, path: d.path, name: d.name, ext: d.ext, mtime: d.mtime, size: d.size, text: d.text };
+  }
+  function setDoc(d) {
+    var old = state.byKey.get(d.key);
+    if (old) state.docs[state.docs.indexOf(old)] = d; else state.docs.push(d);
+    state.byKey.set(d.key, d);
+  }
+  function dropDoc(key) {
+    var old = state.byKey.get(key);
+    if (!old) return;
+    state.docs.splice(state.docs.indexOf(old), 1);
+    state.byKey.delete(key);
+  }
+
+  // ------------------------------------------------------------------ utilità
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function fmtDate(ms) {
+    if (!ms) return '';
+    return new Date(ms).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function plural(n, one, many) { return n.toLocaleString('it-IT') + ' ' + (n === 1 ? one : many); }
+  function errText(e) { return (e && (e.message || e.name)) || String(e); }
+  function setStatus() {
+    $('status').textContent = state.docs.length ? plural(state.docs.length, 'documento indicizzato', 'documenti indicizzati') : '';
+  }
+  function sourceById(id) { return state.sources.filter(function (s) { return s.id === id; })[0]; }
+
+  // ------------------------------------------------------------------ permessi
+  async function checkPerms() {
+    for (var i = 0; i < state.sources.length; i++) {
+      var s = state.sources[i];
+      try { state.perm[s.id] = await s.handle.queryPermission({ mode: 'read' }); }
+      catch (e) { state.perm[s.id] = 'denied'; }
+    }
+    renderBanner();
+  }
+  function renderBanner() {
+    var b = $('banner');
+    var need = state.sources.filter(function (s) { return state.perm[s.id] !== 'granted'; });
+    b.textContent = '';
+    if (!need.length || !canPick) { b.hidden = true; return; }
+    b.hidden = false;
+    b.appendChild(document.createTextNode('La ricerca funziona sui testi già indicizzati. Per aggiornare l\'indice va riconfermato l\'accesso a ' + plural(need.length, 'cartella', 'cartelle') + '.'));
+    var btn = el('button', 'small', 'Riconferma l\'accesso');
+    btn.onclick = async function () {
+      for (var i = 0; i < need.length; i++) {
+        try { state.perm[need[i].id] = await need[i].handle.requestPermission({ mode: 'read' }); }
+        catch (e) { /* si prosegue con le altre */ }
+      }
+      renderBanner(); renderSources();
+      reindexAll(true);
+    };
+    b.appendChild(btn);
+  }
+
+  // ------------------------------------------------------------------ indice
+  async function readFile(file, ext) {
+    if (ext === 'docx') {
+      var buf = await file.arrayBuffer();
+      var r = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      return r.value || '';
+    }
+    return await file.text();
+  }
+
+  async function walk(dir, prefix, depth, onFile, stats) {
+    for await (var entry of dir.values()) {
+      if (entry.kind === 'directory') {
+        if (SKIP_DIR[entry.name] || entry.name[0] === '.' || depth > 14) continue;
+        try { await walk(entry, prefix + entry.name + '/', depth + 1, onFile, stats); }
+        catch (e) { stats.errors++; }
+      } else {
+        await onFile(entry, prefix + entry.name);
+      }
+    }
+  }
+
+  async function indexSource(src, progress) {
+    var existing = new Map();
+    state.docs.forEach(function (d) { if (d.sourceId === src.id) existing.set(d.key, d); });
+    var seen = new Set();
+    var stats = { files: 0, read: 0, kept: 0, legacy: 0, errors: 0, when: Date.now() };
+
+    await walk(src.handle, '', 0, async function (entry, path) {
+      var name = entry.name;
+      if (name.indexOf('~$') === 0 || name[0] === '.') return;
+      var m = /\.([a-z0-9]+)$/i.exec(name);
+      var ext = m ? m[1].toLowerCase() : '';
+      if (ext === 'doc') { stats.legacy++; return; }
+      if (!READ[ext]) return;
+      stats.files++;
+      var key = src.id + '/' + path;
+      seen.add(key);
+      try {
+        var file = await entry.getFile();
+        var ex = existing.get(key);
+        if (ex && ex.mtime === file.lastModified && ex.size === file.size) { stats.kept++; }
+        else {
+          var text = await readFile(file, ext);
+          var doc = hydrate({ key: key, sourceId: src.id, path: path, name: name.replace(/\.[^.]+$/, ''), ext: ext, mtime: file.lastModified, size: file.size, text: text });
+          await put('docs', stored(doc));
+          setDoc(doc);
+          stats.read++;
+        }
+      } catch (e) { stats.errors++; }
+      if (progress && stats.files % 5 === 0) progress(src.label + ': ' + stats.files + ' file esaminati, ' + stats.read + ' letti…');
+    }, stats);
+
+    var gone = [];
+    existing.forEach(function (d, key) { if (!seen.has(key)) gone.push(key); });
+    for (var i = 0; i < gone.length; i++) { await del('docs', gone[i]); dropDoc(gone[i]); }
+    stats.removed = gone.length;
+
+    src.stats = stats;
+    await put('sources', src);
+    return stats;
+  }
+
+  async function reindexAll(quiet) {
+    if (state.busy || !canPick) return;
+    state.busy = true;
+    var p = $('progress');
+    var say = function (t) { if (!quiet) { p.hidden = false; p.textContent = t; } $('status').textContent = 'Aggiornamento dell\'indice…'; };
+    try {
+      for (var i = 0; i < state.sources.length; i++) {
+        var s = state.sources[i];
+        if (state.perm[s.id] !== 'granted') continue;
+        say(s.label + ': lettura in corso…');
+        try { await indexSource(s, say); }
+        catch (e) { s.stats = Object.assign({}, s.stats, { failed: errText(e) }); }
+        renderSources();
+      }
+    } finally {
+      state.busy = false;
+      p.hidden = true;
+      setStatus(); renderSources(); fillSourceFilter(); doSearch();
+    }
+  }
+
+  // ------------------------------------------------------------------ fonti
+  function askSource(handle, guessKind) {
+    return new Promise(function (res) {
+      var dlg = $('dlg');
+      $('dlg-folder').textContent = 'Cartella: ' + handle.name;
+      $('dlg-label').value = handle.name;
+      $('dlg-kind').value = guessKind;
+      dlg.returnValue = '';
+      dlg.onclose = function () {
+        if (dlg.returnValue !== 'ok') return res(null);
+        res({ label: $('dlg-label').value.trim() || handle.name, kind: $('dlg-kind').value });
+      };
+      dlg.showModal();
+    });
+  }
+
+  async function addSource() {
+    var handle;
+    try { handle = await window.showDirectoryPicker({ mode: 'read' }); }
+    catch (e) { return; }
+    for (var i = 0; i < state.sources.length; i++) {
+      try { if (await state.sources[i].handle.isSameEntry(handle)) { alertMsg('Questa cartella è già tra le fonti («' + state.sources[i].label + '»).'); return; } }
+      catch (e) { /* confronto non riuscito: si prosegue */ }
+    }
+    var guess = 'opera';
+    try { await handle.getDirectoryHandle('.obsidian'); guess = 'note'; } catch (e) { /* non è un vault */ }
+    var info = await askSource(handle, guess);
+    if (!info) return;
+    var src = { id: 's' + Date.now().toString(36), label: info.label, kind: info.kind, folder: handle.name, handle: handle, stats: null };
+    await put('sources', src);
+    state.sources.push(src);
+    state.perm[src.id] = 'granted';
+    renderSources(); fillSourceFilter();
+    reindexAll(false);
+  }
+
+  function alertMsg(t) { var p = $('progress'); p.hidden = false; p.textContent = t; }
+
+  async function removeSource(src) {
+    if (!window.confirm('Togliere la fonte «' + src.label + '» da Socius? I file sul disco non vengono toccati.')) return;
+    var keys = state.docs.filter(function (d) { return d.sourceId === src.id; }).map(function (d) { return d.key; });
+    for (var i = 0; i < keys.length; i++) { await del('docs', keys[i]); dropDoc(keys[i]); }
+    await del('sources', src.id);
+    state.sources.splice(state.sources.indexOf(src), 1);
+    delete state.perm[src.id];
+    setStatus(); renderSources(); renderBanner(); fillSourceFilter(); doSearch();
+  }
+
+  function renderSources() {
+    var box = $('sources');
+    box.textContent = '';
+    if (!state.sources.length) {
+      box.appendChild(el('p', 'empty', 'Nessuna fonte. Aggiungi la cartella dei tuoi testi in Word o il vault di Obsidian.'));
+      return;
+    }
+    state.sources.forEach(function (s) {
+      var card = el('div', 'card');
+      var head = el('div', 'src-head');
+      var left = el('div');
+      left.appendChild(el('span', 'pill', KIND[s.kind] || s.kind));
+      left.appendChild(el('span', 'src-name', s.label));
+      head.appendChild(left);
+      var tools = el('div', 'src-tools');
+      var rm = el('button', 'ghost small', 'Togli');
+      rm.onclick = function () { removeSource(s); };
+      tools.appendChild(rm);
+      head.appendChild(tools);
+      card.appendChild(head);
+
+      var n = state.docs.filter(function (d) { return d.sourceId === s.id; }).length;
+      var line = 'Cartella «' + s.folder + '» — ' + plural(n, 'documento', 'documenti') + ' nell\'indice';
+      if (s.stats && s.stats.when) line += ', aggiornato il ' + fmtDate(s.stats.when);
+      card.appendChild(el('div', 'meta', line));
+      if (s.stats && s.stats.legacy) card.appendChild(el('div', 'meta warnt', plural(s.stats.legacy, 'file .doc non letto', 'file .doc non letti') + ': vanno salvati come .docx.'));
+      if (s.stats && s.stats.errors) card.appendChild(el('div', 'meta warnt', plural(s.stats.errors, 'file o cartella non leggibile', 'file o cartelle non leggibili') + ' (aperti in Word o non scaricati da OneDrive).'));
+      if (s.stats && s.stats.failed) card.appendChild(el('div', 'meta ko', 'Ultimo aggiornamento non riuscito: ' + s.stats.failed));
+      var st = state.perm[s.id];
+      card.appendChild(el('div', 'meta ' + (st === 'granted' ? 'ok' : 'warnt'), st === 'granted' ? 'Accesso alla cartella attivo.' : 'Accesso da riconfermare.'));
+      box.appendChild(card);
+    });
+  }
+
+  function fillSourceFilter() {
+    var sel = $('fsource');
+    var cur = sel.value;
+    sel.textContent = '';
+    sel.appendChild(new Option('Tutte le fonti', ''));
+    state.sources.forEach(function (s) { sel.appendChild(new Option(s.label, s.id)); });
+    sel.value = sourceById(cur) ? cur : '';
+  }
+
+  // ------------------------------------------------------------------ ricerca
+  function markInto(parent, snip) {
+    parent.appendChild(document.createTextNode(snip.before));
+    parent.appendChild(el('mark', null, snip.match));
+    parent.appendChild(document.createTextNode(snip.after));
+  }
+
+  function doSearch() {
+    var q = $('q').value;
+    var box = $('results');
+    box.textContent = '';
+    if (!state.docs.length) {
+      box.appendChild(el('p', 'empty', state.sources.length ? 'L\'indice è vuoto: apri «Fonti» e aggiorna l\'indice.' : 'Per cominciare apri «Fonti» e aggiungi la cartella dei tuoi testi.'));
+      return;
+    }
+    var out = Core.search(state.docs, q, { sourceId: $('fsource').value || null, sort: $('fsort').value });
+    state.last = out;
+    if (!out.terms.length) {
+      box.appendChild(el('p', 'empty', 'Scrivi un tema, un nome o una formula per ritrovare dove ne hai già scritto. Più parole restringono la ricerca ai testi che le contengono tutte; le virgolette cercano la frase esatta. Accenti e maiuscole non contano.'));
+      return;
+    }
+    var total = out.results.reduce(function (a, r) { return a + r.count; }, 0);
+    box.appendChild(el('div', 'summary', out.results.length ? plural(out.results.length, 'documento', 'documenti') + ', ' + plural(total, 'occorrenza', 'occorrenze') : 'Nessun testo contiene tutti i termini cercati.'));
+
+    out.results.slice(0, state.shown).forEach(function (r) {
+      var d = r.doc;
+      var src = sourceById(d.sourceId);
+      var card = el('div', 'res');
+      if (state.reader && state.reader.doc === d) card.classList.add('open');
+      card.appendChild(el('div', 'res-title', d.name));
+      var meta = el('div', 'res-meta');
+      if (src) meta.appendChild(el('span', 'pill', src.label));
+      meta.appendChild(document.createTextNode(fmtDate(d.mtime) + ' · ' + plural(r.count, 'occorrenza', 'occorrenze') + ' · ' + d.path));
+      card.appendChild(meta);
+      r.snippets.forEach(function (h) {
+        var s = el('div', 'snip');
+        markInto(s, Core.snippet(d.text, h.pos, h.len));
+        s.onclick = function (ev) { ev.stopPropagation(); openReader(d, out.terms, h.pos); };
+        card.appendChild(s);
+      });
+      card.onclick = function () { openReader(d, out.terms, r.hits[0].pos); };
+      box.appendChild(card);
+    });
+    if (out.results.length > state.shown) {
+      var more = el('button', 'ghost', 'Mostra altri risultati');
+      more.onclick = function () { state.shown += 60; doSearch(); };
+      box.appendChild(more);
+    }
+  }
+
+  // ------------------------------------------------------------------ lettura
+  function openReader(doc, terms, target) {
+    var found = Core.searchDoc(doc.norm, terms);
+    var hits = [];
+    var lastEnd = -1;
+    (found ? found.hits : []).forEach(function (h) { if (h.pos >= lastEnd) { hits.push(h); lastEnd = h.pos + h.len; } });
+
+    var body = $('rbody');
+    body.textContent = '';
+    var marks = [];
+    var text = doc.text;
+    var hi = 0, start = 0, best = 0, bestDist = Infinity;
+    var frag = document.createDocumentFragment();
+    while (start <= text.length) {
+      var end = text.indexOf('\n', start);
+      if (end === -1) end = text.length;
+      if (end > start) {
+        var p = document.createElement('p');
+        var cur = start;
+        while (hi < hits.length && hits[hi].pos < end) {
+          var h = hits[hi];
+          var hEnd = Math.min(h.pos + h.len, end);
+          if (h.pos > cur) p.appendChild(document.createTextNode(text.slice(cur, h.pos)));
+          var mk = el('mark', null, text.slice(h.pos, hEnd));
+          var dist = Math.abs(h.pos - target);
+          if (dist < bestDist) { bestDist = dist; best = marks.length; }
+          marks.push(mk);
+          p.appendChild(mk);
+          cur = hEnd;
+          hi++;
+        }
+        if (cur < end) p.appendChild(document.createTextNode(text.slice(cur, end)));
+        frag.appendChild(p);
+      }
+      start = end + 1;
+    }
+    body.appendChild(frag);
+
+    var src = sourceById(doc.sourceId);
+    $('rtitle').textContent = doc.name;
+    $('rmeta').textContent = (src ? src.label + ' · ' : '') + doc.path + ' · modificato il ' + fmtDate(doc.mtime);
+    state.reader = { doc: doc, marks: marks, idx: best };
+    $('reader').hidden = false;
+    document.querySelector('.cols').classList.add('reading');
+    Array.prototype.forEach.call(document.querySelectorAll('.res.open'), function (n) { n.classList.remove('open'); });
+    goTo(best, true);
+  }
+
+  function goTo(i, instant) {
+    var r = state.reader;
+    if (!r || !r.marks.length) { $('rpos').textContent = ''; return; }
+    if (r.marks[r.idx]) r.marks[r.idx].classList.remove('on');
+    r.idx = (i + r.marks.length) % r.marks.length;
+    var m = r.marks[r.idx];
+    m.classList.add('on');
+    m.scrollIntoView({ block: 'center', behavior: instant ? 'auto' : 'smooth' });
+    $('rpos').textContent = (r.idx + 1) + ' di ' + r.marks.length;
+  }
+
+  function closeReader() {
+    state.reader = null;
+    $('reader').hidden = true;
+    document.querySelector('.cols').classList.remove('reading');
+  }
+
+  // ------------------------------------------------------------------ avvio
+  function showView(name) {
+    ['memoria', 'fonti'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
+    if (name === 'memoria') $('q').focus();
+  }
+
+  async function boot() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.onclick = function () { showView(t.dataset.view); }; });
+    var timer = null;
+    $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { state.shown = 60; doSearch(); }, 160); });
+    $('fsource').onchange = $('fsort').onchange = function () { state.shown = 60; doSearch(); };
+    $('rclose').onclick = closeReader;
+    $('rprev').onclick = function () { if (state.reader) goTo(state.reader.idx - 1); };
+    $('rnext').onclick = function () { if (state.reader) goTo(state.reader.idx + 1); };
+    $('add').onclick = addSource;
+    $('reindex').onclick = function () { reindexAll(false); };
+    if (!canPick) { $('unsupported').hidden = false; $('add').disabled = true; $('reindex').disabled = true; }
+
+    try {
+      state.sources = await getAll('sources');
+      var docs = await getAll('docs');
+      docs.forEach(function (d) { setDoc(hydrate(d)); });
+    } catch (e) {
+      $('results').appendChild(el('p', 'empty', 'Archivio del browser non disponibile: ' + errText(e)));
+    }
+    setStatus(); fillSourceFilter(); renderSources(); doSearch();
+    if (!state.sources.length) showView('fonti'); else $('q').focus();
+
+    if (canPick) { await checkPerms(); renderSources(); reindexAll(true); }
+    if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) { /* facoltativo */ } }
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      try { await navigator.serviceWorker.register('sw.js'); } catch (e) { /* l'app funziona anche senza */ }
+    }
+  }
+
+  boot();
+})();
