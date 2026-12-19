@@ -62,6 +62,20 @@ assert.strictEqual(rel[0].doc.key, 't1'); assert.ok(rel[0].shared.indexOf('algor
 assert.ok(!rel.some(function (x) { return x.doc.key === 't2'; }));
 assert.strictEqual(C.related('', lib).length, 0);
 
+// passi pertinenti
+var long = 'Introduzione generale al volume.\n\n' + 'Capoverso neutro sulla storia delle istituzioni. '.repeat(12) + '\n\nIl limite degli algoritmi è una questione di responsabilità pubblica: senza un controllo democratico la tecnica decide al posto dei cittadini.\n\n' + 'Altro capoverso neutro sulla storia delle istituzioni. '.repeat(12);
+var lib2 = lib.concat([doc('t6', 'Volume', long, 6)]);
+var ps = C.passages('Sostengo che il limite degli algoritmi sia materia di responsabilità pubblica e di controllo democratico.', lib2, { max: 5 });
+assert.ok(ps.length >= 2);
+assert.strictEqual(ps[0].doc.key, 't6');
+assert.ok(/controllo democratico/.test(ps[0].text) && ps[0].text.length < 1400, ps[0].text.slice(0, 80));
+assert.strictEqual(lib2[5].text.slice(ps[0].pos, ps[0].pos + ps[0].len), ps[0].text);
+assert.ok(ps.some(function (x) { return x.doc.key === 't1'; }));
+assert.ok(!ps.some(function (x) { return x.doc.key === 't2' || x.doc.key === 't4'; }));
+var ch = C.chunks('a'.repeat(10) + ' ' + 'parola '.repeat(600), 500, 1300);
+assert.ok(ch.length >= 3 && ch.every(function (c) { return c.len <= 1300; }));
+assert.strictEqual(C.passages('', lib2).length, 0);
+
 // testo lungo: velocità
 var big = []; for (var i = 0; i < 400; i++) big.push(doc('k' + i, 'Doc ' + i, ('La questione della tecnica e della libertà umana ritorna. ').repeat(1500) + (i % 7 === 0 ? ' algoretica' : ''), i));
 var t = Date.now(); r = C.search(big, 'algoretica libertà'); var ms = Date.now() - t;
@@ -72,4 +86,5 @@ t = Date.now(); sc = C.repeatScanner(cap, big, { index: idx }); while (!sc.done)
 assert.strictEqual(rep.groups.length, 400);
 console.log('autoripetizione: indice di ' + idx.size + ' voci in ' + msI + ' ms; ' + rep.totalWords + ' parole controllate in ' + ms2 + ' ms');
 t = Date.now(); C.related('La libertà umana davanti alla questione della tecnica e all’algoretica contemporanea.', big); console.log('testi affini: ' + (Date.now() - t) + ' ms');
+t = Date.now(); var pp = C.passages('La libertà umana davanti alla questione della tecnica e all’algoretica contemporanea, tra limite e potere.', big, { max: 10 }); console.log('passi pertinenti: ' + pp.length + ' in ' + (Date.now() - t) + ' ms');
 console.log('nucleo: tutte le prove superate; ricerca su ' + Math.round(big.reduce(function (a, d) { return a + d.text.length; }, 0) / 1e6) + ' MB in ' + ms + ' ms');

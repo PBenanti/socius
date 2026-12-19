@@ -15,6 +15,7 @@
   <nav>
     <button class="tab active" data-view="memoria">Memoria dell'opera</button>
     <button class="tab" data-view="zibaldone">Zibaldone</button>
+    <button class="tab" data-view="contraddittore">Contraddittore</button>
     <button class="tab" data-view="fonti">Fonti</button>
     <button class="tab" data-view="modello">Modello</button>
   </nav>
@@ -84,6 +85,31 @@
       <div id="z-inbox"></div>
       <h2 class="sect">Raccolte</h2>
       <div id="z-list"></div>
+    </div>
+  </section>
+
+  <!-- CONTRADDITTORE -->
+  <section id="view-contraddittore" class="view" hidden>
+    <h1>Contraddittore</h1>
+    <p class="lead">Metti alla prova una tesi: Socius cerca nei testi indicizzati i passi pertinenti e chiede al modello le obiezioni più forti, con rinvio ai passi.</p>
+    <div class="card">
+      <textarea id="c-text" placeholder="Scrivi qui la tesi o il paragrafo da mettere alla prova."></textarea>
+      <div class="meta">Da quali fonti prendere i passi:</div>
+      <div id="c-sources" class="chkrow"></div>
+      <div class="actions">
+        <button id="c-find">Cerca i passi</button>
+        <button id="c-go" hidden>Formula le obiezioni</button>
+      </div>
+      <div class="meta">Modello in uso: <span id="c-model"></span></div>
+    </div>
+    <div id="c-cloud" class="card warn" hidden>È attivo un modello cloud: la tesi e i passi spuntati vengono inviati al fornitore. Niente altro lascia il computer.</div>
+    <div id="c-msg" class="progress"></div>
+    <div id="c-passages"></div>
+    <div id="c-answer" class="card" hidden>
+      <div class="src-head"><h2>Obiezioni</h2><button id="c-copy" class="ghost small">Copia</button></div>
+      <div id="c-answer-body" class="answer"></div>
+      <h2 class="sect" id="c-used-title">Passi usati</h2>
+      <div id="c-used"></div>
     </div>
   </section>
 
@@ -160,5 +186,6 @@
 <script src="app.js"></script>
 <script src="model.js"></script>
 <script src="zibaldone.js"></script>
+<script src="contraddittore.js"></script>
 </body>
 </html>

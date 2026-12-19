@@ -8,9 +8,10 @@ Funzioni presenti:
 
 - **Memoria dell'opera**: ricerca per parole e frasi esatte nei testi in Word (.docx) e nelle note (.md, .txt), distribuzione delle occorrenze per anno, controllo delle ripetizioni in un testo nuovo.
 - **Zibaldone**: riflessioni salvate come note Markdown in `Socius/zibaldone` nel vault di Obsidian, con collegamenti proposti e confermati; raccolta delle note lasciate in `Socius/inbox`.
+- **Contraddittore**: obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo; al modello vanno solo la tesi e i passi scelti.
 - **Modello**: scelta tra LM Studio in locale e API cloud.
 
-Tappe successive: ricerca semantica e Contraddittore, Schedario vivo (Zotero), Officina, Cruscotto.
+Tappe successive: ricerca semantica, Schedario vivo (Zotero), Officina, Cruscotto.
 
 ## Uso
 
@@ -29,6 +30,7 @@ I testi indicizzati restano nell'archivio del browser, sul computer. Online c'è
 - `index.html`, `style.css`, `app.js` — interfaccia
 - `core.js` — nucleo di ricerca, indipendente dal browser
 - `zibaldone.js` — Zibaldone: cattura, collegamenti, scrittura nel vault
+- `contraddittore.js` — Contraddittore: scelta dei passi e interrogazione del modello
 - `model.js` — modello linguistico: LM Studio in locale oppure API cloud
 - `test/core.test.js` — prove del nucleo (`node test/core.test.js`)
 - `verifiche.html` — verifiche tecniche su cartelle, Word, Zotero e LM Studio

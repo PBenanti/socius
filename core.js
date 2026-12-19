@@ -321,7 +321,91 @@
     return out.slice(0, opts.max || 8);
   }
 
-  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search, canon: canon, wordSpan: wordSpan, buildShingleIndex: buildShingleIndex, repeatScanner: repeatScanner, related: related };
+  // ------------------------------------------------------------------ passi pertinenti
+  function chunks(text, target, cap) {
+    var out = [];
+    var start = 0, cs = -1, ce = -1;
+    function flush() { if (cs !== -1 && ce > cs) out.push({ pos: cs, len: ce - cs }); cs = -1; ce = -1; }
+    while (start <= text.length) {
+      var end = text.indexOf('\n', start);
+      if (end === -1) end = text.length;
+      var a = start, b = end;
+      while (a < b && /\s/.test(text[a])) a++;
+      while (b > a && /\s/.test(text[b - 1])) b--;
+      while (b - a > cap) {             // capoverso troppo lungo: si spezza a uno spazio
+        flush();
+        var cut = text.lastIndexOf(' ', a + cap);
+        if (cut <= a) cut = a + cap;
+        out.push({ pos: a, len: cut - a });
+        a = cut + 1;
+      }
+      if (b > a) {
+        if (cs !== -1 && b - cs > cap) flush();
+        if (cs === -1) cs = a;
+        ce = b;
+        if (ce - cs >= target) flush();
+      }
+      start = end + 1;
+    }
+    flush();
+    return out;
+  }
+
+  /* I passi del corpus più pertinenti a un testo, per termini rari in comune.
+     Restituisce [{ doc, pos, len, text, score, shared }]. */
+  function passages(text, docs, opts) {
+    opts = opts || {};
+    var max = opts.max || 10, perDoc = opts.perDoc || 3;
+    var words = normalize(text).match(WORD) || [];
+    var tf = {};
+    words.forEach(function (w) { if (w.length >= 4 && !STOP[w] && !/^\d+$/.test(w)) tf[w] = (tf[w] || 0) + 1; });
+    var terms = Object.keys(tf);
+    if (!terms.length || !docs.length) return [];
+    if (terms.length > 250) { terms.sort(function (a, b) { return tf[b] - tf[a]; }); terms = terms.slice(0, 250); }
+    var N = docs.length;
+    var weight = {};
+    var docScore = new Array(N).fill(0);
+    terms.forEach(function (t) {
+      var probe = ' ' + t + ' ';
+      var hit = [];
+      for (var d = 0; d < N; d++) if (docCanon(docs[d]).indexOf(probe) !== -1) hit.push(d);
+      if (!hit.length) return;
+      // i termini molto diffusi restano, ma pesano poco
+      weight[t] = Math.log(1 + N / hit.length) * (1 + Math.log(tf[t]));
+      hit.forEach(function (d) { docScore[d] += weight[t]; });
+    });
+    var live = Object.keys(weight);
+    if (!live.length) return [];
+    var order = [];
+    for (var d = 0; d < N; d++) if (docScore[d] > 0) order.push(d);
+    order.sort(function (a, b) { return docScore[b] - docScore[a]; });
+    order = order.slice(0, opts.maxDocs || 25);
+
+    var found = [];
+    order.forEach(function (d) {
+      var doc = docs[d];
+      var local = [];
+      chunks(doc.text || '', opts.target || 500, opts.cap || 1300).forEach(function (c) {
+        var piece = doc.text.slice(c.pos, c.pos + c.len);
+        var cn = canon(piece);
+        var score = 0, shared = [];
+        live.forEach(function (t) {
+          var n = 0, from = 0, probe = ' ' + t + ' ';
+          while ((from = cn.indexOf(probe, from)) !== -1) { n++; from += probe.length - 1; }
+          if (n) { score += weight[t] * (1 + Math.log(n)); shared.push({ t: t, w: weight[t] }); }
+        });
+        if (shared.length < (opts.minShared || 2)) return;
+        shared.sort(function (a, b) { return b.w - a.w; });
+        local.push({ doc: doc, pos: c.pos, len: c.len, text: piece, score: score, shared: shared.slice(0, 6).map(function (x) { return x.t; }) });
+      });
+      local.sort(function (a, b) { return b.score - a.score; });
+      found = found.concat(local.slice(0, perDoc));
+    });
+    found.sort(function (a, b) { return b.score - a.score; });
+    return found.slice(0, max);
+  }
+
+  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search, canon: canon, wordSpan: wordSpan, buildShingleIndex: buildShingleIndex, repeatScanner: repeatScanner, related: related, chunks: chunks, passages: passages };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SociusCore = api;
 })(typeof self !== 'undefined' ? self : this);
