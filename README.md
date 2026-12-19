@@ -18,12 +18,13 @@ Per installarla come app: menu del browser → App → Installa.
 
 ## Riservatezza
 
-I testi indicizzati restano nell'archivio del browser, sul computer. Online c'è soltanto il codice di questo repository. L'app non invia i contenuti dei file a nessun servizio.
+I testi indicizzati restano nell'archivio del browser, sul computer. Online c'è soltanto il codice di questo repository. La ricerca non invia nulla a nessun servizio. Se nella scheda «Modello» si sceglie un modello cloud, i passi sottoposti al modello vengono inviati al fornitore scelto; la chiave API resta nel browser.
 
 ## File
 
 - `index.html`, `style.css`, `app.js` — interfaccia
 - `core.js` — nucleo di ricerca, indipendente dal browser
+- `model.js` — modello linguistico: LM Studio in locale oppure API cloud
 - `test/core.test.js` — prove del nucleo (`node test/core.test.js`)
 - `verifiche.html` — verifiche tecniche su cartelle, Word, Zotero e LM Studio
 - `sw.js`, `manifest.webmanifest`, `icons/` — installazione e aggiornamento

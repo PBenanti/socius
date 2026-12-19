@@ -15,6 +15,7 @@
   <nav>
     <button class="tab active" data-view="memoria">Memoria dell'opera</button>
     <button class="tab" data-view="fonti">Fonti</button>
+    <button class="tab" data-view="modello">Modello</button>
   </nav>
   <div class="status" id="status"></div>
 </header>
@@ -67,6 +68,37 @@
     <p class="hint">Vengono letti i file .docx, .md e .txt. I vecchi .doc sono contati ma non letti: vanno salvati come .docx. Per installare Socius come app: menu del browser → App → Installa.</p>
     <p class="hint"><a href="verifiche.html">Pagina delle verifiche tecniche</a></p>
   </section>
+  <!-- MODELLO -->
+  <section id="view-modello" class="view" hidden>
+    <h1>Modello</h1>
+    <p class="lead">Il modello linguistico servirà al Contraddittore e alle funzioni che ragionano sui testi. La ricerca nella Memoria dell'opera non lo usa.</p>
+    <div class="card">
+      <label class="radio"><input type="radio" name="provider" value="lmstudio"> Locale — LM Studio <span class="meta">nulla lascia il computer</span></label>
+      <label class="radio"><input type="radio" name="provider" value="anthropic"> Cloud — Anthropic (Claude) <span class="meta">qualità più alta, con chiave API</span></label>
+      <label class="radio"><input type="radio" name="provider" value="openai"> Cloud — servizio compatibile OpenAI <span class="meta">altro fornitore o un router proprio</span></label>
+    </div>
+    <div id="m-cloud" class="card warn" hidden>Con un modello cloud i passi che sottoponi al modello vengono inviati al fornitore scelto. L'indice e i file non vengono mai inviati per intero.</div>
+    <div id="m-local" class="card" hidden>In LM Studio avvia il server locale, attiva CORS nelle impostazioni del server e carica un modello.</div>
+    <div class="card form">
+      <label id="m-url-row">Indirizzo del servizio
+        <input id="m-url" type="text" spellcheck="false" autocomplete="off">
+      </label>
+      <label id="m-key-row">Chiave API
+        <input id="m-key" type="password" spellcheck="false" autocomplete="off">
+        <span class="meta" id="m-key-hint"></span>
+      </label>
+      <label>Modello
+        <select id="m-model"></select>
+      </label>
+      <div class="actions">
+        <button id="m-list" class="ghost">Carica i modelli</button>
+        <button id="m-test">Prova</button>
+        <button id="m-forget" class="ghost">Cancella la chiave</button>
+      </div>
+      <div id="m-out" class="progress"></div>
+    </div>
+    <p class="hint">In uso: <span id="m-active"></span>. La chiave resta in questo browser, su questo computer: non è nel codice dell'app e non viene scritta nelle tue cartelle.</p>
+  </section>
 </main>
 
 <dialog id="dlg">
@@ -93,5 +125,6 @@
 <script src="vendor/mammoth.browser.min.js"></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
+<script src="model.js"></script>
 </body>
 </html>
