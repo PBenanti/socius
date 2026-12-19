@@ -17,6 +17,7 @@
     <button class="tab" data-view="zibaldone">Zibaldone</button>
     <button class="tab" data-view="contraddittore">Contraddittore</button>
     <button class="tab" data-view="schedario">Schedario</button>
+    <button class="tab" data-view="officina">Officina</button>
     <button class="tab" data-view="fonti">Fonti</button>
     <button class="tab" data-view="modello">Modello</button>
   </nav>
@@ -146,6 +147,26 @@
     </div>
   </section>
 
+  <!-- OFFICINA -->
+  <section id="view-officina" class="view" hidden>
+    <h1>Officina</h1>
+    <p class="lead">A che punto è ogni pezzo lungo la filiera, quali versioni esistono già e che cosa manca. Ogni pezzo è una nota in <code>Socius/pezzi</code> nel vault.</p>
+    <div id="o-setup" class="card" hidden></div>
+    <div id="o-main" hidden>
+      <div class="searchbar">
+        <input id="o-title" type="text" placeholder="Titolo o tema di un nuovo pezzo" autocomplete="off">
+        <button id="o-add">Aggiungi</button>
+      </div>
+      <div class="subbar">
+        <span id="o-summary" class="meta"></span>
+        <label class="chk"><input type="checkbox" id="o-hide"> Nascondi i completati</label>
+      </div>
+      <div class="legend meta"><span class="stage sg-todo">da fare</span><span class="stage sg-doing">in corso</span><span class="stage sg-done">fatto</span><span class="stage sg-skip">non previsto</span> Premi una tappa per cambiarne lo stato.</div>
+      <div id="o-msg" class="progress"></div>
+      <div id="o-list"></div>
+    </div>
+  </section>
+
   <!-- FONTI -->
   <section id="view-fonti" class="view" hidden>
     <h1>Fonti</h1>
@@ -218,8 +239,10 @@
 <script src="core.js"></script>
 <script src="app.js"></script>
 <script src="model.js"></script>
+<script src="vault.js"></script>
 <script src="zibaldone.js"></script>
 <script src="contraddittore.js"></script>
 <script src="schedario.js"></script>
+<script src="officina.js"></script>
 </body>
 </html>

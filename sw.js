@@ -1,7 +1,7 @@
 /* Socius — service worker.
    Prima la rete, così l'app si aggiorna da sola; la copia locale serve quando si è senza connessione. */
-var CACHE = 'socius-v5';
-var SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'model.js', 'zibaldone.js', 'contraddittore.js', 'schedario.js', 'verifiche.html', 'manifest.webmanifest', 'vendor/mammoth.browser.min.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+var CACHE = 'socius-v6';
+var SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'model.js', 'vault.js', 'zibaldone.js', 'contraddittore.js', 'schedario.js', 'officina.js', 'verifiche.html', 'manifest.webmanifest', 'vendor/mammoth.browser.min.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

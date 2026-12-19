@@ -4,13 +4,11 @@
 (function () {
   'use strict';
 
-  var S = window.Socius, Core = window.SociusCore;
-  if (!S || !document.getElementById('view-zibaldone')) return;
+  var S = window.Socius, Core = window.SociusCore, V = window.SociusVault;
+  if (!S || !V || !document.getElementById('view-zibaldone')) return;
   var $ = function (id) { return document.getElementById(id); };
   var el = S.el;
 
-  var vault = null;       // cartella del vault, con permesso di scrittura
-  var perm = 'prompt';
   var pending = null;     // { text, origin: 'socius' | 'inbox', inboxName }
 
   // ------------------------------------------------------------------ utilità
@@ -28,67 +26,14 @@
   function msg(cls, text) { var m = $('z-msg'); m.className = 'progress ' + (cls || ''); m.textContent = text || ''; }
 
   async function dirs(create) {
-    var root = await vault.getDirectoryHandle('Socius', { create: create });
-    return {
-      inbox: await root.getDirectoryHandle('inbox', { create: create }),
-      zib: await root.getDirectoryHandle('zibaldone', { create: create })
-    };
+    return { inbox: await V.dir('inbox', create), zib: await V.dir('zibaldone', create) };
   }
-  async function exists(dir, name) {
-    try { await dir.getFileHandle(name); return true; } catch (e) { return false; }
-  }
-  async function listNotes(dir) {
-    var out = [];
-    for await (var entry of dir.values()) {
-      if (entry.kind !== 'file' || !/\.(md|txt)$/i.test(entry.name) || entry.name[0] === '.') continue;
-      try { var f = await entry.getFile(); out.push({ name: entry.name, mtime: f.lastModified, text: await f.text() }); }
-      catch (e) { /* file non leggibile: si salta */ }
-    }
-    return out;
-  }
-
-  // ------------------------------------------------------------------ vault
-  async function chooseVault() {
-    var handle;
-    try { handle = await window.showDirectoryPicker({ mode: 'readwrite' }); }
-    catch (e) { return; }
-    var isVault = true;
-    try { await handle.getDirectoryHandle('.obsidian'); } catch (e) { isVault = false; }
-    if (!isVault && !window.confirm('«' + handle.name + '» non sembra un vault di Obsidian (manca la cartella .obsidian). Usarla comunque?')) return;
-    vault = handle;
-    perm = 'granted';
-    await S.kvSet('vault', handle);
-    try { await dirs(true); } catch (e) { msg('ko', 'Impossibile creare la cartella Socius: ' + S.errText(e)); }
-    refresh();
-  }
-
-  async function regrant() {
-    try { perm = await vault.requestPermission({ mode: 'readwrite' }); } catch (e) { perm = 'denied'; }
-    refresh();
-  }
+  var exists = V.exists, listNotes = V.listNotes;
 
   function renderSetup() {
-    var box = $('z-setup');
-    box.textContent = '';
-    if (!S.canPick) { box.hidden = false; $('z-main').hidden = true; box.appendChild(el('p', null, 'Questo browser non può scrivere nelle cartelle del disco. Usa Edge o Chrome su Windows.')); return true; }
-    if (!vault) {
-      box.hidden = false; $('z-main').hidden = true;
-      box.appendChild(el('p', null, 'Per usare lo Zibaldone indica il vault di Obsidian. Socius chiede il permesso di scrittura e crea al suo interno la cartella Socius, con le sottocartelle inbox e zibaldone. Non tocca nient\'altro.'));
-      var b = el('button', null, 'Scegli il vault di Obsidian');
-      b.onclick = chooseVault;
-      box.appendChild(b);
-      return true;
-    }
-    if (perm !== 'granted') {
-      box.hidden = false; $('z-main').hidden = true;
-      box.appendChild(el('p', null, 'L\'accesso in scrittura al vault «' + vault.name + '» va riconfermato.'));
-      var r = el('button', null, 'Riconferma l\'accesso');
-      r.onclick = regrant;
-      box.appendChild(r);
-      return true;
-    }
-    box.hidden = true; $('z-main').hidden = false;
-    return false;
+    var blocked = V.setupCard($('z-setup'), 'Per usare lo Zibaldone indica il vault di Obsidian. Socius chiede il permesso di scrittura e scrive soltanto nella cartella Socius, che crea al suo interno. Non tocca nient\'altro.', refresh);
+    $('z-main').hidden = blocked;
+    return blocked;
   }
 
   // ------------------------------------------------------------------ elenco
@@ -211,13 +156,8 @@
       var name = baseName + '.md';
       var k = 2;
       while (await exists(d.zib, name)) { name = baseName + ' ' + k + '.md'; k++; }
-      var fh = await d.zib.getFileHandle(name, { create: true });
-      var w = await fh.createWritable();
-      await w.write(content);
-      await w.close();
-      // controllo: la nota deve essere rileggibile prima di togliere l'originale dall'inbox
-      var check = await (await fh.getFile()).text();
-      if (check !== content) throw new Error('la nota scritta non coincide con il testo');
+      // la nota viene riletta dopo la scrittura, prima di togliere l'originale dall'inbox
+      await V.writeNote(d.zib, name, content);
       if (p.origin === 'inbox') await d.inbox.removeEntry(p.inboxName);
       pending = null;
       $('z-proposal').hidden = true;
@@ -238,13 +178,6 @@
   };
 
   S.onShow.zibaldone = function () {
-    (async function () {
-      if (vault) { try { perm = await vault.queryPermission({ mode: 'readwrite' }); } catch (e) { perm = 'denied'; } }
-      refresh();
-    })();
+    V.load().then(refresh);
   };
-
-  (async function () {
-    try { vault = (await S.kvGet('vault')) || null; } catch (e) { vault = null; }
-  })();
 })();

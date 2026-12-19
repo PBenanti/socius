@@ -21,7 +21,7 @@ nav { display: flex; gap: 4px; }
 
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .view { flex: 1; min-height: 0; padding: 18px 20px; display: flex; flex-direction: column; }
-#view-fonti, #view-modello, #view-zibaldone, #view-contraddittore, #view-schedario { max-width: 820px; overflow: auto; }
+#view-fonti, #view-modello, #view-zibaldone, #view-contraddittore, #view-schedario, #view-officina { max-width: 820px; overflow: auto; }
 h1 { font-size: 26px; font-weight: normal; margin: 0 0 4px; }
 h2 { font-size: 19px; font-weight: normal; margin: 0; }
 .lead { color: var(--muted); margin: 0 0 16px; }
@@ -116,3 +116,16 @@ select.small { font-size: 13px; padding: 3px 6px; }
 .libro { padding: 7px 0; border-top: 1px solid var(--line); }
 #s-doc { margin-top: 6px; }
 .top nav { flex-wrap: wrap; }
+
+.stages { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.stage { font-size: 13.5px; padding: 4px 11px; border-radius: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+.sg-todo { background: #fff; color: var(--muted); border-style: dashed; border-color: #b9ae9d; }
+.sg-doing { background: #fbf0cf; border-color: #e0c670; color: #6b4e0c; }
+.sg-done { background: #dfeedd; border-color: #9cc49f; color: #24532e; }
+.sg-skip { background: #f1ede6; border-color: var(--line); color: #a39a8c; text-decoration: line-through; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.legend .stage { font-size: 12px; padding: 1px 8px; cursor: default; }
+.versions { margin: 4px 0; }
+.versions .ref { font: 13px Georgia, serif; padding: 1px 7px; margin: 2px 4px 2px 0; }
+input.small { font-size: 13px; padding: 3px 6px; }
+.subbar #o-summary { flex: 1; }
