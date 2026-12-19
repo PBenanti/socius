@@ -86,6 +86,38 @@
     return s.replace(/[\\\/:*?"<>|#^\[\]]/g, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim().slice(0, 70) || 'Senza titolo';
   }
 
-  window.SociusVault = { load: load, choose: choose, regrant: regrant, dir: dir, setupCard: setupCard, listNotes: listNotes, writeNote: writeNote, exists: exists, safeName: safeName,
+  /* Intestazione di una nota: righe «chiave: valore» tra due righe di tre trattini.
+     front() restituisce { fields: [[chiave, valore]], body, get(chiave) }; le righe non riconosciute sono conservate. */
+  function unquote(v) {
+    if (v.length >= 2 && v[0] === '"' && v[v.length - 1] === '"') return v.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+    if (v.length >= 2 && v[0] === "'" && v[v.length - 1] === "'") return v.slice(1, -1).replace(/''/g, "'");
+    return v;
+  }
+  function quote(v) {
+    if (/^[\p{L}\p{N}][^:#"'\[\]{}|>&*!%@`]*$/u.test(v) && !/\s$/.test(v)) return v;
+    return '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+  }
+  function front(text) {
+    var m = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
+    var fields = [], body = text;
+    if (m) {
+      body = text.slice(m[0].length);
+      m[1].split(/\r?\n/).forEach(function (line) {
+        var k = /^([^:#\s][^:]*):\s*(.*)$/.exec(line);
+        if (k) fields.push([k[1].trim(), unquote(k[2].trim())]); else if (line.trim()) fields.push([null, line]);
+      });
+    }
+    return { has: !!m, fields: fields, body: body, get: function (key) { for (var i = 0; i < fields.length; i++) if (fields[i][0] === key) return fields[i][1]; return ''; } };
+  }
+  function setField(fields, key, value) {
+    for (var i = 0; i < fields.length; i++) if (fields[i][0] === key) { if (value === null || value === '') fields.splice(i, 1); else fields[i][1] = value; return; }
+    if (value !== null && value !== '') fields.push([key, value]);
+  }
+  function frontText(fields, body) {
+    var head = fields.map(function (f) { return f[0] === null ? f[1] : f[0] + ': ' + quote(f[1]); }).join('\n');
+    return '---\n' + head + '\n---\n' + String(body || '').replace(/^\r?\n*/, '\n');
+  }
+
+  window.SociusVault = { front: front, setField: setField, frontText: frontText,  load: load, choose: choose, regrant: regrant, dir: dir, setupCard: setupCard, listNotes: listNotes, writeNote: writeNote, exists: exists, safeName: safeName,
     get name() { return handle ? handle.name : ''; } };
 })();

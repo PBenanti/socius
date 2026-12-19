@@ -519,7 +519,7 @@
   // ------------------------------------------------------------------ avvio
   var onShow = {};
   function showView(name) {
-    ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'officina', 'fonti', 'modello'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'officina', 'cruscotto', 'fonti', 'modello'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
     if (onShow[name]) onShow[name]();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
     if (name === 'memoria') $('q').focus();

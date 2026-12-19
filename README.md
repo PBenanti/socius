@@ -11,9 +11,10 @@ Funzioni presenti:
 - **Contraddittore**: obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo; al modello vanno solo la tesi e i passi scelti.
 - **Schedario**: biblioteca di Zotero in sola lettura (opere, evidenziazioni, note) e verifica letterale delle citazioni di un manoscritto contro quegli estratti e le fonti indicizzate.
 - **Officina**: lo stato di ogni pezzo lungo la filiera (idea, op-ed, Substack, podcast, podcast EN, LinkedIn), come note in `Socius/pezzi` nel vault, con le versioni già presenti tra i file indicizzati.
+- **Cruscotto**: tutte le scadenze in una vista, dalle note in `Socius/scadenze`, dai pezzi dell'Officina e dalle note del vault con `scadenza:` nell'intestazione.
 - **Modello**: scelta tra LM Studio in locale e API cloud.
 
-Tappe successive: Cruscotto, ricerca semantica.
+Tappa successiva: ricerca semantica.
 
 ## Uso
 
@@ -32,6 +33,7 @@ I testi indicizzati restano nell'archivio del browser, sul computer. Online c'è
 - `index.html`, `style.css`, `app.js` — interfaccia
 - `core.js` — nucleo di ricerca, indipendente dal browser
 - `vault.js` — accesso in scrittura alla cartella `Socius/` del vault
+- `cruscotto.js` — Cruscotto: vista unica delle scadenze
 - `officina.js` — Officina: stato dei pezzi lungo la filiera
 - `zibaldone.js` — Zibaldone: cattura, collegamenti, scrittura nel vault
 - `contraddittore.js` — Contraddittore: scelta dei passi e interrogazione del modello

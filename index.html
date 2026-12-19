@@ -18,6 +18,7 @@
     <button class="tab" data-view="contraddittore">Contraddittore</button>
     <button class="tab" data-view="schedario">Schedario</button>
     <button class="tab" data-view="officina">Officina</button>
+    <button class="tab" data-view="cruscotto">Cruscotto</button>
     <button class="tab" data-view="fonti">Fonti</button>
     <button class="tab" data-view="modello">Modello</button>
   </nav>
@@ -167,6 +168,30 @@
     </div>
   </section>
 
+  <!-- CRUSCOTTO -->
+  <section id="view-cruscotto" class="view" hidden>
+    <h1>Cruscotto</h1>
+    <p class="lead">Che cosa scade, quando, e a quale progetto appartiene.</p>
+    <div id="d-setup" class="card" hidden></div>
+    <div id="d-main" hidden>
+      <div class="card addrow">
+        <input id="d-title" type="text" placeholder="Che cosa scade" autocomplete="off">
+        <input id="d-date" type="date" title="Scadenza">
+        <select id="d-type" title="Tipo"></select>
+        <input id="d-project" type="text" placeholder="Progetto (facoltativo)" list="d-projects" autocomplete="off">
+        <datalist id="d-projects"></datalist>
+        <button id="d-add">Aggiungi</button>
+      </div>
+      <div class="subbar">
+        <span id="d-summary" class="meta"></span>
+        <label class="chk"><input type="checkbox" id="d-done"> Mostra anche le fatte</label>
+      </div>
+      <div id="d-msg" class="progress"></div>
+      <div id="d-list"></div>
+      <p class="hint">Compaiono qui anche i pezzi dell'Officina con una scadenza e le note del vault indicizzate che hanno nell'intestazione <code>scadenza: AAAA-MM-GG</code> (e, se vuoi, <code>titolo</code>, <code>tipo</code>, <code>progetto</code>, <code>stato: fatta</code>).</p>
+    </div>
+  </section>
+
   <!-- FONTI -->
   <section id="view-fonti" class="view" hidden>
     <h1>Fonti</h1>
@@ -244,5 +269,6 @@
 <script src="contraddittore.js"></script>
 <script src="schedario.js"></script>
 <script src="officina.js"></script>
+<script src="cruscotto.js"></script>
 </body>
 </html>
