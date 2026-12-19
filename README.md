@@ -12,7 +12,7 @@ Socius è una web app installabile che gira nel browser, sul computer di chi la 
 
 ## Funzioni
 
-| Scheda | Che cosa fa |
+| Sezione | Che cosa fa |
 | --- | --- |
 | **Memoria dell'opera** | Ricerca nei propri testi per parole e frasi esatte, distribuzione delle occorrenze per anno, controllo delle ripetizioni in un testo nuovo |
 | **Zibaldone** | Riflessioni salvate come note nel vault di Obsidian, con collegamenti proposti e confermati |
@@ -27,10 +27,10 @@ Servono un PC con Windows e il browser Edge o Chrome.
 
 1. Apri https://pbenanti.github.io/socius/
 2. Dal menu del browser scegli la voce che installa il sito come app.
-3. Nella scheda **Fonti** aggiungi le cartelle con i tuoi testi (.docx, .md, .txt).
-4. Nella scheda **Memoria dell'opera** cerca un tema.
+3. Nella sezione **Fonti** aggiungi le cartelle con i tuoi testi (.docx, .md, .txt).
+4. Nella sezione **Memoria dell'opera** cerca un tema.
 
-Il resto è nel [manuale](docs/MANUALE.md), disponibile anche dentro l'app alla scheda **Guida**.
+Il resto è nel [manuale](docs/MANUALE.md), disponibile anche dentro l'app alla sezione **Guida**.
 
 ## Riservatezza
 
@@ -44,7 +44,7 @@ Socius scrive soltanto nella cartella `Socius/` del vault di Obsidian. Le cartel
 
 ## Documentazione
 
-- [Manuale](docs/MANUALE.md): uso di ogni scheda, problemi frequenti, limiti noti.
+- [Manuale](docs/MANUALE.md): uso di ogni sezione, problemi frequenti, limiti noti.
 - [Architettura](docs/ARCHITETTURA.md): moduli, dati, algoritmi, prove, pubblicazione.
 
 ## Stato

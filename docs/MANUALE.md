@@ -20,11 +20,38 @@ Funziona nel browser, sul tuo computer. I tuoi file restano dove sono.
 
 L'app si aggiorna da sola: a ogni apertura con la rete attiva scarica la versione più recente. Senza rete continua a funzionare con l'ultima versione scaricata.
 
+## Come è fatta la finestra
+
+La finestra ha tre parti, come una pagina con le sue glosse.
+
+- A sinistra l'**indice** delle sezioni. Su schermi stretti si riduce alle sole icone.
+- Al centro la **sezione** in cui stai lavorando.
+- A destra il **margine**: è dove si apre un testo quando lo richiami da una ricerca, da un passo, da una citazione. La sezione al centro resta dov'era.
+
+### Il margine e le schede libere
+
+Un testo aperto nel margine si può sfogliare tra le occorrenze con le due frecce. Il bordo sinistro del margine si trascina per allargarlo o restringerlo.
+
+Aprendo un altro testo, quello nel margine viene sostituito. Per tenerlo, premi **Sgancia**: il testo diventa una scheda libera, che puoi trascinare per l'intestazione, ridimensionare dall'angolo in basso a destra e affiancare ad altre. Puoi averne quante vuoi: per esempio il manoscritto in una scheda e la fonte nel margine, per confrontare una citazione. **Aggancia** riporta la scheda nel margine; **Chiudi** la toglie.
+
+### Cerca o vai a
+
+Con **Ctrl K**, o dal riquadro in cima all'indice, si apre una riga di ricerca rapida. Da lì puoi andare a una sezione, aprire un documento scrivendone il nome, cercare una parola in tutti i tuoi testi o avviare le azioni più comuni.
+
+Altre scorciatoie:
+
+- La barra `/` porta alla ricerca della Memoria dell'opera.
+- **Esc** chiude il testo nel margine.
+
+### Tema
+
+In fondo all'indice scegli il tema: chiaro, scuro, oppure come il sistema.
+
 ## Primo avvio: le fonti
 
 Le fonti sono le cartelle che Socius può leggere. Senza fonti l'app è vuota.
 
-1. Apri la scheda **Fonti** e premi **Aggiungi una cartella**.
+1. Apri la sezione **Fonti** e premi **Aggiungi una cartella**.
 2. Scegli la cartella e conferma la richiesta del browser.
 3. Dai un nome alla fonte e scegli il tipo.
 4. Socius legge i file e costruisce l'indice. La prima volta può richiedere qualche minuto per le cartelle grandi.
@@ -40,7 +67,7 @@ Lo Schedario considera verificata una citazione solo se la ritrova in una fonte 
 Che cosa viene letto:
 
 - I file .docx, .md e .txt, anche nelle sottocartelle.
-- I vecchi file .doc non vengono letti: vanno salvati come .docx. La scheda Fonti dice quanti ne ha trovati.
+- I vecchi file .doc non vengono letti: vanno salvati come .docx. La sezione Fonti dice quanti ne ha trovati.
 - I file di OneDrive non scaricati sul disco possono risultare illeggibili: in Esplora file scegli **Mantieni sempre su questo dispositivo** per la cartella.
 
 A ogni avvio Socius controlla le cartelle e rilegge solo i file cambiati. Il pulsante **Aggiorna l'indice** fa lo stesso controllo a richiesta.
@@ -58,7 +85,7 @@ Serve a ritrovare dove hai già scritto di qualcosa.
 - Maiuscole e accenti non contano: `algoretica` trova anche «Algorètica».
 - Puoi restringere a una fonte e ordinare per pertinenza o per data.
 
-Ogni risultato mostra fino a tre passi. Premendo un passo si apre il testo intero, con tutte le occorrenze evidenziate e due frecce per scorrerle.
+Ogni risultato mostra fino a tre passi. Premendo un passo si apre il testo intero nel margine, con tutte le occorrenze evidenziate e due frecce per scorrerle.
 
 ### Nel tempo
 
@@ -124,7 +151,7 @@ Come leggerle:
 
 Perché obietti a partire dagli autori, tra le fonti deve esserci una cartella con testi altrui o schede di lettura. Con le sole fonti di tipo Opera, il Contraddittore ti oppone te stesso.
 
-Serve un modello scelto nella scheda **Modello**.
+Serve un modello scelto nella sezione **Modello**.
 
 ## Schedario
 
@@ -133,7 +160,7 @@ Tiene insieme la biblioteca di Zotero e la verifica delle citazioni.
 ### Collegare Zotero
 
 1. Su `zotero.org/settings/keys` crea una chiave nuova con il solo permesso **Allow library access**.
-2. Nella scheda Schedario incolla la chiave e premi **Collega e leggi la biblioteca**.
+2. Nella sezione Schedario incolla la chiave e premi **Collega e leggi la biblioteca**.
 
 Socius scarica opere, evidenziazioni e note, e ne tiene una copia nel browser. Non scrive nulla su Zotero. **Aggiorna da Zotero** rilegge tutto; **Scollega** cancella chiave e copia locale.
 

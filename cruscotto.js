@@ -113,7 +113,7 @@
           tools.appendChild(o);
         } else {
           var r = el('button', 'ghost small', 'Apri la nota');
-          r.onclick = function () { S.showView('memoria'); S.openReader(i.doc, [], 0, []); };
+          r.onclick = function () { S.openReader(i.doc, [], 0, []); };
           tools.appendChild(r);
         }
         head.appendChild(tools);
