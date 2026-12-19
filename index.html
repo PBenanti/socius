@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socius</title>
+<meta name="theme-color" content="#3b2a1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Socius</div>
+  <nav>
+    <button class="tab active" data-view="memoria">Memoria dell'opera</button>
+    <button class="tab" data-view="fonti">Fonti</button>
+  </nav>
+  <div class="status" id="status"></div>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<main>
+  <!-- MEMORIA DELL'OPERA -->
+  <section id="view-memoria" class="view">
+    <div class="searchbar">
+      <input id="q" type="search" placeholder="Cerca nei tuoi testi: parole, oppure una «frase esatta»" autocomplete="off" spellcheck="false">
+      <select id="fsource" title="Fonte"><option value="">Tutte le fonti</option></select>
+      <select id="fsort" title="Ordine">
+        <option value="rel">Più pertinenti</option>
+        <option value="date">Più recenti</option>
+        <option value="old">Più antichi</option>
+      </select>
+    </div>
+    <div class="cols">
+      <div class="results" id="results"></div>
+      <article class="reader" id="reader" hidden>
+        <div class="reader-head">
+          <div>
+            <h2 id="rtitle"></h2>
+            <div class="meta" id="rmeta"></div>
+          </div>
+          <div class="reader-tools">
+            <button class="ghost" id="rprev" title="Occorrenza precedente">‹</button>
+            <span id="rpos" class="meta"></span>
+            <button class="ghost" id="rnext" title="Occorrenza successiva">›</button>
+            <button class="ghost" id="rclose" title="Chiudi">Chiudi</button>
+          </div>
+        </div>
+        <div class="reader-body" id="rbody"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- FONTI -->
+  <section id="view-fonti" class="view" hidden>
+    <h1>Fonti</h1>
+    <p class="lead">Socius legge le cartelle che autorizzi e non le modifica. I testi indicizzati restano in questo browser, su questo computer.</p>
+    <div id="unsupported" class="card warn" hidden>Questo browser non può aprire le cartelle del disco. Usa Edge o Chrome su Windows.</div>
+    <div class="actions">
+      <button id="add">Aggiungi una cartella</button>
+      <button id="reindex" class="ghost">Aggiorna l'indice</button>
+    </div>
+    <div id="progress" class="progress" hidden></div>
+    <div id="sources"></div>
+    <p class="hint">Vengono letti i file .docx, .md e .txt. I vecchi .doc sono contati ma non letti: vanno salvati come .docx. Per installare Socius come app: menu del browser → App → Installa.</p>
+    <p class="hint"><a href="verifiche.html">Pagina delle verifiche tecniche</a></p>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h2>Nuova fonte</h2>
+    <p class="meta" id="dlg-folder"></p>
+    <label>Nome
+      <input id="dlg-label" type="text" required>
+    </label>
+    <label>Tipo
+      <select id="dlg-kind">
+        <option value="opera">Opera — testi miei (Word)</option>
+        <option value="note">Note — vault di Obsidian</option>
+        <option value="altro">Altro materiale</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button value="ok">Aggiungi e indicizza</button>
+      <button value="cancel" class="ghost" formnovalidate>Annulla</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/mammoth.browser.min.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

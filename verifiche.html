@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socius — verifiche tecniche</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --ink:#1d1b18; --muted:#6b655c; --line:#ddd6ca; --paper:#faf7f1; --card:#fff; --ok:#2f6b3c; --ko:#9c2f2f; --warn:#8a6412; --accent:#5b3a1e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 Georgia, "Times New Roman", serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:28px; margin:0 0 4px; font-weight:normal; }
+  h2 { font-size:19px; margin:0 0 6px; font-weight:normal; }
+  p { margin:6px 0; }
+  .lead { color:var(--muted); margin-bottom:24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px 20px; margin:16px 0; }
+  .hint { color:var(--muted); font-size:14px; }
+  button { font:inherit; font-size:15px; padding:8px 14px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; cursor:pointer; margin:8px 8px 0 0; }
+  button.ghost { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=password], input[type=text] { font:15px/1.4 Consolas, monospace; padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; max-width:420px; margin-top:8px; }
+  .out { margin-top:10px; font:14px/1.5 Consolas, "Courier New", monospace; white-space:pre-wrap; word-break:break-word; }
+  .ok { color:var(--ok); } .ko { color:var(--ko); } .warn { color:var(--warn); }
+  textarea { width:100%; height:240px; font:13px/1.45 Consolas, monospace; padding:10px; border:1px solid var(--line); border-radius:6px; background:#fffdf8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Socius — verifiche tecniche</h1>
+  <p class="lead">Cinque prove da eseguire sul PC Windows, con Edge o Chrome. Nulla lascia il computer, salvo la chiamata a Zotero online della prova 4. Alla fine copia il rapporto e incollalo nella conversazione.</p>
+
+  <section>
+    <h2>1. Browser</h2>
+    <p class="hint">Controllo automatico: il browser deve poter aprire le cartelle del disco.</p>
+    <div id="o1" class="out"></div>
+  </section>
+
+  <section>
+    <h2>2. Cartelle e permessi</h2>
+    <p class="hint">Scegli la cartella del vault di Obsidian oppure una cartella di Word su OneDrive. La pagina conta i file e ricorda la cartella: ricarica poi la pagina per vedere se il permesso sopravvive.</p>
+    <button id="b2">Scegli una cartella</button>
+    <button id="b2b" class="ghost" hidden>Riconferma il permesso</button>
+    <div id="o2" class="out"></div>
+  </section>
+
+  <section>
+    <h2>3. Lettura di un Word</h2>
+    <p class="hint">Legge il primo .docx trovato nella cartella scelta alla prova 2 e ne mostra l'inizio.</p>
+    <button id="b3" disabled>Leggi un .docx</button>
+    <div id="o3" class="out"></div>
+  </section>
+
+  <section>
+    <h2>4. Zotero</h2>
+    <p class="hint">Prima prova: Zotero aperto sul PC (in Zotero: Impostazioni → Avanzate → consenti ad altre applicazioni di comunicare con Zotero). Seconda prova: Zotero online, con una chiave di sola lettura creata su zotero.org/settings/keys. La chiave non viene salvata.</p>
+    <button id="b4a">Prova Zotero sul PC</button>
+    <br>
+    <input id="zkey" type="password" placeholder="Chiave API di Zotero (sola lettura)" autocomplete="off">
+    <br>
+    <button id="b4b">Prova Zotero online</button>
+    <div id="o4" class="out"></div>
+  </section>
+
+  <section>
+    <h2>5. Modello locale (LM Studio)</h2>
+    <p class="hint">In LM Studio avvia il server locale e attiva l'opzione CORS nelle impostazioni del server. Con un modello caricato la pagina chiede anche una risposta di prova.</p>
+    <input id="lmurl" type="text" value="http://localhost:1234">
+    <br>
+    <button id="b5">Prova LM Studio</button>
+    <div id="o5" class="out"></div>
+  </section>
+
+  <section>
+    <h2>Rapporto</h2>
+    <p class="hint">Si aggiorna a ogni prova. Non contiene chiavi né testi dei tuoi file, solo conteggi ed esiti.</p>
+    <textarea id="rep" readonly></textarea>
+    <button id="bcopy">Copia il rapporto</button>
+    <span id="copied" class="hint"></span>
+  </section>
+</main>
+
+<script src="vendor/mammoth.browser.min.js"></script>
+<script>
+(function () {
+  var R = {};            // esiti per il rapporto
+  var dirHandle = null;  // cartella scelta
+  var firstDocx = null;  // primo .docx trovato
+  var $ = function (id) { return document.getElementById(id); };
+
+  function show(id, cls, text) {
+    var el = $(id);
+    el.className = 'out ' + (cls || '');
+    el.textContent = text;
+  }
+  function report() {
+    var lines = ['SOCIUS — RAPPORTO VERIFICHE', new Date().toISOString(), 'Origine pagina: ' + location.protocol, 'Browser: ' + navigator.userAgent, ''];
+    ['1. Browser', '2. Cartelle', '2b. Permesso dopo ricarica', '3. Word', '4a. Zotero sul PC', '4b. Zotero online', '5. LM Studio'].forEach(function (k) {
+      lines.push(k + ': ' + (R[k] || 'non eseguita'));
+    });
+    $('rep').value = lines.join('\n');
+  }
+  function errText(e) { return (e && (e.name ? e.name + ': ' : '') + (e.message || String(e))) || 'errore sconosciuto'; }
+
+  // ---------- piccolo archivio per ricordare la cartella ----------
+  function idb() {
+    return new Promise(function (res, rej) {
+      var rq = indexedDB.open('companion-verifiche', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('kv'); };
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  function idbSet(key, val) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = function () { res(); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  function idbGet(key) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var rq = db.transaction('kv').objectStore('kv').get(key);
+        rq.onsuccess = function () { res(rq.result); };
+        rq.onerror = function () { rej(rq.error); };
+      });
+    });
+  }
+
+  // ---------- 1. browser ----------
+  var hasPicker = typeof window.showDirectoryPicker === 'function';
+  var inFrame = window.self !== window.top;
+  if (hasPicker && !inFrame) {
+    R['1. Browser'] = 'OK (accesso alle cartelle disponibile, contesto sicuro: ' + window.isSecureContext + ')';
+    show('o1', 'ok', 'Va bene: questo browser può aprire le cartelle.');
+  } else {
+    R['1. Browser'] = 'NO (showDirectoryPicker: ' + hasPicker + ', in riquadro: ' + inFrame + ')';
+    show('o1', 'ko', 'Questo browser non può aprire le cartelle. Apri il file con Edge o Chrome sul PC, direttamente e non in anteprima.');
+    $('b2').disabled = true;
+  }
+
+  // ---------- 2. cartelle ----------
+  var SKIP = { '.obsidian': 1, '.git': 1, '.trash': 1, 'node_modules': 1 };
+  var LIMIT = 30000;
+
+  async function walk(dir, stats, depth) {
+    for await (var entry of dir.values()) {
+      if (stats.total >= LIMIT) { stats.truncated = true; return; }
+      if (entry.kind === 'directory') {
+        if (SKIP[entry.name] || depth > 12) continue;
+        stats.dirs++;
+        try { await walk(entry, stats, depth + 1); } catch (e) { stats.errors++; }
+      } else {
+        stats.total++;
+        var m = /\.([a-z0-9]+)$/i.exec(entry.name);
+        var ext = m ? m[1].toLowerCase() : '(senza estensione)';
+        stats.ext[ext] = (stats.ext[ext] || 0) + 1;
+        if (ext === 'docx' && !firstDocx && entry.name.indexOf('~$') !== 0) firstDocx = entry;
+      }
+    }
+  }
+
+  async function scan() {
+    firstDocx = null;
+    show('o2', '', 'Lettura della cartella in corso…');
+    var stats = { total: 0, dirs: 0, errors: 0, ext: {}, truncated: false };
+    var t0 = performance.now();
+    await walk(dirHandle, stats, 0);
+    var secs = ((performance.now() - t0) / 1000).toFixed(1);
+    var keys = ['md', 'docx', 'doc', 'pdf'];
+    var parts = keys.map(function (k) { return '.' + k + ' ' + (stats.ext[k] || 0); });
+    var msg = stats.total + ' file in ' + stats.dirs + ' sottocartelle, ' + secs + ' s' + (stats.truncated ? ' (interrotto al limite di ' + LIMIT + ')' : '') + ' — ' + parts.join(', ') + (stats.errors ? ' — cartelle illeggibili: ' + stats.errors : '');
+    R['2. Cartelle'] = 'OK: ' + msg;
+    show('o2', 'ok', 'Cartella «' + dirHandle.name + '»\n' + msg + '\n\nOra ricarica la pagina (F5) per provare se il permesso viene ricordato.');
+    $('b3').disabled = !firstDocx;
+    if (!firstDocx) show('o3', 'warn', 'Nessun .docx in questa cartella: scegline una che ne contenga per la prova 3.');
+    else show('o3', '', '');
+    report();
+  }
+
+  $('b2').onclick = async function () {
+    try {
+      dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+      try { await idbSet('dir', dirHandle); } catch (e) { /* si prosegue senza ricordo */ }
+      await scan();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      R['2. Cartelle'] = 'ERRORE: ' + errText(e);
+      show('o2', 'ko', 'Non riuscito: ' + errText(e));
+      report();
+    }
+  };
+
+  $('b2b').onclick = async function () {
+    try {
+      var st = await dirHandle.requestPermission({ mode: 'read' });
+      R['2b. Permesso dopo ricarica'] += ' → dopo riconferma con un clic: ' + st;
+      if (st === 'granted') await scan();
+      else show('o2', 'ko', 'Permesso negato.');
+      report();
+    } catch (e) {
+      show('o2', 'ko', 'Non riuscito: ' + errText(e));
+    }
+  };
+
+  // al caricamento: la cartella è stata ricordata?
+  (async function () {
+    if (!hasPicker || inFrame) { report(); return; }
+    try {
+      var saved = await idbGet('dir');
+      if (saved) {
+        dirHandle = saved;
+        var st = await saved.queryPermission({ mode: 'read' });
+        R['2b. Permesso dopo ricarica'] = 'cartella ricordata, stato del permesso: ' + st;
+        if (st === 'granted') {
+          show('o2', 'ok', 'Cartella «' + saved.name + '» ricordata e già autorizzata.');
+          await scan();
+        } else {
+          show('o2', 'warn', 'Cartella «' + saved.name + '» ricordata, ma il permesso va riconfermato (stato: ' + st + ').');
+          $('b2b').hidden = false;
+        }
+      }
+    } catch (e) {
+      R['2b. Permesso dopo ricarica'] = 'ERRORE: ' + errText(e);
+    }
+    report();
+  })();
+
+  // ---------- 3. Word ----------
+  $('b3').onclick = async function () {
+    if (!firstDocx) return;
+    try {
+      if (typeof mammoth === 'undefined') throw new Error('libreria di lettura non caricata (serve la rete al primo avvio)');
+      show('o3', '', 'Lettura in corso…');
+      var t0 = performance.now();
+      var file = await firstDocx.getFile();
+      var buf = await file.arrayBuffer();
+      var res = await mammoth.extractRawText({ arrayBuffer: buf });
+      var ms = Math.round(performance.now() - t0);
+      var text = (res.value || '').trim();
+      var words = text ? text.split(/\s+/).length : 0;
+      R['3. Word'] = 'OK: ' + words + ' parole lette in ' + ms + ' ms (' + Math.round(file.size / 1024) + ' KB)';
+      show('o3', 'ok', '«' + file.name + '» — ' + words + ' parole in ' + ms + ' ms\n\n' + text.slice(0, 300) + (text.length > 300 ? '…' : ''));
+    } catch (e) {
+      R['3. Word'] = 'ERRORE: ' + errText(e);
+      show('o3', 'ko', 'Non riuscito: ' + errText(e));
+    }
+    report();
+  };
+
+  // ---------- 4. Zotero ----------
+  function withTimeout(ms) {
+    var c = new AbortController();
+    setTimeout(function () { c.abort(); }, ms);
+    return c.signal;
+  }
+  var z = { a: '', b: '' };
+  function showZ() { show('o4', '', [z.a, z.b].filter(Boolean).join('\n\n')); }
+
+  $('b4a').onclick = async function () {
+    z.a = 'Zotero sul PC: prova in corso…'; showZ();
+    try {
+      var r = await fetch('http://localhost:23119/api/users/0/items?limit=1', { headers: { 'Zotero-API-Version': '3' }, signal: withTimeout(6000) });
+      if (!r.ok) throw new Error('risposta ' + r.status);
+      var total = r.headers.get('Total-Results');
+      R['4a. Zotero sul PC'] = 'OK (elementi: ' + (total || 'conteggio non leggibile') + ')';
+      z.a = 'Zotero sul PC: raggiungibile dal browser' + (total ? ', ' + total + ' elementi.' : '.');
+    } catch (e) {
+      R['4a. Zotero sul PC'] = 'NO: ' + errText(e);
+      z.a = 'Zotero sul PC: non raggiungibile dal browser (' + errText(e) + '). È l\'esito atteso: si userà Zotero online o il file di esportazione.';
+    }
+    showZ(); report();
+  };
+
+  $('b4b').onclick = async function () {
+    var key = $('zkey').value.trim();
+    if (!key) { z.b = 'Zotero online: inserisci prima la chiave.'; showZ(); return; }
+    z.b = 'Zotero online: prova in corso…'; showZ();
+    try {
+      var h = { 'Zotero-API-Key': key, 'Zotero-API-Version': '3' };
+      var r1 = await fetch('https://api.zotero.org/keys/current', { headers: h, signal: withTimeout(15000) });
+      if (!r1.ok) throw new Error('chiave rifiutata (risposta ' + r1.status + ')');
+      var info = await r1.json();
+      var r2 = await fetch('https://api.zotero.org/users/' + info.userID + '/items?limit=1', { headers: h, signal: withTimeout(15000) });
+      if (!r2.ok) throw new Error('biblioteca non leggibile (risposta ' + r2.status + ')');
+      var total = r2.headers.get('Total-Results');
+      R['4b. Zotero online'] = 'OK (elementi: ' + (total || 'conteggio non leggibile') + ')';
+      z.b = 'Zotero online: biblioteca leggibile' + (total ? ', ' + total + ' elementi.' : '.');
+    } catch (e) {
+      R['4b. Zotero online'] = 'NO: ' + errText(e);
+      z.b = 'Zotero online: non riuscito (' + errText(e) + ').';
+    }
+    showZ(); report();
+  };
+
+  // ---------- 5. LM Studio ----------
+  $('b5').onclick = async function () {
+    var base = $('lmurl').value.trim().replace(/\/+$/, '');
+    show('o5', '', 'Prova in corso…');
+    try {
+      var r = await fetch(base + '/v1/models', { signal: withTimeout(6000) });
+      if (!r.ok) throw new Error('risposta ' + r.status);
+      var data = await r.json();
+      var models = (data.data || []).map(function (m) { return m.id; });
+      var msg = 'Server raggiungibile, modelli: ' + (models.length ? models.join(', ') : 'nessuno');
+      var outcome = 'OK, modelli: ' + models.length;
+      if (models.length) {
+        show('o5', '', msg + '\nRichiesta di prova in corso…');
+        try {
+          var t0 = performance.now();
+          var r2 = await fetch(base + '/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: models[0], messages: [{ role: 'user', content: 'Rispondi con una sola parola: pronto.' }], max_tokens: 20, temperature: 0 }),
+            signal: withTimeout(90000)
+          });
+          if (!r2.ok) throw new Error('risposta ' + r2.status);
+          var d2 = await r2.json();
+          var secs = ((performance.now() - t0) / 1000).toFixed(1);
+          var ans = (((d2.choices || [])[0] || {}).message || {}).content || '(vuota)';
+          msg += '\nRisposta di «' + models[0] + '» in ' + secs + ' s: ' + ans.trim().slice(0, 80);
+          outcome += ', risposta in ' + secs + ' s (' + models[0] + ')';
+        } catch (e2) {
+          msg += '\nRichiesta di prova non riuscita: ' + errText(e2);
+          outcome += ', richiesta di prova fallita: ' + errText(e2);
+        }
+      }
+      R['5. LM Studio'] = outcome;
+      show('o5', 'ok', msg);
+    } catch (e) {
+      R['5. LM Studio'] = 'NO: ' + errText(e);
+      show('o5', 'ko', 'Non raggiungibile (' + errText(e) + '). Controlla che il server di LM Studio sia avviato e che CORS sia attivo.');
+    }
+    report();
+  };
+
+  // ---------- rapporto ----------
+  $('bcopy').onclick = async function () {
+    var ta = $('rep');
+    try { await navigator.clipboard.writeText(ta.value); }
+    catch (e) { ta.select(); document.execCommand('copy'); }
+    $('copied').textContent = 'Copiato.';
+    setTimeout(function () { $('copied').textContent = ''; }, 2500);
+  };
+})();
+</script>
+</body>
+</html>
