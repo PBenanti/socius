@@ -1736,6 +1736,7 @@
   window.addEventListener('beforeunload', function () { if (cur) { clearTimeout(saveTimer); save(); } });
 
   window.SociusMappeUI = {
+    list: async function () { if (!store.kind) await storeInit(); if (!store.kind || store.pending) return []; return storeList(); },
     addQuote: addQuote, fromContraddittore: fromContraddittore, fromGraph: fromGraph, get current() { return cur; }, select: select, change: change, startEdit: startEdit, fit: fit,
     // per mappe-piu.js
     _: {

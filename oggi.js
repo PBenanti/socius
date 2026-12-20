@@ -100,6 +100,8 @@
   async function draw() {
     var my = ++turn;
     var data = await vaultData();     // prima il vault: è qui che si rilegge quale cartella era stata scelta
+    var projects = null;
+    try { projects = window.SociusProgetti ? await window.SociusProgetti.today() : null; } catch (e) { projects = null; }
     var list = await steps();
     if (my !== turn) return;
     var C = window.SociusCruscotto, O = window.SociusOfficina;
@@ -142,6 +144,8 @@
       ask.appendChild(rb);
       root.appendChild(ask);
     }
+
+    if (projects) root.appendChild(projects);
 
     var grid = el('div', 'today-grid');
 

@@ -42,7 +42,7 @@ La finestra ha tre parti, come una pagina con le sue glosse.
 
 ### Oggi
 
-All'apertura Socius mostra la pagina **Oggi**: le scadenze dei prossimi quattordici giorni, i pezzi in lavorazione, le note in attesa nell'inbox, l'ultima mappa e gli ultimi testi modificati. In cima c'è la ricerca nei tuoi testi e quattro azioni rapide.
+All'apertura Socius mostra la pagina **Oggi**: lo stato dei tuoi progetti, le scadenze dei prossimi quattordici giorni, i pezzi in lavorazione, le note in attesa nell'inbox, l'ultima mappa e gli ultimi testi modificati. In cima c'è la ricerca nei tuoi testi e quattro azioni rapide.
 
 ![La pagina Oggi: scadenze, pezzi in lavorazione, note in attesa, ultimi testi.](img/oggi.jpg)
 
@@ -129,21 +129,30 @@ Le fonti sono le cartelle che Socius può leggere. Senza fonti l'app è vuota.
 3. Dai un nome alla fonte e scegli il tipo.
 4. Socius legge i file e costruisce l'indice. La prima volta può richiedere qualche minuto per le cartelle grandi.
 
-I tipi di fonte sono tre, e la scelta conta:
+I tipi di fonte sono quattro, e la scelta conta:
 
 - **Opera**: i testi scritti da te.
 - **Note**: un vault di Obsidian.
-- **Altro materiale**: testi altrui, schede di lettura, materiali di studio.
+- **Biblioteca**: i libri e gli articoli degli altri, di solito in PDF. È il tipo giusto per la cartella in cui Zotero tiene gli allegati.
+- **Altro materiale**: schede di lettura, materiali di studio.
 
-Lo Schedario considera verificata una citazione solo se la ritrova in una fonte di tipo Note o Altro materiale, oppure in Zotero. Una cartella di schede di lettura va quindi aggiunta come Altro materiale, non come Opera.
+Lo Schedario considera verificata una citazione solo se la ritrova in una fonte che non sia di tipo Opera, oppure in Zotero. Una cartella di schede di lettura va quindi aggiunta come Altro materiale, e i PDF come Biblioteca.
+
+**La biblioteca di Zotero.** Zotero tiene i PDF in una cartella chiamata `storage`, dentro la sua cartella dei dati (in Zotero: Modifica → Impostazioni → Avanzate → File e cartelle → Mostra cartella dati). Aggiungila come fonte di tipo Biblioteca: Socius legge il testo dei PDF e, se Zotero è collegato nello Schedario, riconosce a quale opera appartiene ciascuno. Da quel momento i PDF si cercano nella Memoria dell'opera, servono alla verifica delle citazioni con il numero di pagina, e compaiono nel margine vivo delle mappe.
 
 Che cosa viene letto:
 
-- I file .docx, .md e .txt, anche nelle sottocartelle.
+- I file .docx, .md, .txt e .pdf, anche nelle sottocartelle.
+- Dei PDF Socius ricostruisce il testo dalla pagina (colonne, capoversi, note a piè di pagina in fondo) e ricorda dove comincia ogni pagina. I PDF fatti di sole immagini, cioè le scansioni senza riconoscimento dei caratteri, non hanno testo: la sezione Fonti dice quanti sono.
 - I vecchi file .doc non vengono letti: vanno salvati come .docx. La sezione Fonti dice quanti ne ha trovati.
 - I file di OneDrive non scaricati sul disco possono risultare illeggibili: in Esplora file scegli **Mantieni sempre su questo dispositivo** per la cartella.
 
-A ogni avvio Socius controlla le cartelle e rilegge solo i file cambiati. Il pulsante **Aggiorna l'indice** fa lo stesso controllo a richiesta.
+A ogni avvio Socius controlla le cartelle e rilegge solo i file nuovi o cambiati: di ogni file guarda data e dimensione, senza aprirlo. Lo stesso controllo riparte da solo quando torni alla finestra dopo un quarto d'ora, e a richiesta con **Aggiorna l'indice**.
+
+- La lettura avviene in due tempi: prima i testi, poi i PDF, che sono più lenti. La prima volta una biblioteca di molti PDF può richiedere parecchi minuti; intanto l'app si usa, e ciò che è già letto resta anche se chiudi.
+- Sotto ogni fonte leggi l'esito dell'ultimo controllo: quanti file guardati, quanti riletti, in quanto tempo.
+- Se nessun file è cambiato, Socius non ricalcola nulla.
+- **Rileggi tutto** rilegge da capo ogni file. Serve di rado: per esempio dopo un aggiornamento che migliora la lettura dei PDF.
 
 Il browser può chiedere di riconfermare l'accesso alle cartelle. In quel caso compare un avviso in alto: basta premere **Riconferma l'accesso**. Nel frattempo la ricerca continua a funzionare sui testi già indicizzati.
 
@@ -263,6 +272,30 @@ Socius scarica opere, evidenziazioni e note, e ne tiene una copia nel browser. N
 
 La biblioteca deve essere sincronizzata con il tuo account Zotero online: Socius legge da lì, non dal programma sul PC.
 
+### I PDF della biblioteca
+
+Se la cartella dei PDF di Zotero è tra le Fonti come Biblioteca, la verifica confronta le citazioni anche con il testo intero dei PDF, non solo con le evidenziazioni. Di una citazione ritrovata leggi l'opera e la pagina.
+
+### La nota per Word
+
+Accanto a ogni citazione ritrovata c'è **Nota per Word**. Compone la nota a piè di pagina:
+
+- nello **stile** che scegli. Per gli stili di Zotero la nota la compone Zotero stesso, quindi è identica a quella che avresti dal suo componente per Word; serve la rete. «Un altro stile di Zotero» accetta il nome di qualunque stile del suo archivio. «Semplice» la compone Socius senza rete: autore, titolo, editore, luogo e anno;
+- con la **pagina**, già compilata quando Socius la conosce (dall'evidenziazione o dal PDF);
+- che puoi **ritoccare** prima di portarla via.
+
+Per portarla in Word:
+
+- **Copia la nota**: la incolli in una nota a piè di pagina che hai già aperto. Il corsivo dei titoli resta.
+- **Copia citazione e nota**: la citazione tra caporali con la nota attaccata, nel formato che Word usa per le note.
+- **Scarica in Word**: un piccolo documento con la citazione e la sua nota vera. Lo apri, copi il capoverso e lo incolli nel manoscritto: la nota lo segue. È la via più sicura.
+
+Lo stesso si fa leggendo: apri un PDF della biblioteca, scegli un brano e premi **Cita** in cima al testo.
+
+![La nota di una citazione, composta nello stile scelto e pronta da copiare.](img/nota-word.jpg)
+
+Socius non scrive nel tuo manoscritto e non inserisce campi di Zotero: prepara il testo della nota, tu lo incolli.
+
 ### Verificare le citazioni di un manoscritto
 
 1. Scegli il documento tra quelli indicizzati. Il campo sopra l'elenco filtra per nome.
@@ -282,7 +315,7 @@ Puoi segnare a mano una citazione come **Verificata a mano** oppure **Non reperi
 Da sapere:
 
 - Il riscontro vale quanto ciò che hai evidenziato o annotato. Una citazione esatta, presa da una pagina mai evidenziata, resta «da verificare».
-- Il testo integrale dei PDF non viene letto.
+- I PDF si leggono se stanno in una cartella aggiunta alle Fonti; quelli che vivono soltanto nel cloud di Zotero no.
 - Gli stati segnati a mano sono conservati nel browser, non nel vault.
 
 ## Mappe
@@ -472,6 +505,51 @@ Da sapere:
 - Senza la ricerca per significato attivata, i passi del margine vivo sono scelti per termini in comune.
 - Dal PDF si legge il testo; un PDF fatto di sole immagini non ne ha.
 
+## Progetti
+
+Un progetto tiene insieme ciò che riguarda lo stesso lavoro: un libro, un saggio, un articolo, un corso. Non sposta e non copia nulla: è un elenco, conservato nel browser.
+
+![Un progetto: lo stato in quattro numeri, i testi in ordine, i materiali, le mappe, le opere.](img/progetti.jpg)
+
+### Comporre un progetto
+
+1. Nella sezione **Progetti** premi **Nuovo progetto** e dagli un titolo.
+2. Scegli il genere e, se vuoi, la data di consegna e il numero di parole previste.
+3. **Testi**: i capitoli o le parti, scelti tra i testi indicizzati. Le frecce ne fissano l'ordine.
+4. **Materiali**: schede di lettura, appunti, PDF che servono al lavoro senza farne parte.
+5. **Mappe**: premi quelle che appartengono al progetto.
+6. **Opere di Zotero**: cerca per autore o titolo e premi l'opera.
+
+Un clic sul nome di un testo lo apre nel margine. La **×** toglie una voce dal progetto, mai il file.
+
+### Lo stato del lavoro
+
+In cima al progetto, e sulla pagina **Oggi**, quattro numeri:
+
+- le **parole** scritte, sul totale previsto se l'hai indicato;
+- le **citazioni con riscontro**, dai controlli fatti nello Schedario sui testi del progetto;
+- i **giorni alla consegna**;
+- i **punti di coerenza** da rivedere, dall'ultimo controllo.
+
+La pagina Oggi mostra un riquadro per ogni progetto, con l'ultimo testo su cui hai lavorato: un clic porta al progetto.
+
+### Coerenza del manoscritto
+
+**Controlla la coerenza** legge i testi del progetto nel loro ordine e segnala:
+
+- **Citazioni usate più volte**: la stessa citazione tra virgolette in due punti.
+- **Passi tuoi che tornano uguali**: almeno dodici parole di seguito, in due capitoli o due volte nello stesso.
+- **Termini definiti in più punti**: le frasi in cui definisci un termine («per X intendo…», «chiamo X…», «X, cioè…»), messe una accanto all'altra.
+
+Con la casella del modello linguistico si aggiungono:
+
+- **Affermazioni in tensione**: Socius sceglie le affermazioni più nette di ogni capitolo e chiede al modello quali si contraddicono. Di ogni coppia leggi le due frasi, il capitolo e il motivo.
+- Il giudizio sulle **definizioni**: coerenti, oppure usate in sensi diversi.
+
+Ogni voce porta al passo nel testo. Il modello segnala, non decide: una tensione può essere voluta.
+
+![Il controllo di coerenza: affermazioni in tensione, termini definiti due volte, citazioni e passi ripetuti.](img/coerenza.jpg)
+
 ## Officina
 
 Mostra a che punto è ogni pezzo lungo la filiera.
@@ -626,7 +704,8 @@ Esce dal computer, e solo quando lo chiedi:
 
 - Con un modello cloud, la tesi e i passi che hai spuntato nel Contraddittore vanno al fornitore del modello.
 - Nelle Mappe, con un modello cloud: «Proponi rami» manda il percorso del ramo; «Metti alla prova» manda il ramo e i passi trovati; «Dal testo», solo se spunti la casella del modello, manda il testo. Ogni volta la sezione lo scrive prima di procedere.
-- Collegando Zotero, la tua chiave viene inviata a Zotero per leggere la biblioteca.
+- Collegando Zotero, la tua chiave viene inviata a Zotero per leggere la biblioteca. Quando chiedi una nota in uno stile di Zotero, a Zotero va la richiesta di comporre la citazione di quell'opera.
+- Nel controllo di coerenza di un progetto, solo se spunti la casella del modello: con un modello cloud partono le affermazioni più nette di ogni capitolo e le frasi che definiscono un termine, non i testi interi.
 - Con la dettatura del browser, l'audio va al servizio vocale di Microsoft (Edge) o di Google (Chrome).
 
 Attivando la ricerca per significato o la dettatura sul computer, Socius scarica una volta i pesi del modello da `huggingface.co`: è una richiesta di file, che non porta con sé nulla dei tuoi testi né della tua voce.
@@ -635,16 +714,33 @@ Online c'è soltanto il codice dell'app. L'app non raccoglie statistiche e non h
 
 ## Copie e cambio di computer
 
-L'indice, le chiavi, la biblioteca di Zotero e gli stati manuali dello Schedario stanno nell'archivio del browser. Cancellando i dati di navigazione del sito si perdono; i file e le note del vault no.
+L'indice, le impostazioni, la biblioteca di Zotero, gli stati dello Schedario, i progetti e le mappe tenute nel browser stanno nell'archivio del browser. Cancellando i dati di navigazione del sito si perdono; i file e le note del vault no.
 
-Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fonti, la scelta del vault e l'inserimento delle chiavi. Le note in `Socius` viaggiano con il vault.
+In **Impostazioni**, in fondo, **Copia di sicurezza e trasferimento** mette tutto questo in un solo file.
+
+![La copia di sicurezza nelle Impostazioni.](img/copia.jpg)
+
+- **Scarica la copia** produce un file `socius-copia-data.socius`. Con l'indice dei testi dentro è più grande, ma sul nuovo computer i testi non vanno riletti.
+- Le **chiavi** (modello cloud, Zotero) restano fuori, a meno che tu non spunti la casella: chi apre il file le leggerebbe.
+- **Ripristina da una copia** riporta tutto in questo browser e ricarica la pagina.
+
+Su un altro computer:
+
+1. Apri Socius, vai in Impostazioni e ripristina la copia.
+2. Nella sezione **Fonti** ogni cartella porta l'avviso «Cartella da ricollegare»: premi **Ricollega la cartella** e indicala. I testi sono già nell'indice; Socius controlla soltanto che cosa è cambiato.
+3. Indica di nuovo il vault di Obsidian, dalla pagina Oggi.
+4. Se non le hai messe nella copia, reinserisci le chiavi.
+
+Le cartelle non entrano nella copia perché il browser non lo permette: il permesso di leggere una cartella vale per un solo computer. Le note in `Socius`, mappe comprese, viaggiano con il vault. I vettori della ricerca per significato non sono nella copia: si ricalcolano.
+
+Conviene scaricare una copia ogni tanto: la sezione ricorda la data dell'ultima.
 
 ## Problemi frequenti
 
 - **«Questo browser non può aprire le cartelle»**: stai usando Firefox, Safari o un telefono. Usa Edge o Chrome su PC.
 - **Compare l'avviso di riconfermare l'accesso**: è il browser che lo richiede periodicamente. Premi il pulsante dell'avviso.
 - **File non leggibili in una fonte**: sono aperti in Word, oppure non scaricati da OneDrive.
-- **Un documento non compare**: è un .doc, un PDF o un altro formato non letto.
+- **Un documento non compare**: è un .doc, un PDF senza testo (una scansione) o un altro formato non letto.
 - **LM Studio non risponde**: il server locale non è avviato, oppure CORS non è attivo.
 - **Il modello della ricerca per significato o della voce non parte**: serve la rete al primo avvio; se il nome del modello è stato cambiato, controlla che esista. Su una scheda grafica che non regge il modello Socius ripiega sul processore e lo scrive.
 - **La preparazione dei testi è lenta**: sul processore è normale. In Impostazioni, «Questo computer» dice se la scheda grafica è vista dal browser.
@@ -659,7 +755,10 @@ Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fon
 - La dettatura sul computer scrive a ogni pausa, non parola per parola, e non esegue comandi vocali.
 - Sul processore, senza scheda grafica, i modelli locali usano un solo filo e sono lenti.
 - Nel grafo, i legami tra testi dedotti dalle parole possono segnalare parentele che sono solo di vocabolario.
-- I PDF e i vecchi .doc non entrano nell'indice dei testi. Un PDF si può però leggere al momento per ricavarne una mappa.
+- I vecchi .doc non entrano nell'indice dei testi, e nemmeno i PDF fatti di sole immagini.
+- Il numero di pagina di un PDF è quello stampato sulla pagina quando Socius lo riconosce nel margine; altrimenti è il numero d'ordine della pagina nel file, che può non coincidere.
+- La nota per Word è testo, non un campo di Zotero: non si aggiorna se cambi stile, e non entra da sola nella bibliografia che Zotero compone in Word.
+- Il controllo di coerenza senza modello vede solo ciò che ha una forma riconoscibile: citazioni tra virgolette, passi identici, definizioni esplicite. Le contraddizioni le cerca il modello, tra le affermazioni più nette di ogni capitolo: quelle espresse in modo sfumato possono sfuggire, e ogni segnalazione va letta, non creduta.
 - Nelle mappe non c'è il lavoro a più mani sulla stessa mappa. Le linee tra i nodi non si piegano a mano.
 - «Dal testo alla mappa» senza modello segue la forma del testo, non il senso: in un Word senza stili di titolo né titoli in grassetto i capoversi finiscono in fila.
 - Dei PDF si leggono al più due colonne. I PDF fatti di sole immagini (scansioni) non hanno testo. Tabelle, formule e didascalie possono finire tra i capoversi; le note sono riconosciute dal corpo più piccolo in fondo alla pagina, e un'impaginazione insolita può ingannare.

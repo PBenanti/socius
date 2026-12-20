@@ -14,7 +14,7 @@
 
   /* Quale sezione dell'app descrive un capitolo, riconosciuta dal titolo. */
   var VIEW_OF = [
-    [/^memoria dell'opera/i, 'memoria'], [/^zibaldone/i, 'zibaldone'], [/^contraddittore/i, 'contraddittore'], [/^schedario/i, 'schedario'],
+    [/^memoria dell'opera/i, 'memoria'], [/^zibaldone/i, 'zibaldone'], [/^contraddittore/i, 'contraddittore'], [/^schedario/i, 'schedario'], [/^progetti/i, 'progetti'],
     [/^mappe/i, 'mappe'], [/^officina/i, 'officina'], [/^cruscotto/i, 'cruscotto'], [/^impostazioni/i, 'modello'],
     [/^primo avvio/i, 'fonti'], [/^grafo/i, 'grafo'], [/^come è fatta la finestra/i, 'oggi']
   ];

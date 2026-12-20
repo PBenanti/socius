@@ -19,6 +19,7 @@
     <button class="pal-open" id="pal-open" title="Cerca o vai a… (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.4-4.4"/></svg><span>Cerca o vai a…</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Sezioni">
       <button class="tab active" data-view="oggi" title="Oggi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.5"/><path d="M12 18.5v2.5"/><path d="M3 12h2.5"/><path d="M18.5 12H21"/><path d="M5.6 5.6l1.800 1.800"/><path d="M16.6 16.6l1.800 1.800"/><path d="M5.6 18.400l1.800-1.800"/><path d="M16.6 7.400l1.800-1.800"/></svg><span>Oggi</span></button>
+      <button class="tab" data-view="progetti" title="Progetti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h6l2 2.3h9v9.2a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path d="M3.5 7.5V5.2a1 1 0 0 1 1-1h4.2l1.8 2"/><path d="M8 14.5h8"/></svg><span>Progetti</span></button>
       <hr>
       <button class="tab" data-view="memoria" title="Memoria dell'opera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v13c-3-1.2-6-1-9 1-3-2-6-2.2-9-1z"/><path d="M12 6.5v13"/></svg><span>Memoria dell'opera</span></button>
       <button class="tab" data-view="zibaldone" title="Zibaldone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 16z"/><path d="M14.5 6.5l3 3"/></svg><span>Zibaldone</span></button>
@@ -51,6 +52,9 @@
   <div class="split-grip" id="split-grip" hidden title="Trascina per dare più spazio a una delle due sezioni"><button class="ghost small" id="split-close" title="Torna a una sola sezione" aria-label="Torna a una sola sezione">×</button></div>
   <!-- OGGI -->
   <section id="view-oggi" class="view"></section>
+
+  <!-- PROGETTI -->
+  <section id="view-progetti" class="view" hidden></section>
 
   <!-- MEMORIA DELL'OPERA -->
   <section id="view-memoria" class="view" hidden>
@@ -318,7 +322,8 @@
     <div id="unsupported" class="card warn" hidden>Questo browser non può aprire le cartelle del disco. Usa Edge o Chrome su Windows.</div>
     <div class="actions">
       <button id="add">Aggiungi una cartella</button>
-      <button id="reindex" class="ghost">Aggiorna l'indice</button>
+      <button id="reindex" class="ghost" title="Guarda che cosa è cambiato nelle cartelle e rilegge solo i file nuovi o modificati">Aggiorna l'indice</button>
+      <button id="reindex-all" class="ghost small" title="Rilegge da capo tutti i file: serve di rado">Rileggi tutto</button>
     </div>
     <div id="progress" class="progress" hidden></div>
     <div id="sources"></div>
@@ -401,6 +406,7 @@
       <select id="dlg-kind">
         <option value="opera">Opera — testi miei (Word)</option>
         <option value="note">Note — vault di Obsidian</option>
+        <option value="biblioteca">Biblioteca — libri e articoli altrui, anche in PDF (la cartella di Zotero)</option>
         <option value="altro">Altro materiale</option>
       </select>
     </label>
@@ -429,6 +435,7 @@
 
 <dialog id="m-text-dlg" class="wide"></dialog>
 <dialog id="m-back-dlg" class="wide back"></dialog>
+<dialog id="proj-dlg" class="wide"></dialog>
 
 <dialog id="m-pick" class="picker" aria-label="Aggiungi una fonte">
   <input id="m-pick-q" type="text" placeholder="Un testo, un'opera di Zotero, una riflessione, un pezzo" autocomplete="off" spellcheck="false">
@@ -484,12 +491,16 @@
 <script src="mappe-core.js"></script>
 <script src="mappe-formati.js"></script>
 <script src="mappe-testi.js"></script>
+<script src="citare.js"></script>
 <script src="mappe.js"></script>
 <script src="mappe-piu.js"></script>
 <script src="mappe-ritorno.js"></script>
 <script src="cruscotto.js"></script>
 <script src="guida.js"></script>
 <script src="grafo-dati.js"></script>
+<script src="coerenza-core.js"></script>
+<script src="progetti.js"></script>
+<script src="copia.js"></script>
 <script src="oggi.js"></script>
 <script src="selezione.js"></script>
 <script src="shell.js"></script>

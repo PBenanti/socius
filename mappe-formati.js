@@ -322,8 +322,9 @@
   }
 
   // ------------------------------------------------------------------ dalla mappa alla bozza (Word, con le fonti in nota)
-  function docxDraft(map) {
+  function docxDraft(map, raw) {
     var x = M.xml;
+    if (raw) map = { root: { text: '', children: [] }, tags: [] };      // un documento qualsiasi, costruito da chi chiama
     var notes = [];
     var tagName = {};
     (map.tags || []).forEach(function (t) { tagName[t.id] = t.name; });
@@ -341,7 +342,7 @@
       if (ref.type === 'doc') return t + (ref.pos != null ? ', passo richiamato nella mappa' : '') + '.';
       return t + '.';
     }
-    var body = [para(run(map.root.text), 'Title')];
+    var body = raw ? raw(run, noteRef, para) : [para(run(map.root.text), 'Title')];
     if (map.root.note) body.push(para(run(map.root.note)));
     if (map.root.ref) body.push(para(run('Fonte di partenza', 'i') + noteRef(source(map.root.ref))));
     (function rec(n, depth) {
@@ -383,7 +384,7 @@
       '<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>' +
       '<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>' +
       notes.map(function (t, i) {
-        return '<w:footnote w:id="' + (i + 1) + '"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> ' + x(t) + '</w:t></w:r></w:p></w:footnote>';
+        return '<w:footnote w:id="' + (i + 1) + '"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:rPr><w:rStyle w:val="FootnoteReference"/></w:rPr><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> </w:t></w:r>' + (Array.isArray(t) ? t.map(function (r) { return run(r.t, r.i ? '<w:i/>' : ''); }).join('') : run(t)) + '</w:p></w:footnote>';
       }).join('') + '</w:footnotes>';
     var bytes = M.zip([
       { name: '[Content_Types].xml', text: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/></Types>' },

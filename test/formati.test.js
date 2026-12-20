@@ -113,3 +113,11 @@ const X = require('../mappe-testi.js');
   assert.equal(same.moved, 0); assert.deepEqual(same.order.map(o => o.block), [0, 1, 2, 3, 4, 5, 6, 7]);
 }
 console.log('testi: tutte le prove superate');
+{
+  // le pagine di un PDF nel testo ricostruito
+  const pg = (n, lines) => ({ w: 595, h: 842, items: lines.map((s, i) => ({ s, x: 60, y: 700 - i * 14, w: s.length * 5.5, size: 11 })).concat([{ s: String(n), x: 290, y: 40, w: 10, size: 9 }]) });
+  const r = X.pdfLayout([pg(7, ['Primo capoverso della pagina sette.', 'Secondo capoverso che continua']), pg(8, ['nella pagina otto e finisce.', 'Terzo capoverso.'])]);
+  assert.deepEqual(r.info.pagesAt.map(p => [p.n, p.label]), [[1, '7'], [2, '8']]);
+  assert.equal(r.text.slice(r.info.pagesAt[1].pos, r.info.pagesAt[1].pos + 17), 'nella pagina otto');
+}
+console.log('pagine: prova superata');

@@ -361,20 +361,7 @@
   // ------------------------------------------------------------------ dal testo alla mappa
   var lastRead = null;     // che cosa si è capito dell'ultimo file letto: colonne, note, titoli
   async function pdfText(file) {
-    var lib = await import('./vendor/pdf/pdf.min.mjs');
-    lib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf/pdf.worker.min.mjs', document.baseURI).href;
-    var doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-    var pages = [];
-    for (var p = 1; p <= doc.numPages; p++) {
-      var page = await doc.getPage(p);
-      var vp = page.getViewport({ scale: 1 });
-      var content = await page.getTextContent();
-      pages.push({ w: vp.width, h: vp.height, items: content.items.filter(function (it) { return it.transform && typeof it.str === 'string'; }).map(function (it) {
-        var t = it.transform;
-        return { s: it.str, x: t[4], y: t[5], w: it.width || 0, size: it.height || Math.hypot(t[2], t[3]) || 10 };
-      }) });
-    }
-    var r = M.pdfLayout(pages);
+    var r = await S.pdfRead(file);
     lastRead = { pdf: r.info, notes: r.notes };
     return r.text;
   }

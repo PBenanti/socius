@@ -24,12 +24,16 @@ Tre scelte reggono il resto:
 | `senso.js` | Ricerca per significato: passi, vettori, ricerca, fusione con i passi trovati per parole |
 | `dettatura.js` | Dettatura: microfono accanto al campo, motore del browser e motore locale |
 | `oggi.js` | Pagina d'apertura e primo avvio guidato |
+| `progetti.js` | Progetti: testi in ordine, materiali, mappe, opere; stato sulla pagina Oggi; controllo di coerenza |
+| `coerenza-core.js` | Nucleo del controllo di coerenza: citazioni e passi ripetuti, definizioni, affermazioni da confrontare (senza pagina, provato in Node) |
+| `copia.js` | Copia di sicurezza e ripristino dell'archivio del browser |
 | `selezione.js` | Azioni sul testo scelto |
 | `model.js` | Modello linguistico: `SociusModel.chat()` e scheda Impostazioni |
 | `vault.js` | Accesso in scrittura a `Socius/` nel vault; intestazioni delle note |
 | `zibaldone.js` | Zibaldone |
 | `contraddittore.js` | Contraddittore |
 | `schedario.js` | Zotero e verifica delle citazioni |
+| `citare.js` | La nota a piè di pagina di una citazione, composta da Zotero o da Socius; appunti e documento Word |
 | `mappe-core.js` | Nucleo delle mappe: albero, operazioni, quattro disposizioni, JSON Canvas, scaletta, Word |
 | `mappe-formati.js` | Formati: scaletta di testo e Markdown, OPML, FreeMind, Xmind; mappa dalla struttura di un testo; bozza Word con note a piè di pagina |
 | `mappe.js` | Sezione Mappe: dove stanno i file, disegno, comandi sul nodo, menu, tastiera, scaletta gemella, fonti, margine vivo, il socio |
@@ -69,9 +73,9 @@ La finestra è divisa in tre: indice delle sezioni, sezione di lavoro, margine. 
 
 | Store | Chiave | Contenuto |
 | --- | --- | --- |
-| `sources` | `id` | Le fonti: nome, tipo (`opera`, `note`, `altro`), cartella autorizzata, esito dell'ultimo aggiornamento |
-| `docs` | `key` = id fonte + `/` + percorso | I documenti indicizzati: nome, estensione, data e dimensione del file, testo |
-| `kv` | nome | `vault` (cartella del vault), `zotero` (copia della biblioteca), `schede` (stati manuali delle citazioni) |
+| `sources` | `id` | Le fonti: nome, tipo (`opera`, `note`, `biblioteca`, `altro`), cartella autorizzata (assente dopo un ripristino), esito dell'ultimo controllo, PDF da non riprovare (`skip`) |
+| `docs` | `key` = id fonte + `/` + percorso | I documenti indicizzati: nome, estensione, data e dimensione del file, testo; per i PDF anche `pages` |
+| `kv` | nome | `vault` (cartella del vault), `zotero` (copia della biblioteca), `schede` (stati manuali delle citazioni), `citazioni` (esito dell'ultima verifica di ogni manoscritto), `progetti`, `mappe-browser`, `mappe-cartella` |
 | `vec` | chiave del documento | Vettori della ricerca per significato: modello, impronta del file, posizione e lunghezza di ogni passo, vettori a 8 bit |
 
 L'indice è incrementale: a ogni aggiornamento un file viene riletto solo se data di modifica o dimensione sono cambiate; i documenti spariti dal disco vengono tolti.
@@ -100,6 +104,30 @@ origine: socius
 ---
 
 Testo della riflessione.
+
+## Indice: che cosa si rilegge
+
+`indexSource()` lavora in due tempi. Nel primo percorre la cartella e di ogni file chiede soltanto data e dimensione (`getFile()` non legge il contenuto), a gruppi di ventiquattro: chi coincide con l'indice resta com'è. Nel secondo legge i soli file nuovi o cambiati, prima i testi e poi i PDF, uno alla volta, salvando ciascuno appena letto. I PDF senza testo o illeggibili finiscono in `src.skip` con data e dimensione, così non si riprovano a ogni avvio. Se nessun file è cambiato, `reindexAll()` non richiama gli ascoltatori di `onIndex` (ricerca per significato, grafo, pagina Oggi). Il controllo riparte quando la finestra torna visibile dopo quindici minuti.
+
+I PDF si leggono con PDF.js (`Socius.pdfRead`) e `pdfLayout()`; le note a piè di pagina sono accodate al testo dopo «— Note —». Ogni documento PDF porta `pages: [{ n, pos, label }]`: dove comincia ogni pagina nel testo e, se riconosciuto, il numero stampato. `Socius.pageAt(doc, pos)` dà la pagina di una posizione.
+
+Una fonte arrivata da una copia di sicurezza non ha `handle`: il suo permesso vale `missing` e la sezione Fonti offre «Ricollega la cartella», che conserva l'identificativo e quindi i documenti già in indice.
+
+## Progetti e coerenza
+
+`kv.progetti` è un elenco di `{ id, name, kind, due, goal, texts, extra, maps, works, coh }`: `texts` ed `extra` sono chiavi di documenti dell'indice, `maps` nomi di file, `works` chiavi di Zotero, `coh` il riassunto dell'ultimo controllo. Un progetto non possiede nulla: se un testo esce dall'indice resta la chiave, segnalata come mancante.
+
+Il controllo di coerenza (`coerenza-core.js`) lavora su `[{ name, text }]`: `repeatedQuotes` raggruppa le citazioni per forma canonica; `repeatedPassages` cerca sequenze di otto parole già viste e le allunga, scartando quelle che coincidono con una citazione ripetuta; `definitions` applica alcuni schemi di frase e raggruppa per termine; `claims` sceglie per ogni capitolo le frasi con più marcatori assertivi. Al modello vanno soltanto le frasi scelte da `claims` e quelle di `definitions`, numerate; la risposta è letta da `parsePairs` e `parseTerms`, che scartano numeri fuori elenco.
+
+## Nota per Word
+
+`citare.js` rappresenta una nota come sequenza di tratti `{ t, i }` (testo, corsivo). Per uno stile di Zotero chiede `items/<chiave>?include=citation&style=<stile>` e converte l'HTML in tratti; altrimenti `localNote()` la compone dai dati dell'opera. `withPage()` aggiunge la pagina (dentro la parentesi per gli stili autore-anno). L'opera di un PDF indicizzato si ricava dal nome della cartella dell'allegato (`lib.attach`) o, in mancanza, dal nome del file.
+
+Gli appunti si scrivono con l'evento `copy` e `setData`, perché `navigator.clipboard.write` ripulisce l'HTML e toglie gli attributi `mso-` con cui Word riconosce una nota. Il documento scaricato usa `docxDraft(null, raw)`, lo stesso generatore della bozza delle mappe.
+
+## Copia di sicurezza
+
+`copia.js` raccoglie le chiavi `socius.*` di `localStorage` (senza le chiavi API, salvo richiesta), i valori di `kv` che non sono maniglie di cartella, le fonti senza `handle` e, a scelta, i documenti dell'indice; il tutto è JSON compresso con gzip. Il ripristino scrive `localStorage` e `kv`, aggiunge le fonti che qui non esistono con i loro documenti, e ricarica. I vettori della ricerca per significato non sono compresi.
 
 ## Collegamenti
 
@@ -212,6 +240,7 @@ L'app non ha un server. Le uniche chiamate di rete, oltre al proprio codice, son
 | Indirizzo indicato dall'utente | Come sopra, con servizio compatibile OpenAI | Chiave, tesi, passi spuntati |
 | `localhost` (LM Studio) | Come sopra, con modello locale | Resta sul computer |
 | `api.zotero.org` | Collegamento o aggiornamento dello Schedario | Chiave; in risposta, la biblioteca |
+| `api.zotero.org` | «Nota per Word» in uno stile di Zotero | Chiave, chiave dell'opera, nome dello stile; in risposta, la citazione composta |
 | `huggingface.co` | Prima attivazione della ricerca per significato o della dettatura locale | Solo la richiesta dei file del modello, che restano poi nella cache del browser |
 | Servizio vocale del browser | Dettatura con il motore del browser | L'audio del microfono, verso Microsoft (Edge) o Google (Chrome) |
 
@@ -239,6 +268,7 @@ Le prove del nucleo si eseguono con Node, senza dipendenze:
 node test/core.test.js
 node test/mappe.test.js
 node test/formati.test.js
+node test/coerenza.test.js
 ```
 
 Le schede sono state provate in Chrome con Playwright, usando cartelle fittizie nell'archivio privato del browser e servizi simulati per modello e Zotero. Quegli script non fanno parte del repository.

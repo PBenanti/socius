@@ -5,9 +5,9 @@
 
   var Core = window.SociusCore;
   var $ = function (id) { return document.getElementById(id); };
-  var READ = { md: 1, markdown: 1, txt: 1, docx: 1 };
+  var READ = { md: 1, markdown: 1, txt: 1, docx: 1, pdf: 1 };
   var SKIP_DIR = { '.obsidian': 1, '.git': 1, '.trash': 1, 'node_modules': 1 };
-  var KIND = { opera: 'Opera', note: 'Note', altro: 'Altro' };
+  var KIND = { opera: 'Opera', note: 'Note', biblioteca: 'Biblioteca', altro: 'Altro' };
   var canPick = typeof window.showDirectoryPicker === 'function';
 
   var state = {
@@ -66,7 +66,9 @@
     return d;
   }
   function stored(d) {  // senza i campi derivati
-    return { key: d.key, sourceId: d.sourceId, path: d.path, name: d.name, ext: d.ext, mtime: d.mtime, size: d.size, text: d.text };
+    var o = { key: d.key, sourceId: d.sourceId, path: d.path, name: d.name, ext: d.ext, mtime: d.mtime, size: d.size, text: d.text };
+    if (d.pages) o.pages = d.pages;
+    return o;
   }
   function setDoc(d) {
     var old = state.byKey.get(d.key);
@@ -104,6 +106,7 @@
   async function checkPerms() {
     for (var i = 0; i < state.sources.length; i++) {
       var s = state.sources[i];
+      if (!s.handle) { state.perm[s.id] = 'missing'; continue; }
       try { state.perm[s.id] = await s.handle.queryPermission({ mode: 'read' }); }
       catch (e) { state.perm[s.id] = 'denied'; }
     }
@@ -111,7 +114,7 @@
   }
   function renderBanner() {
     var b = $('banner');
-    var need = state.sources.filter(function (s) { return state.perm[s.id] !== 'granted'; });
+    var need = state.sources.filter(function (s) { return state.perm[s.id] !== 'granted' && s.handle; });
     b.textContent = '';
     if (!need.length || !canPick) { b.hidden = true; return; }
     b.hidden = false;
@@ -139,6 +142,7 @@
       var r = await window.mammoth.extractRawText({ arrayBuffer: buf });
       return r.value || '';
     }
+    if (ext === 'pdf') return (await pdfRead(file)).text;
     return await file.text();
   }
 
@@ -154,13 +158,27 @@
     }
   }
 
-  async function indexSource(src, progress) {
+  /* Legge un file dell'indice. Restituisce { text, pages }: pages, per i PDF, dice dove comincia ogni pagina nel testo. */
+  async function readDoc(file, ext) {
+    if (ext !== 'pdf') return { text: await readFile(file, ext), pages: null };
+    var r = await pdfRead(file);
+    var text = r.text;
+    // le note a piè di pagina restano in fondo: servono a ritrovare una citazione che sta in nota
+    if (r.notes.length) text += '\n\n— Note —\n\n' + r.notes.join('\n\n');
+    return { text: text, pages: r.info.pagesAt && r.info.pagesAt.length ? r.info.pagesAt : null, info: r.info };
+  }
+
+  async function indexSource(src, progress, opts) {
+    opts = opts || {};
+    var t0 = Date.now();
     var existing = new Map();
     state.docs.forEach(function (d) { if (d.sourceId === src.id) existing.set(d.key, d); });
     var seen = new Set();
-    var stats = { files: 0, read: 0, kept: 0, legacy: 0, errors: 0, when: Date.now() };
-    var active = [], limit = (Lav && Lav.ok) ? Lav.readers : 1;
+    var stats = { files: 0, read: 0, kept: 0, legacy: 0, errors: 0, scanned: 0, when: Date.now() };
+    var skip = src.skip || {}, nextSkip = {};     // PDF senza testo o illeggibili: non si riprovano finché non cambiano
+    var todo = [], pending = [];
 
+    // 1. l'elenco: di ogni file si guardano solo data e dimensione, più file insieme
     await walk(src.handle, '', 0, async function (entry, path) {
       var name = entry.name;
       if (name.indexOf('~$') === 0 || name[0] === '.') return;
@@ -171,61 +189,126 @@
       stats.files++;
       var key = src.id + '/' + path;
       seen.add(key);
-      try {
-        var file = await entry.getFile();
-        var ex = existing.get(key);
-        if (ex && ex.mtime === file.lastModified && ex.size === file.size) { stats.kept++; }
-        else {
-          // più file insieme, quanti sono i fili di lettura: è la parte lenta dell'indicizzazione
-          while (active.length >= limit) await Promise.race(active);
-          var job = (async function () {
-            try {
-              var text = await readFile(file, ext);
-              var doc = hydrate({ key: key, sourceId: src.id, path: path, name: name.replace(/\.[^.]+$/, ''), ext: ext, mtime: file.lastModified, size: file.size, text: text });
-              await put('docs', stored(doc));
-              setDoc(doc);
-              stats.read++;
-            } catch (e) { stats.errors++; }
-          })();
-          active.push(job);
-          job.then(function () { active.splice(active.indexOf(job), 1); });
-        }
-      } catch (e) { stats.errors++; }
-      if (progress && stats.files % 5 === 0) progress(src.label + ': ' + stats.files + ' file esaminati, ' + stats.read + ' letti…');
+      pending.push(entry.getFile().then(function (file) {
+        var ex = existing.get(key), sk = skip[path];
+        if (!opts.force && ex && ex.mtime === file.lastModified && ex.size === file.size) stats.kept++;
+        else if (!opts.force && sk && sk.m === file.lastModified && sk.s === file.size) { nextSkip[path] = sk; if (sk.why === 'vuoto') stats.scanned++; else stats.errors++; }
+        else todo.push({ file: file, key: key, path: path, name: name, ext: ext });
+      }, function () { stats.errors++; }));
+      if (pending.length >= 24) { var batch = pending; pending = []; await Promise.all(batch); }
+      if (progress && stats.files % 50 === 0) progress(src.label + ': ' + stats.files + ' file esaminati…');
     }, stats);
+    await Promise.all(pending);
+
+    // 2. la lettura dei soli file nuovi o cambiati: prima i testi, poi i PDF, che sono lenti
+    todo.sort(function (a, b) { return (a.ext === 'pdf') - (b.ext === 'pdf'); });
+    var active = [], limit = (Lav && Lav.ok) ? Lav.readers : 1, done = 0;
+    for (var t = 0; t < todo.length; t++) {
+      var it = todo[t];
+      // i PDF si leggono uno alla volta: la loro lettura occupa già un filo per conto suo
+      while (active.length >= (it.ext === 'pdf' ? 1 : limit)) await Promise.race(active);
+      var job = (function (it) {
+        return (async function () {
+          try {
+            var r = await readDoc(it.file, it.ext);
+            if (it.ext === 'pdf' && r.text.replace(/\s/g, '').length < 40) {
+              nextSkip[it.path] = { m: it.file.lastModified, s: it.file.size, why: 'vuoto' }; stats.scanned++;
+              if (existing.has(it.key)) { await del('docs', it.key); dropDoc(it.key); }
+              return;
+            }
+            var doc = hydrate({ key: it.key, sourceId: src.id, path: it.path, name: it.name.replace(/\.[^.]+$/, ''), ext: it.ext, mtime: it.file.lastModified, size: it.file.size, text: r.text, pages: r.pages });
+            await put('docs', stored(doc));
+            setDoc(doc);
+            stats.read++;
+          } catch (e) {
+            stats.errors++;
+            if (it.ext === 'pdf') nextSkip[it.path] = { m: it.file.lastModified, s: it.file.size, why: 'errore' };
+          }
+          done++;
+          if (progress) progress(src.label + ': ' + done + ' di ' + todo.length + (it.ext === 'pdf' ? ' — lettura dei PDF…' : ' file letti…'));
+        })();
+      })(it);
+      active.push(job);
+      (function (job) { job.then(function () { active.splice(active.indexOf(job), 1); }); })(job);
+    }
     await Promise.all(active);
 
     var gone = [];
     existing.forEach(function (d, key) { if (!seen.has(key)) gone.push(key); });
     for (var i = 0; i < gone.length; i++) { await del('docs', gone[i]); dropDoc(gone[i]); }
     stats.removed = gone.length;
+    stats.ms = Date.now() - t0;
 
     src.stats = stats;
+    src.skip = nextSkip;
     await put('sources', src);
     return stats;
   }
 
   var onIndex = [];   // funzioni da chiamare quando l'indice è stato aggiornato
-  async function reindexAll(quiet) {
+  var indexedOnce = false, lastIndex = 0;
+  async function reindexAll(quiet, force) {
     if (state.busy || !canPick) return;
     state.busy = true;
     var p = $('progress');
-    var say = function (t) { if (!quiet) { p.hidden = false; p.textContent = t; } $('status').textContent = 'Aggiornamento dell\'indice…'; };
+    var say = function (t) { if (!quiet) { p.hidden = false; p.textContent = t; } $('status').textContent = 'Controllo dell\'indice…'; };
+    var changed = 0, tot = { files: 0, read: 0, removed: 0, ms: 0 };
     try {
       for (var i = 0; i < state.sources.length; i++) {
         var s = state.sources[i];
         if (state.perm[s.id] !== 'granted') continue;
-        say(s.label + ': lettura in corso…');
-        try { await indexSource(s, say); }
+        say(s.label + ': controllo dei file…');
+        try {
+          var st = await indexSource(s, say, { force: !!force });
+          changed += st.read + st.removed; tot.files += st.files; tot.read += st.read; tot.removed += st.removed; tot.ms += st.ms;
+        }
         catch (e) { s.stats = Object.assign({}, s.stats, { failed: errText(e) }); }
         renderSources();
       }
     } finally {
       state.busy = false;
+      lastIndex = Date.now();
       p.hidden = true;
-      setStatus(); renderSources(); fillSourceFilter(); doSearch();
-      onIndex.forEach(function (fn) { try { fn(); } catch (e) { /* un ascoltatore in errore non ferma gli altri */ } });
+      setStatus(); renderSources(); fillSourceFilter();
+      state.lastCheck = tot;
+      // se nessun file è cambiato non c'è niente da ricalcolare: ricerca, grafo e ricerca per significato restano come sono
+      if (changed || !indexedOnce || !quiet) {
+        doSearch();
+        onIndex.forEach(function (fn) { try { fn(); } catch (e) { /* un ascoltatore in errore non ferma gli altri */ } });
+      }
+      indexedOnce = true;
     }
+  }
+  // tornando alla finestra dopo un po', si ricontrolla da soli che cosa è cambiato
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && indexedOnce && Date.now() - lastIndex > 15 * 60000) reindexAll(true); });
+
+  // ------------------------------------------------------------------ PDF
+  var pdfLib = null;
+  /* Il testo di un PDF, ricostruito dalla pagina: { text, notes, info }. info.pagesAt dice dove comincia ogni pagina. */
+  async function pdfRead(file) {
+    if (!pdfLib) { pdfLib = await import('./vendor/pdf/pdf.min.mjs'); pdfLib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf/pdf.worker.min.mjs', document.baseURI).href; }
+    var task = pdfLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+    var doc = await task.promise, pages = [];
+    try {
+      for (var p = 1; p <= doc.numPages; p++) {
+        var page = await doc.getPage(p);
+        var vp = page.getViewport({ scale: 1 });
+        var content = await page.getTextContent();
+        pages.push({ w: vp.width, h: vp.height, items: content.items.filter(function (it) { return it.transform && typeof it.str === 'string'; }).map(function (it) {
+          var t = it.transform;
+          return { s: it.str, x: t[4], y: t[5], w: it.width || 0, size: it.height || Math.hypot(t[2], t[3]) || 10 };
+        }) });
+        page.cleanup();
+      }
+    } finally { try { await task.destroy(); } catch (e) { /* già chiuso */ } }
+    return window.SociusMappe.pdfLayout(pages);
+  }
+  /* La pagina di un PDF indicizzato in cui cade una posizione del testo: { n, label } oppure null. */
+  function pageAt(doc, pos) {
+    if (!doc || !doc.pages || !doc.pages.length) return null;
+    var hit = null;
+    for (var i = 0; i < doc.pages.length; i++) { if (doc.pages[i].pos <= pos) hit = doc.pages[i]; else break; }
+    return hit ? { n: hit.n, label: hit.label || String(hit.n) } : null;
   }
 
   // ------------------------------------------------------------------ fonti
@@ -299,13 +382,28 @@
 
       var n = state.docs.filter(function (d) { return d.sourceId === s.id; }).length;
       var line = 'Cartella «' + s.folder + '» — ' + plural(n, 'documento', 'documenti') + ' nell\'indice';
-      if (s.stats && s.stats.when) line += ', aggiornato il ' + fmtDate(s.stats.when);
+      if (s.stats && s.stats.when) line += ', controllato il ' + fmtDate(s.stats.when);
       card.appendChild(el('div', 'meta', line));
+      if (s.stats && s.stats.ms != null) card.appendChild(el('div', 'meta', 'Ultimo controllo: ' + plural(s.stats.files, 'file guardato', 'file guardati') + ', ' + (s.stats.read ? plural(s.stats.read, 'riletto perché nuovo o cambiato', 'riletti perché nuovi o cambiati') : 'nessuno da rileggere') + (s.stats.removed ? ', ' + plural(s.stats.removed, 'tolto', 'tolti') : '') + ', in ' + (s.stats.ms < 950 ? 'meno di un secondo' : Math.round(s.stats.ms / 1000).toLocaleString('it-IT') + ' s') + '.'));
+      if (s.stats && s.stats.scanned) card.appendChild(el('div', 'meta warnt', plural(s.stats.scanned, 'PDF senza testo', 'PDF senza testo') + ' (scansioni): non si possono cercare finché non hanno il riconoscimento dei caratteri.'));
       if (s.stats && s.stats.legacy) card.appendChild(el('div', 'meta warnt', plural(s.stats.legacy, 'file .doc non letto', 'file .doc non letti') + ': vanno salvati come .docx.'));
       if (s.stats && s.stats.errors) card.appendChild(el('div', 'meta warnt', plural(s.stats.errors, 'file o cartella non leggibile', 'file o cartelle non leggibili') + ' (aperti in Word o non scaricati da OneDrive).'));
       if (s.stats && s.stats.failed) card.appendChild(el('div', 'meta ko', 'Ultimo aggiornamento non riuscito: ' + s.stats.failed));
       var st = state.perm[s.id];
-      card.appendChild(el('div', 'meta ' + (st === 'granted' ? 'ok' : 'warnt'), st === 'granted' ? 'Accesso alla cartella attivo.' : 'Accesso da riconfermare.'));
+      if (st === 'missing') {
+        // fonte arrivata da una copia di sicurezza: i testi ci sono, la cartella va indicata di nuovo
+        var miss = el('div', 'meta warnt', 'Cartella da ricollegare: i testi dell\'indice ci sono, ma su questo computer Socius non sa ancora dov\'è la cartella. ');
+        var rel = el('button', 'small', 'Ricollega la cartella');
+        rel.onclick = async function () {
+          var h; try { h = await window.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+          s.handle = h; s.folder = h.name;
+          await put('sources', s);
+          state.perm[s.id] = 'granted';
+          renderSources(); renderBanner();
+          reindexAll(false);
+        };
+        miss.appendChild(rel); card.appendChild(miss);
+      } else card.appendChild(el('div', 'meta ' + (st === 'granted' ? 'ok' : 'warnt'), st === 'granted' ? 'Accesso alla cartella attivo.' : 'Accesso da riconfermare.'));
       box.appendChild(card);
     });
   }
@@ -479,7 +577,7 @@
   async function loadRepFile(file) {
     var m = /\.([a-z0-9]+)$/i.exec(file.name);
     var ext = m ? m[1].toLowerCase() : '';
-    if (!READ[ext]) { repMessage('Formato non letto: usa un file .docx, .md o .txt.'); return; }
+    if (!READ[ext]) { repMessage('Formato non letto: usa un file .docx, .pdf, .md o .txt.'); return; }
     try { $('rep-text').value = await readFile(file, ext); }
     catch (e) { repMessage('File non leggibile: ' + errText(e)); }
   }
@@ -698,7 +796,7 @@
 
   // ------------------------------------------------------------------ avvio
   var onShow = {};
-  var VIEWS = ['oggi', 'memoria', 'zibaldone', 'contraddittore', 'schedario', 'mappe', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'];
+  var VIEWS = ['oggi', 'progetti', 'memoria', 'zibaldone', 'contraddittore', 'schedario', 'mappe', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'];
   /* La scrivania mostra una sezione, oppure due affiancate: `a` a sinistra, `b` a destra; `focus` è quella in cui si sta lavorando. */
   var layout = { a: 'memoria', b: null, focus: 'a', ratio: 0.5 };
   var onLayout = [];
@@ -802,7 +900,8 @@
     $('fsource').onchange = $('fsort').onchange = function () { state.shown = 60; doSearch(); };
     $('add').onclick = addSource;
     $('reindex').onclick = function () { reindexAll(false); };
-    if (!canPick) { $('unsupported').hidden = false; $('add').disabled = true; $('reindex').disabled = true; }
+    $('reindex-all').onclick = function () { if (window.confirm('Rileggere da capo tutti i file di tutte le fonti? Di solito non serve: a ogni avvio Socius rilegge da solo quelli nuovi o cambiati.')) reindexAll(false, true); };
+    if (!canPick) { $('unsupported').hidden = false; $('add').disabled = true; $('reindex').disabled = true; $('reindex-all').disabled = true; }
 
     try {
       state.sources = await getAll('sources');
@@ -831,6 +930,6 @@
     }
   }
 
-  window.Socius = { version: '0.16.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
+  window.Socius = { version: '0.17.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, pdfRead: pdfRead, pageAt: pageAt, kvKeys: function () { return run('kv', 'readonly', function (o) { return o.getAllKeys(); }); }, checkPerms: checkPerms, renderSources: renderSources, kinds: KIND, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
   boot();
 })();
