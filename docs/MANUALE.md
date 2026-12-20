@@ -85,6 +85,13 @@ Altre scorciatoie:
 
 In fondo all'indice scegli il tema: chiaro, scuro, oppure come il sistema.
 
+### Orientarsi
+
+- Il nome **Socius** in cima all'indice riporta alla pagina Oggi.
+- Il numero di versione in fondo all'indice apre informazioni e licenza.
+- Nella finestra del grafo, **Socius** in alto a sinistra riporta alla finestra principale.
+- La pagina delle verifiche tecniche ha in alto e in fondo **Torna a Socius**, che riapre la sezione da cui eri partito.
+
 ## Primo avvio: le fonti
 
 Le fonti sono le cartelle che Socius può leggere. Senza fonti l'app è vuota.

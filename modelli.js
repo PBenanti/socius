@@ -85,7 +85,7 @@
       var p = document.createElement('div'); p.className = 'meta'; p.textContent = line; hw.appendChild(p);
     });
     var a = document.createElement('p'); a.className = 'hint';
-    a.innerHTML = 'Per misurare la velocità reale dei modelli su questo computer: <a href="verifiche.html">pagina delle verifiche</a>, prova 6.';
+    a.innerHTML = 'Per misurare la velocità reale dei modelli su questo computer: <a href="verifiche.html?da=modello">pagina delle verifiche</a>, prova 6.';
     hw.appendChild(a);
   });
 })();

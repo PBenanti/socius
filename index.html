@@ -15,7 +15,7 @@
 <body>
 <div class="app" id="app">
   <aside class="side" id="side">
-    <button class="brand" id="brand" title="Informazioni su Socius"><img src="icons/icon.svg" alt="" width="36" height="36">Socius</button>
+    <button class="brand" id="brand" title="Torna a Oggi"><img src="icons/icon.svg" alt="" width="36" height="36">Socius</button>
     <button class="pal-open" id="pal-open" title="Cerca o vai a… (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.4-4.4"/></svg><span>Cerca o vai a…</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Sezioni">
       <button class="tab active" data-view="oggi" title="Oggi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.5"/><path d="M12 18.5v2.5"/><path d="M3 12h2.5"/><path d="M18.5 12H21"/><path d="M5.6 5.6l1.800 1.800"/><path d="M16.6 16.6l1.800 1.800"/><path d="M5.6 18.400l1.800-1.800"/><path d="M16.6 7.400l1.800-1.800"/></svg><span>Oggi</span></button>
@@ -39,7 +39,7 @@
     <div class="side-foot">
       <button class="small" id="update" hidden onclick="location.reload()">Versione nuova: ricarica</button>
       <div class="status" id="status"></div>
-      <div class="status" id="version"></div>
+      <button class="theme" id="version" title="Informazioni e licenza"></button>
       <button class="theme" id="theme" title="Cambia tema"></button>
     </div>
   </aside>
@@ -265,7 +265,7 @@
     <div id="progress" class="progress" hidden></div>
     <div id="sources"></div>
     <p class="hint">Vengono letti i file .docx, .md e .txt. I vecchi .doc sono contati ma non letti: vanno salvati come .docx. Per installare Socius come app: menu del browser → App → Installa.</p>
-    <p class="hint"><a href="verifiche.html">Pagina delle verifiche tecniche</a></p>
+    <p class="hint"><a href="verifiche.html?da=fonti">Pagina delle verifiche tecniche</a></p>
   </section>
   <!-- MODELLO -->
   <section id="view-modello" class="view" hidden>

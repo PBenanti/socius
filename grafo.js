@@ -540,6 +540,11 @@
   $('g-thr').value = Math.round((st.minTerms - 3) / 9 * 100);
   syncBar(); summary();
   requestAnimationFrame(frame);
+  // torna alla finestra principale: quella che ha aperto il grafo, oppure una nuova se è stata chiusa
+  $('g-home').onclick = function () {
+    try { if (window.opener && !window.opener.closed) { window.opener.focus(); window.open('', 'socius-main'); return; } } catch (e) { /* finestra non raggiungibile */ }
+    window.open('index.html', 'socius-main');
+  };
   if (!chan) msg('Questo browser non consente alle due finestre di parlarsi: usa Edge o Chrome.');
   else request();
 

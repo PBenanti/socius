@@ -138,7 +138,7 @@
     var thesis = $('c-text').value.trim();
     if (!thesis) return;
     var cfg = M.load();
-    if (!cfg[cfg.provider].model) { out('ko', 'Nessun modello scelto: apri la sezione «Modello», carica i modelli e scegline uno.'); return; }
+    if (!cfg[cfg.provider].model) { out('ko', 'Nessun modello scelto: apri «Impostazioni», carica i modelli e scegline uno.'); return; }
     used = [];
     Array.prototype.forEach.call($('c-passages').querySelectorAll('input[type=checkbox]:checked'), function (cb) { used.push(found[Number(cb.dataset.i)]); });
 

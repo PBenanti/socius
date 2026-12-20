@@ -99,7 +99,8 @@
     { name: 'Cerca per significato', hint: 'Memoria dell\'opera', run: function () { S.showView('memoria'); var b = document.querySelector('#q-mode button[data-mode=senso]'); if (b) b.click(); } },
     { name: 'Torna a una sola sezione', hint: 'chiude l\'affiancamento', run: function () { S.closeSplit(); } },
     { name: 'Cambia tema', hint: 'chiaro, scuro, come il sistema', run: nextTheme },
-    { name: 'Informazioni e licenza', hint: '', run: function () { $('brand').click(); } }
+    { name: 'Informazioni e licenza', hint: '', run: function () { $('g-about').click(); } },
+    { name: 'Verifiche tecniche', hint: 'pagina di servizio', run: function () { location.href = 'verifiche.html?da=' + S.layout[S.layout.focus]; } }
   ];
 
   function build() {

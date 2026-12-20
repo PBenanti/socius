@@ -811,7 +811,11 @@
       $('results').appendChild(el('p', 'empty', 'Archivio del browser non disponibile: ' + errText(e)));
     }
     setStatus(); fillSourceFilter(); renderSources(); doSearch();
-    showView('oggi');
+    // si apre su Oggi, oppure sulla sezione indicata nell'indirizzo (index.html#fonti): serve a tornare dal punto giusto
+    var fromHash = function () { var h = location.hash.slice(1); if (VIEWS.indexOf(h) !== -1) { showView(h); return true; } return false; };
+    if (!fromHash()) showView('oggi');
+    window.addEventListener('hashchange', fromHash);
+    try { window.name = 'socius-main'; } catch (e) { /* serve solo a ritrovare questa finestra dal grafo */ }
 
     if (canPick) { await checkPerms(); renderSources(); reindexAll(true); }
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) { /* facoltativo */ } }
@@ -826,6 +830,6 @@
     }
   }
 
-  window.Socius = { version: '0.13.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
+  window.Socius = { version: '0.13.1', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
   boot();
 })();

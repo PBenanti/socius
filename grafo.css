@@ -3,12 +3,8 @@
 
 body.gw { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 .gbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 14px; border-bottom: 1px solid var(--rule); background: var(--desk); z-index: 5; }
-.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--sheet); }
-.seg button { border: 0; border-radius: 0; background: transparent; color: var(--ink-2); font: 500 14.5px var(--sans); padding: 6px 12px; border-right: 1px solid var(--rule-soft); }
-.seg button:last-child { border-right: 0; }
-.seg button:hover:not(:disabled) { filter: none; background: var(--hover); color: var(--ink); }
-.seg button.on { background: var(--ink); color: var(--sheet); }
-.seg button:disabled { opacity: .35; }
+#g-home { margin: 0 4px 0 0; font-size: 22px; }
+#g-home img { width: 28px; height: 28px; }
 #g-q { flex: 1 1 160px; max-width: 280px; margin-left: auto; padding: 6px 10px; }
 
 .gmain { position: relative; flex: 1; min-height: 0; }
