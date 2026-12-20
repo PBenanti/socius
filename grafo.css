@@ -1,0 +1,52 @@
+/* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
+/* Finestra del grafo. Colori e caratteri vengono da style.css. */
+
+body.gw { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+.gbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 9px 14px; border-bottom: 1px solid var(--rule); background: var(--desk); z-index: 5; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--sheet); }
+.seg button { border: 0; border-radius: 0; background: transparent; color: var(--ink-2); font: 500 14.5px var(--sans); padding: 6px 12px; border-right: 1px solid var(--rule-soft); }
+.seg button:last-child { border-right: 0; }
+.seg button:hover:not(:disabled) { filter: none; background: var(--hover); color: var(--ink); }
+.seg button.on { background: var(--ink); color: var(--sheet); }
+.seg button:disabled { opacity: .35; }
+#g-q { flex: 1 1 160px; max-width: 280px; margin-left: auto; padding: 6px 10px; }
+
+.gmain { position: relative; flex: 1; min-height: 0; }
+#g-canvas { position: absolute; inset: 0; }
+#g-canvas canvas { display: block; }
+#g-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.gname { position: absolute; left: 0; top: 0; white-space: nowrap; font: 500 13.5px/1.1 var(--sans); color: var(--ink); text-shadow: 0 0 3px var(--desk), 0 0 3px var(--desk), 0 0 6px var(--desk); will-change: transform; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.gname.big { font: 500 17px/1.1 var(--serif); }
+.gname.sel { font-weight: 700; color: var(--rubric); }
+.gname.axis { font: 700 13px var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+.gtools { position: absolute; left: 12px; top: 12px; display: flex; gap: 4px; flex-wrap: wrap; z-index: 3; }
+.gtools button { background: var(--sheet); }
+.gtools button.on { background: var(--ink); color: var(--sheet); border-color: var(--ink); }
+.gopts { position: absolute; left: 12px; bottom: 12px; width: 250px; margin: 0; padding: 12px 14px; z-index: 3; font-size: 14px; }
+.gopts label { display: block; color: var(--ink-2); font-size: 13.5px; margin-bottom: 8px; }
+.gopts input[type="range"] { display: block; width: 100%; padding: 0; margin-top: 4px; accent-color: var(--lapis); border: 0; background: transparent; }
+#g-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-bottom: 6px; }
+.gleg { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.gleg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.gleg i.line { width: 18px; height: 0; border-radius: 0; border-top: 2px solid var(--ink); }
+.gleg i.line.soft { border-top: 2px dashed var(--ink-2); opacity: .7; }
+
+#g-side { position: absolute; right: 12px; top: 12px; bottom: 12px; width: 330px; margin: 0; overflow-y: auto; z-index: 4; box-shadow: var(--shadow); }
+#g-side h2 { font-size: 22px; margin-bottom: 2px; overflow-wrap: anywhere; }
+#g-side .gkind { font: 700 13.5px var(--sans); }
+#g-side .gkind i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+#g-side .gtext { font: 400 17px/1.45 var(--serif); margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#g-side .gnb { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--rule-soft); border-radius: 0; padding: 7px 0; color: var(--ink); font: 400 15px var(--sans); }
+#g-side .gnb:hover { filter: none; background: var(--hover); }
+#g-side .gnb .meta { display: block; }
+#g-side .gclose { position: absolute; right: 10px; top: 10px; }
+
+.gmsg { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); max-width: 460px; text-align: center; font: 400 20px/1.4 var(--serif); color: var(--ink-2); z-index: 2; pointer-events: none; }
+.gmsg:empty { display: none; }
+.gmsg button { pointer-events: auto; margin-top: 12px; }
+
+/* il suggerimento che la libreria mostra al passaggio su un nodo */
+.scene-tooltip, .graph-tooltip, .float-tooltip-kap { font: 500 14px var(--sans) !important; color: var(--ink) !important; background: var(--sheet) !important; border: 1px solid var(--rule); border-radius: 4px !important; padding: 4px 8px !important; }
+
+@media (max-width: 820px) { #g-side { width: auto; left: 12px; top: auto; height: 46%; } .gopts { display: none; } }

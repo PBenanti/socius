@@ -243,9 +243,30 @@
         var res = Core.verifyQuotes(quotes, c.sources, { index: c.index, skip: function (x) { return x === doc; } });
         last = { doc: doc, rows: res.map(function (r) { var k = classify(doc, r); return { quote: r.quote, auto: k.status, match: k.match, id: String(Core.hash(Core.canon(r.quote.text))) }; }) };
         renderResults();
+        saveCitations();
       } catch (e) { msg('s-vmsg', 'ko', 'Controllo non riuscito: ' + S.errText(e)); }
       $('s-run').disabled = false;
     }, 30);
+  }
+
+  /* Conserva l'esito dell'ultimo controllo di ogni manoscritto: quali opere di Zotero cita con riscontro.
+     Serve al grafo, che lega i manoscritti alle opere. */
+  async function saveCitations() {
+    if (!last) return;
+    try {
+      var all = (await S.kvGet('citazioni')) || {};
+      var works = {};
+      var found = 0;
+      last.rows.forEach(function (r) {
+        if ((r.auto === 'verificata' || r.auto === 'differisce') && r.match) found++;
+        if ((r.auto === 'verificata' || r.auto === 'differisce') && r.match && r.match.source.zotero && r.match.source.extract.work) {
+          var k = r.match.source.extract.work;
+          works[k] = (works[k] || 0) + 1;
+        }
+      });
+      all[last.doc.key] = { name: last.doc.name, when: Date.now(), total: last.rows.length, found: found, works: works };
+      await S.kvSet('citazioni', all);
+    } catch (e) { /* il controllo resta valido anche se l'esito non viene conservato */ }
   }
 
   function effective(row) { return ((manual[last.doc.key] || {})[row.id]) || row.auto; }

@@ -24,3 +24,5 @@ Ogni uso commerciale richiede un'autorizzazione scritta dell'autore. Per richied
 La cartella `vendor/` contiene [mammoth.js](https://github.com/mwilliamson/mammoth.js), usato per leggere i file .docx e distribuito con la propria licenza BSD a due clausole (`vendor/mammoth-LICENSE`). Quella licenza continua a valere per quel componente.
 
 La cartella `vendor/fonts/` contiene i caratteri EB Garamond e Alegreya Sans, distribuiti con la SIL Open Font License 1.1 (`vendor/fonts/EB-Garamond-LICENSE`, `vendor/fonts/Alegreya-Sans-LICENSE`).
+
+La cartella `vendor/grafo/` contiene 3d-force-graph e force-graph di Vasco Asturiano, distribuiti con licenza MIT (`vendor/grafo/3d-force-graph-LICENSE`, `vendor/grafo/force-graph-LICENSE`); la prima include three.js, anch'essa con licenza MIT.

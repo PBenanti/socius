@@ -120,5 +120,6 @@
   }
 
   window.SociusVault = { front: front, setField: setField, frontText: frontText,  load: load, choose: choose, regrant: regrant, dir: dir, setupCard: setupCard, listNotes: listNotes, writeNote: writeNote, exists: exists, safeName: safeName,
-    get name() { return handle ? handle.name : ''; } };
+    get name() { return handle ? handle.name : ''; },
+    get ready() { return !!handle && perm === 'granted'; } };
 })();

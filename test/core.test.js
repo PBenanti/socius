@@ -106,6 +106,32 @@ var shortQ = C.extractQuotes('Dice che «la tecnica non è neutrale mai» e bast
 assert.strictEqual(shortQ[0].words, 6);
 assert.strictEqual(C.verifyQuotes(shortQ, [{ text: 'Sappiamo che la tecnica non è neutrale mai, in nessun caso.' }])[0].matches[0].exact, true);
 
+// grafo dei testi
+var shared = 'Urbanizzare la tecnica significa darle una misura umana e politica, senza la quale la città diventa un ingranaggio e il cittadino un utente. Per questo il limite va scritto nel progetto, prima che nel codice, e discusso in pubblico come ogni altra regola della convivenza civile e democratica.';
+function filler(seed, n) { var o = []; for (var q = 0; q < n; q++) o.push('parola' + seed + 'x' + q + ' termine' + seed + ' voce' + (q % 7) + ' cosa' + seed + q); return o.join(' '); }
+var gd = [
+  doc('g0', 'Saggio uno', filler('a', 120) + ' ' + shared + ' algoretica algoretica governance governance responsabilita responsabilita', 1),
+  doc('g1', 'Saggio due', filler('b', 120) + ' ' + shared + ' ' + filler('c', 40), 2),
+  doc('g2', 'Nota tre', filler('d', 150) + ' algoretica governance responsabilita algoretica governance responsabilita', 3),
+  doc('g3', 'Altro', filler('e', 150), 4),
+  doc('g4', 'Altro ancora', filler('f', 150), 5),
+  doc('g5', 'Sesto', filler('g', 150), 6),
+  doc('g6', 'Settimo', filler('h', 150), 7),
+  doc('g7', 'Ottavo', filler('i', 150), 8)
+];
+var job = C.graphJob(gd, { minPrints: 2 }); var guard = 0; while (!job.done && guard++ < 10000) job.step(5);
+assert.ok(job.done && job.result);
+var pl = job.result.passLinks;
+assert.strictEqual(pl.length, 1, JSON.stringify(pl)); assert.deepStrictEqual([pl[0].a, pl[0].b], [0, 1]); assert.ok(pl[0].words >= 16);
+var tl = job.result.termLinks.filter(function (l) { return l.a === 0 && l.b === 2; });
+assert.strictEqual(tl.length, 1, JSON.stringify(job.result.termLinks)); assert.ok(tl[0].shared.indexOf('algoretica') !== -1);
+assert.ok(job.result.keywords[2].indexOf('governance') !== -1);
+assert.strictEqual(C.graphJob([]).done, true);
+// famiglie
+var fam = C.communities(7, [{ s: 0, t: 1 }, { s: 1, t: 2 }, { s: 0, t: 2 }, { s: 3, t: 4 }, { s: 4, t: 5 }, { s: 3, t: 5 }, { s: 2, t: 3, w: 0.1 }]);
+assert.strictEqual(fam[0], fam[1]); assert.strictEqual(fam[1], fam[2]); assert.strictEqual(fam[3], fam[4]); assert.notStrictEqual(fam[0], fam[3]);
+assert.ok(fam[6] >= 2);
+
 // testo lungo: velocità
 var big = []; for (var i = 0; i < 400; i++) big.push(doc('k' + i, 'Doc ' + i, ('La questione della tecnica e della libertà umana ritorna. ').repeat(1500) + (i % 7 === 0 ? ' algoretica' : ''), i));
 var t = Date.now(); r = C.search(big, 'algoretica libertà'); var ms = Date.now() - t;
@@ -117,4 +143,5 @@ assert.strictEqual(rep.groups.length, 400);
 console.log('autoripetizione: indice di ' + idx.size + ' voci in ' + msI + ' ms; ' + rep.totalWords + ' parole controllate in ' + ms2 + ' ms');
 t = Date.now(); C.related('La libertà umana davanti alla questione della tecnica e all’algoretica contemporanea.', big); console.log('testi affini: ' + (Date.now() - t) + ' ms');
 t = Date.now(); var pp = C.passages('La libertà umana davanti alla questione della tecnica e all’algoretica contemporanea, tra limite e potere.', big, { max: 10 }); console.log('passi pertinenti: ' + pp.length + ' in ' + (Date.now() - t) + ' ms');
+t = Date.now(); var jb = C.graphJob(big.slice(0, 120)); while (!jb.done) jb.step(50); console.log('grafo: 120 documenti (10 MB) in ' + (Date.now() - t) + ' ms, legami per passi ' + jb.result.passLinks.length + ', per termini ' + jb.result.termLinks.length);
 console.log('nucleo: tutte le prove superate; ricerca su ' + Math.round(big.reduce(function (a, d) { return a + d.text.length; }, 0) / 1e6) + ' MB in ' + ms + ' ms');

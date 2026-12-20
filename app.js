@@ -187,6 +187,7 @@
     return stats;
   }
 
+  var onIndex = [];   // funzioni da chiamare quando l'indice è stato aggiornato
   async function reindexAll(quiet) {
     if (state.busy || !canPick) return;
     state.busy = true;
@@ -205,6 +206,7 @@
       state.busy = false;
       p.hidden = true;
       setStatus(); renderSources(); fillSourceFilter(); doSearch();
+      onIndex.forEach(function (fn) { try { fn(); } catch (e) { /* un ascoltatore in errore non ferma gli altri */ } });
     }
   }
 
@@ -663,6 +665,6 @@
     }
   }
 
-  window.Socius = { version: '0.10.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader };
+  window.Socius = { version: '0.11.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex };
   boot();
 })();

@@ -28,8 +28,11 @@ Tre scelte reggono il resto:
 | `cruscotto.js` | Cruscotto |
 | `guida.js` | Manuale dentro l'app e finestra delle informazioni |
 | `shell.js` | Cornice: tema, ricerca rapida, larghezza del margine, scorciatoie |
+| `grafo-dati.js` | Nella finestra principale: compone nodi e legami di ogni vista del grafo, apre i testi e spiega i legami su richiesta |
+| `grafo.html`, `grafo.js`, `grafo.css` | La finestra del grafo: disegno, disposizioni, selezione |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installazione, aggiornamento, icone |
 | `verifiche.html` | Verifiche tecniche dell'ambiente |
+| `vendor/grafo/` | 3d-force-graph e force-graph, caricati solo dalla finestra del grafo |
 | `vendor/` | mammoth.js, per leggere i .docx; in `vendor/fonts/` i caratteri EB Garamond e Alegreya Sans, serviti dall'app senza chiamate esterne |
 | `test/core.test.js` | Prove del nucleo |
 | `docs/` | Manuale e questo documento |
@@ -139,6 +142,25 @@ Su un corpus di 35 MB la costruzione dell'indice più rado richiede circa due se
 ### Affinità
 
 `related` e `passages` pesano ogni termine per la sua rarità nel corpus. Non c'è ricerca semantica: due testi sullo stesso tema con lessico diverso non vengono accostati.
+
+## Grafo
+
+Il grafo vive in una finestra separata (`grafo.html`) che non legge file né archivio: chiede tutto alla finestra principale attraverso un `BroadcastChannel` di nome `socius-grafo`.
+
+| Messaggio | Verso | Significato |
+| --- | --- | --- |
+| `get` | grafo → principale | Chiede nodi e legami di una vista |
+| `progress`, `data` | principale → grafo | Avanzamento del calcolo; nodi, legami, nota o errore |
+| `open` | grafo → principale | Apre un documento nel margine, o porta alla sezione |
+| `why`, `compare` | grafo → principale | Chiede il passo comune a due testi; li apre affiancati |
+| `stale` | principale → grafo | L'indice è cambiato |
+
+I legami tra i testi sono calcolati da `graphJob` in `core.js`, a piccoli passi per non bloccare la pagina:
+
+- **Passi in comune.** Di ogni gruppo di cinque parole si calcola un'impronta; se ne tiene una su otto, scelta in base al valore dell'impronta e non alla posizione. Due testi con lo stesso passo producono così le stesse impronte comunque sia allineato. Tre impronte condivise bastano per un legame.
+- **Termini in comune.** Per ogni testo si tengono i venticinque termini più caratteristici, pesati per frequenza e rarità; due testi sono legati se ne condividono almeno tre, e di ogni testo si tengono solo i quattro vicini più affini.
+
+Le famiglie sono trovate per propagazione di etichette (`communities`). Il disegno è affidato a 3d-force-graph (three.js) e force-graph, che hanno la stessa interfaccia; i nomi sono elementi HTML sovrapposti, posizionati a ogni fotogramma proiettando le coordinate dei nodi, con scarto di quelli che si sovrapporrebbero. Le posizioni sono conservate in `localStorage`, una chiave per vista e per dimensione.
 
 ## Chiamate verso l'esterno
 

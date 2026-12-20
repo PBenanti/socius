@@ -463,7 +463,151 @@
     });
   }
 
-  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search, canon: canon, wordSpan: wordSpan, buildShingleIndex: buildShingleIndex, repeatScanner: repeatScanner, related: related, chunks: chunks, passages: passages, extractQuotes: extractQuotes, verifyQuotes: verifyQuotes, hash: function (str) { return hashRange(str, 0, str.length); } };
+  // ------------------------------------------------------------------ grafo dei testi
+  /* Calcola i legami tra tutti i documenti, a piccoli passi per non bloccare la pagina.
+     - passi in comune: impronte di gruppi di 5 parole scelte in base al contenuto (una su `mod`),
+       così due testi con lo stesso passo producono le stesse impronte comunque sia allineato;
+     - termini in comune: le parole più caratteristiche di ogni documento, pesate per rarità.
+     Uso: var job = graphJob(docs); while (!job.done) job.step(40); job.result */
+  function graphJob(docs, opts) {
+    opts = opts || {};
+    var N = docs.length, n = 5, mod = opts.mod || 8;
+    var minShared = opts.minShared || 3, topK = opts.topK || 4, nKeys = opts.keywords || 25;
+    var prints = new Map();          // impronta -> documenti
+    var df = new Map();              // termine -> numero di documenti
+    var tfs = new Array(N);
+    var job = { done: N === 0, progress: 0, phase: 'lettura', result: N === 0 ? { keywords: [], passLinks: [], termLinks: [] } : null };
+    var i = 0;
+
+    function readDoc(d) {
+      var c = docCanon(docs[d]);
+      // impronte
+      var sp = [];
+      for (var x = 0; x < c.length; x++) if (c.charCodeAt(x) === 32) sp.push(x);
+      var wc = sp.length - 1;
+      var seen = new Set();
+      for (var j = 0; j + n <= wc; j++) {
+        var h = hashRange(c, sp[j] + 1, sp[j + n]);
+        if (h % mod !== 0 || seen.has(h)) continue;
+        seen.add(h);
+        var arr = prints.get(h);
+        if (arr) arr.push(d); else prints.set(h, [d]);
+      }
+      // frequenze dei termini
+      var tf = new Map();
+      for (j = 0; j < wc; j++) {
+        var w = c.slice(sp[j] + 1, sp[j + 1]);
+        if (w.length < 4 || STOP[w] || /^\d+$/.test(w)) continue;
+        tf.set(w, (tf.get(w) || 0) + 1);
+      }
+      tf.forEach(function (v, w2) { df.set(w2, (df.get(w2) || 0) + 1); });
+      tfs[d] = tf;
+    }
+
+    function finish() {
+      // passi in comune
+      var pair = new Map();
+      var maxDocs = Math.max(3, Math.min(25, Math.floor(N * 0.3)));
+      prints.forEach(function (arr) {
+        if (arr.length < 2 || arr.length > maxDocs) return;
+        for (var a = 0; a < arr.length; a++) for (var b = a + 1; b < arr.length; b++) {
+          var k = arr[a] * N + arr[b];
+          pair.set(k, (pair.get(k) || 0) + 1);
+        }
+      });
+      var passLinks = [];
+      pair.forEach(function (count, k) {
+        if (count >= (opts.minPrints || 3)) passLinks.push({ a: Math.floor(k / N), b: k % N, words: count * mod });
+      });
+      // parole caratteristiche
+      var maxDf = N < 8 ? N - 1 : Math.max(3, Math.floor(N * 0.25));
+      var keywords = new Array(N);
+      var byTerm = new Map();
+      for (var d = 0; d < N; d++) {
+        var list = [];
+        tfs[d].forEach(function (tf, w) {
+          var f = df.get(w);
+          if (f < 2 || f > maxDf) return;
+          list.push({ t: w, w: (1 + Math.log(tf)) * Math.log(N / f) });
+        });
+        list.sort(function (x, y) { return y.w - x.w; });
+        keywords[d] = list.slice(0, nKeys);
+        keywords[d].forEach(function (kw) { var arr = byTerm.get(kw.t); if (arr) arr.push(d); else byTerm.set(kw.t, [d]); });
+        tfs[d] = null;
+      }
+      var tp = new Map();
+      byTerm.forEach(function (arr, term) {
+        if (arr.length < 2 || arr.length > 60) return;
+        var idf = Math.log(N / df.get(term));
+        for (var a = 0; a < arr.length; a++) for (var b = a + 1; b < arr.length; b++) {
+          var k = arr[a] * N + arr[b];
+          var e = tp.get(k);
+          if (!e) { e = { s: 0, terms: [] }; tp.set(k, e); }
+          e.s += idf; e.terms.push({ t: term, w: idf });
+        }
+      });
+      // per ogni documento solo i vicini più affini
+      var cand = new Array(N);
+      tp.forEach(function (e, k) {
+        if (e.terms.length < minShared) return;
+        var a = Math.floor(k / N), b = k % N;
+        (cand[a] || (cand[a] = [])).push({ o: b, e: e }); (cand[b] || (cand[b] = [])).push({ o: a, e: e });
+      });
+      var keep = new Map();
+      for (d = 0; d < N; d++) {
+        if (!cand[d]) continue;
+        cand[d].sort(function (x, y) { return y.e.s - x.e.s; });
+        cand[d].slice(0, topK).forEach(function (c) { var a = Math.min(d, c.o), b = Math.max(d, c.o); keep.set(a * N + b, c.e); });
+      }
+      var termLinks = [];
+      keep.forEach(function (e, k) {
+        e.terms.sort(function (x, y) { return y.w - x.w; });
+        termLinks.push({ a: Math.floor(k / N), b: k % N, n: e.terms.length, score: e.s, shared: e.terms.slice(0, 6).map(function (x) { return x.t; }) });
+      });
+      job.result = { keywords: keywords.map(function (l) { return l.slice(0, 8).map(function (x) { return x.t; }); }), passLinks: passLinks, termLinks: termLinks };
+    }
+
+    job.step = function (budgetMs) {
+      var t0 = Date.now();
+      while (!job.done && Date.now() - t0 < (budgetMs || 30)) {
+        if (i < N) { readDoc(i); i++; job.progress = 0.9 * i / N; }
+        else { job.phase = 'legami'; finish(); job.progress = 1; job.done = true; }
+      }
+    };
+    return job;
+  }
+
+  /* Famiglie di nodi per propagazione di etichette: ogni nodo adotta l'etichetta prevalente tra i vicini.
+     links: [{ s, t, w }] con indici di nodo. Restituisce un'etichetta (0, 1, 2…) per nodo, le famiglie più grandi per prime. */
+  function communities(count, links, rounds) {
+    var adj = new Array(count);
+    links.forEach(function (l) {
+      if (l.s === l.t) return;
+      (adj[l.s] || (adj[l.s] = [])).push([l.t, l.w || 1]); (adj[l.t] || (adj[l.t] = [])).push([l.s, l.w || 1]);
+    });
+    var label = new Array(count);
+    for (var i = 0; i < count; i++) label[i] = i;
+    for (var r = 0; r < (rounds || 12); r++) {
+      var changed = 0;
+      for (var q = 0; q < count; q++) {
+        var v = (r % 2) ? count - 1 - q : q;
+        if (!adj[v]) continue;
+        var sum = {}, best = label[v], bestW = -1;
+        for (var a = 0; a < adj[v].length; a++) { var lb = label[adj[v][a][0]]; sum[lb] = (sum[lb] || 0) + adj[v][a][1]; }
+        for (var key in sum) { var w = sum[key], kk = Number(key); if (w > bestW || (w === bestW && kk < best)) { bestW = w; best = kk; } }
+        if (best !== label[v]) { label[v] = best; changed++; }
+      }
+      if (!changed) break;
+    }
+    var size = {};
+    label.forEach(function (l) { size[l] = (size[l] || 0) + 1; });
+    var order = Object.keys(size).map(Number).sort(function (a, b) { return size[b] - size[a] || a - b; });
+    var rank = {};
+    order.forEach(function (l, idx) { rank[l] = idx; });
+    return label.map(function (l) { return rank[l]; });
+  }
+
+  var api = { normalize: normalize, parseQuery: parseQuery, searchDoc: searchDoc, snippet: snippet, pickSnippets: pickSnippets, search: search, canon: canon, wordSpan: wordSpan, buildShingleIndex: buildShingleIndex, repeatScanner: repeatScanner, related: related, chunks: chunks, passages: passages, extractQuotes: extractQuotes, verifyQuotes: verifyQuotes, graphJob: graphJob, communities: communities, hash: function (str) { return hashRange(str, 0, str.length); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SociusCore = api;
 })(typeof self !== 'undefined' ? self : this);
