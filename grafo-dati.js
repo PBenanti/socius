@@ -228,6 +228,7 @@
       try { window.focus(); } catch (e) { /* il sistema può non consentirlo */ }
       return;
     }
+    if (m.t === 'map') { if (window.SociusMappeUI) window.SociusMappeUI.fromGraph(m); try { window.focus(); } catch (e) { /* il sistema può non consentirlo */ } return; }
     if (m.t === 'why' || m.t === 'compare') {
       var a = docOf(m.a), b = docOf(m.b);
       if (!a || !b) { post({ t: 'why', key: m.key, text: '' }); return; }

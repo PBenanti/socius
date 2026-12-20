@@ -24,6 +24,8 @@ Tre scelte reggono il resto:
 | `zibaldone.js` | Zibaldone |
 | `contraddittore.js` | Contraddittore |
 | `schedario.js` | Zotero e verifica delle citazioni |
+| `mappe-core.js` | Nucleo delle mappe: albero, operazioni, disposizione, JSON Canvas, scaletta, Word |
+| `mappe.js` | Sezione Mappe: disegno, tastiera, scaletta gemella, fonti, suggerimenti |
 | `officina.js` | Officina |
 | `cruscotto.js` | Cruscotto |
 | `guida.js` | Manuale dentro l'app e finestra delle informazioni |
@@ -143,6 +145,17 @@ Su un corpus di 35 MB la costruzione dell'indice più rado richiede circa due se
 
 `related` e `passages` pesano ogni termine per la sua rarità nel corpus. Non c'è ricerca semantica: due testi sullo stesso tema con lessico diverso non vengono accostati.
 
+## Mappe
+
+Una mappa è un albero con, in più, alcuni legami trasversali. `mappe-core.js` non tocca la pagina ed è provato in Node (`test/mappe.test.js`).
+
+- **File.** `Socius/mappe/titolo.canvas`, formato JSON Canvas 1.0. La struttura viaggia due volte: nel campo `socius` di ogni nodo (genitore, ordine, ruolo, nota, fonte) e negli archi, leggibili da chiunque. Fonte e nota sono ripetute nel testo del nodo, la fonte come collegamento `socius://tipo/chiave?pos=…&len=…`: se un altro programma scarta i campi che non conosce, la lettura ricostruisce l'albero dagli archi, i ruoli dai colori e le fonti dal testo.
+- **Disposizione.** Albero ordinato verso destra, calcolato a ogni modifica dalle misure reali dei nodi. Le posizioni scritte nel file servono solo agli altri programmi.
+- **Disegno.** I nodi sono elementi HTML, i rami un SVG; spostamento e ingrandimento sono una trasformazione CSS del contenitore.
+- **Scaletta gemella.** Un secondo disegno dello stesso albero, con le stesse operazioni.
+- **Word.** `docx()` scrive il documento senza librerie: un archivio ZIP non compresso con quattro file XML.
+- **Lettore.** `Socius.readerActions` permette a un modulo di aggiungere un pulsante ai pannelli di lettura; le mappe lo usano per «Alla mappa», che riceve il brano selezionato come posizione nel testo.
+
 ## Grafo
 
 Il grafo vive in una finestra separata (`grafo.html`) che non legge file né archivio: chiede tutto alla finestra principale attraverso un `BroadcastChannel` di nome `socius-grafo`.
@@ -185,6 +198,7 @@ Le prove del nucleo si eseguono con Node, senza dipendenze:
 
 ```
 node test/core.test.js
+node test/mappe.test.js
 ```
 
 Le schede sono state provate in Chrome con Playwright, usando cartelle fittizie nell'archivio privato del browser e servizi simulati per modello e Zotero. Quegli script non fanno parte del repository.

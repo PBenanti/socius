@@ -188,6 +188,70 @@ Da sapere:
 - Il testo integrale dei PDF non viene letto.
 - Gli stati segnati a mano sono conservati nel browser, non nel vault.
 
+## Mappe
+
+Il grafo mostra i legami che esistono nei tuoi testi; la mappa quelli che decidi tu. Serve a raccogliere le idee e poi a dar loro una struttura, fino alla scaletta.
+
+La prima volta chiede il vault di Obsidian. Ogni mappa è un file nella cartella `Socius/mappe`, nel formato aperto delle lavagne di Obsidian: puoi aprirla anche da lì.
+
+### Tre generi
+
+Alla creazione scegli il genere, che puoi cambiare dopo:
+
+- **Idee**: associazioni libere attorno a un tema.
+- **Concetti**: come le idee, ma ogni legame può avere un nome, per esempio «presuppone» o «contraddice».
+- **Argomento**: una tesi con le sue ragioni, le obiezioni e le repliche. Ogni ramo ha un ruolo, che Socius propone da sé: sotto la tesi una ragione, sotto una ragione un'obiezione, sotto un'obiezione una replica.
+
+### Scrivere da tastiera
+
+La mappa si scrive senza toccare il mouse:
+
+- **Tab** crea un ramo figlio, **Invio** un ramo fratello.
+- **F2**, o una lettera qualsiasi, fa scrivere nel nodo scelto. Invio conferma, Esc rinuncia.
+- Le **frecce** portano da un nodo all'altro.
+- **Alt** con le frecce sposta il nodo: su e giù tra i fratelli, a destra lo rientra, a sinistra lo fa uscire di un livello.
+- **Spazio** chiude o apre un ramo. **Canc** lo toglie.
+- **Ctrl Z** annulla, **Ctrl Y** ripete.
+
+Con il mouse: trascina un nodo su un altro per spostarlo, trascina lo sfondo per muovere la vista, **Ctrl** con la rotella per ingrandire. Il pulsante **Tasti** ricorda tutto.
+
+### La scaletta gemella
+
+A sinistra la stessa mappa compare come scaletta. È la stessa cosa vista in un altro modo: ciò che scrivi nell'una cambia l'altra. Nella scaletta Invio aggiunge una riga, Tab la rientra, Maiusc Tab la fa uscire.
+
+### Nodi ancorati alle fonti
+
+Un nodo può portare con sé una fonte, e premendola il testo si apre nel margine:
+
+- **Aggiungi una fonte** fa scegliere tra i testi indicizzati, le opere di Zotero, le riflessioni e i pezzi.
+- Dal testo aperto nel margine, **Alla mappa** aggiunge il brano che hai selezionato, oppure il testo intero.
+- **Ctrl Invio** apre la fonte del nodo scelto.
+
+### Il riquadro del nodo
+
+A destra, per il nodo scelto: il ruolo, il nome del legame, una nota più lunga, la fonte. **Lega a un altro ramo** traccia un legame trasversale tra due nodi lontani.
+
+Sotto «Il socio» ci sono due aiuti:
+
+- **Cerca appoggi nei tuoi testi** propone i passi dei tuoi scritti affini al ramo; **Attacca** li aggiunge come nodi con la loro fonte.
+- **Proponi rami** chiede al modello alcuni rami. Compaiono tratteggiati e non entrano nella scaletta finché non li accetti. Al modello va soltanto il percorso dalla radice al nodo.
+
+### Da dove può nascere una mappa
+
+- Dal **Contraddittore**: «Porta in una mappa» crea una mappa argomentativa con la tesi, le obiezioni e i passi citati. A te restano le repliche.
+- Dal **Grafo**: «Fanne una mappa» prende un nodo con i suoi vicini.
+
+### Dalla mappa allo scritto
+
+Il menu **Esporta** offre tre uscite: la scaletta copiata negli appunti, la scaletta in Word (Garamond, A4, con i primi livelli come titoli), oppure un nuovo pezzo nell'Officina con la scaletta nel corpo della nota.
+
+Da sapere:
+
+- La mappa si salva da sola.
+- In Obsidian la mappa si apre come lavagna libera: lì non esiste l'idea di albero. Se sposti i nodi a mano, alla riapertura in Socius l'ordine torna quello della struttura.
+- Se un altro programma riscrive il file, ruoli e fonti vengono ricostruiti dal testo e dai colori dei nodi; può andare perso ciò che non sta nel testo.
+- Gli appoggi sono scelti per termini in comune, non per significato.
+
 ## Officina
 
 Mostra a che punto è ogni pezzo lungo la filiera.
@@ -297,6 +361,7 @@ Socius scrive soltanto nella cartella `Socius` del vault:
 - `Socius/inbox`: le note da raccogliere, lasciate da te.
 - `Socius/zibaldone`: le riflessioni raccolte.
 - `Socius/pezzi`: una nota per ogni pezzo dell'Officina.
+- `Socius/mappe`: un file .canvas per ogni mappa.
 - `Socius/scadenze`: una nota per ogni scadenza aggiunta dal Cruscotto.
 
 Sono tutte note Markdown leggibili e modificabili da Obsidian. Se smetti di usare Socius, restano tue e complete.
@@ -340,6 +405,7 @@ Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fon
 - La ricerca, i collegamenti e la scelta dei passi lavorano sulle parole, non sul significato.
 - Nel grafo, i legami tra testi dedotti dalle parole possono segnalare parentele che sono solo di vocabolario.
 - I PDF e i vecchi .doc non vengono letti.
+- Le mappe crescono solo verso destra: non c'è la disposizione a raggiera.
 - Le date sono quelle di modifica dei file.
 - Le tappe dell'Officina sono fisse.
 - La scelta del modello vale per tutta l'app: non si può riservare una singola fonte al solo modello locale.

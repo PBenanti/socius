@@ -13,6 +13,7 @@
   var found = [];     // passi proposti
   var used = [];      // passi inviati al modello, nell'ordine dei numeri [n]
   var busy = false;
+  var lastResult = null;   // ultima risposta, per portarla in una mappa
 
   var SYSTEM = [
     'Sei il contraddittore di uno studioso di filosofia. Ricevi una sua tesi e alcuni passi numerati tratti dalla sua biblioteca e dai suoi scritti.',
@@ -159,6 +160,7 @@
       $('c-used-title').hidden = !used.length;
       $('c-answer').hidden = false;
       $('c-answer').dataset.text = answer.trim();
+      lastResult = { thesis: thesis, answer: answer.trim(), used: used.slice() };
       $('c-passages').textContent = '';
       $('c-go').hidden = true;
       out('', M.describe(cfg) + ' — ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s. Le obiezioni vanno verificate sui passi: premi un rinvio per aprirlo.');
@@ -177,5 +179,6 @@
     try { await navigator.clipboard.writeText($('c-answer').dataset.text || ''); out('ok', 'Obiezioni copiate.'); }
     catch (e) { out('ko', 'Copia non riuscita.'); }
   };
+  $('c-map').onclick = function () { if (lastResult && window.SociusMappeUI) window.SociusMappeUI.fromContraddittore(lastResult); };
   S.onShow.contraddittore = fillSources;
 })();

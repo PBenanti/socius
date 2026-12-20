@@ -18,6 +18,7 @@ Socius è una web app installabile che gira nel browser, sul computer di chi la 
 | **Zibaldone** | Riflessioni salvate come note nel vault di Obsidian, con collegamenti proposti e confermati |
 | **Contraddittore** | Obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo |
 | **Schedario** | Biblioteca di Zotero e verifica letterale delle citazioni di un manoscritto |
+| **Mappe** | Mappe di idee, di concetti e di argomenti, scritte da tastiera, con scaletta gemella e nodi ancorati alle fonti |
 | **Officina** | Stato di ogni pezzo lungo la filiera: idea, op-ed, Substack, podcast, LinkedIn |
 | **Cruscotto** | Tutte le scadenze in una vista |
 | **Grafo** | In una seconda finestra, i legami tra testi, riflessioni, opere e pezzi: in tre o due dimensioni, con più disposizioni |
@@ -50,7 +51,7 @@ Socius scrive soltanto nella cartella `Socius/` del vault di Obsidian. Le cartel
 
 ## Stato
 
-Versione 0.11. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; il collaudo su cartelle, modello e biblioteca reali è in corso.
+Versione 0.12. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; il collaudo su cartelle, modello e biblioteca reali è in corso.
 
 ## Sviluppo
 
