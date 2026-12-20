@@ -287,71 +287,157 @@ Da sapere:
 
 ## Mappe
 
-Il grafo mostra i legami che esistono nei tuoi testi; la mappa quelli che decidi tu. Serve a raccogliere le idee e poi a dar loro una struttura, fino alla scaletta.
+Il grafo mostra i legami che esistono nei tuoi testi; la mappa quelli che decidi tu. Serve a raccogliere le idee, a dar loro una struttura e a portarle fino alla bozza. A differenza di un programma di sole mappe, qui ogni nodo può poggiare su un passo preciso dei tuoi testi.
 
-![Una mappa di idee: la scaletta gemella a sinistra, il riquadro del nodo con gli appoggi a destra.](img/mappe.jpg)
+![Una mappa: la scaletta gemella a sinistra, la barretta del nodo in alto, il riquadro del nodo con i passi dei tuoi testi a destra.](img/mappe.jpg)
 
-La prima volta chiede il vault di Obsidian. Ogni mappa è un file nella cartella `Socius/mappe`, nel formato aperto delle lavagne di Obsidian: puoi aprirla anche da lì.
+### Dove stanno le mappe
 
-### Tre generi
+La prima volta Socius chiede dove tenerle:
 
-Alla creazione scegli il genere, che puoi cambiare dopo:
+- **Nel vault di Obsidian**, nella cartella `Socius/mappe`: accanto a riflessioni e pezzi.
+- **In una cartella qualsiasi** del computer.
+- **Nel browser**, senza cartelle: comodo per provare; le mappe si portano fuori con «Esporta».
+
+Ogni mappa è un file `.canvas`, il formato aperto delle lavagne di Obsidian. Il posto si cambia dal menu **Vista**. Per usare le Mappe non servono né il vault né le altre sezioni.
+
+### Cominciare
+
+**Nuova mappa** chiede il titolo, che diventa il nodo centrale, e il genere:
 
 - **Idee**: associazioni libere attorno a un tema.
-- **Concetti**: come le idee, ma ogni legame può avere un nome, per esempio «presuppone» o «contraddice».
-- **Argomento**: una tesi con le sue ragioni, le obiezioni e le repliche. Ogni ramo ha un ruolo, che Socius propone da sé: sotto la tesi una ragione, sotto una ragione un'obiezione, sotto un'obiezione una replica.
+- **Concetti**: come le idee, con l'abitudine di dare un nome ai legami («presuppone», «contraddice»).
+- **Argomento**: una tesi con ragioni, obiezioni e repliche. Ogni ramo ha un ruolo, che Socius propone da sé.
 
-### Scrivere da tastiera
+![Una mappa appena creata: i «+» accanto al nodo, la barretta in alto e i primi passi.](img/mappe-inizio.jpg)
 
-La mappa si scrive senza toccare il mouse:
+### Aggiungere e scrivere
 
-- **Tab** crea un ramo figlio, **Invio** un ramo fratello.
-- **F2**, o una lettera qualsiasi, fa scrivere nel nodo scelto. Invio conferma, Esc rinuncia.
-- Le **frecce** portano da un nodo all'altro.
-- **Alt** con le frecce sposta il nodo: su e giù tra i fratelli, a destra lo rientra, a sinistra lo fa uscire di un livello.
-- **Spazio** chiude o apre un ramo. **Canc** lo toglie.
+Con il mouse:
+
+- Il **«+»** pieno accanto al nodo scelto crea un ramo figlio; il **«+»** tratteggiato, sotto, un ramo fratello.
+- **Doppio clic** su un nodo per scriverci; doppio clic sullo sfondo per un nuovo ramo dal centro.
+- **Trascina** un nodo su un altro per spostarlo lì.
+- **Tasto destro** su un nodo, su una linea o sullo sfondo: tutti i comandi.
+
+![Il menu del tasto destro su un nodo.](img/mappe-menu.jpg)
+
+Con la tastiera:
+
+- **Tab** ramo figlio, **Invio** ramo fratello.
+- **F2**, o una lettera qualsiasi, per scrivere nel nodo. Invio conferma, Esc rinuncia.
+- Le **frecce** portano al nodo più vicino in quella direzione.
+- **Alt** con le frecce riordina, rientra o fa uscire di un livello.
+- **Spazio** chiude o apre il ramo, **Canc** lo elimina.
+- **Ctrl C**, **Ctrl X**, **Ctrl V** copiano, tagliano e incollano un ramo; **Ctrl D** lo duplica.
 - **Ctrl Z** annulla, **Ctrl Y** ripete.
 
-Con il mouse: trascina un nodo su un altro per spostarlo, trascina lo sfondo per muovere la vista, **Ctrl** con la rotella per ingrandire. Il pulsante **Tasti** ricorda tutto.
+Incollando una scaletta di testo, ogni riga diventa un ramo e i rientri diventano livelli. Il pulsante **?** ricorda gesti e tasti.
+
+### La barretta del nodo
+
+In alto al centro, per il nodo scelto:
+
+- **Scrivi**: cambia il testo.
+- **Stile**: la forma (rettangolo, arrotondato, pillola, ellisse, rombo, esagono, solo una linea, foglietto) e il colore, che vale anche per i rami che ne nascono.
+- **Etichette**: parole colorate che raggruppano nodi di rami diversi. **Metti in luce** lascia in evidenza solo i nodi con quell'etichetta.
+- **Segni**: priorità, importante, dubbio, da verificare e altri; il **compito**, con la casella da spuntare sul nodo; gli **sticker**.
+- **Nota**: un appunto più lungo.
+- **Fonte**: àncora il nodo a un testo, a un'opera di Zotero, a una riflessione o a un pezzo.
+- **Altro**: immagine, riquadro, riepilogo, collegamento, messa a fuoco, copia, elimina.
+
+![Forma e colore di un nodo.](img/mappe-stile.jpg)
+
+![Segni, compito e sticker.](img/mappe-segni.jpg)
+
+### Legami, riquadri, riepiloghi
+
+- **Nome di un legame**: un clic sulla linea, e scrivi.
+- **Collegare due nodi lontani**: trascina la freccetta in alto a destra del nodo scelto fino all'altro nodo, poi scrivi il nome del collegamento.
+- **Riquadro**: una cornice attorno a un ramo, con un titolo, per dire che quei nodi stanno insieme.
+- **Riepilogo**: una graffa che chiude i rami di un nodo con una frase di sintesi. Doppio clic per cambiarla.
+- **Immagine**: sta dentro il nodo, rimpicciolita, ed è salvata nel file della mappa.
+
+### Disposizioni e colori
+
+Il menu accanto al genere cambia la disposizione senza toccare il contenuto:
+
+- **A destra**: l'albero classico, che cresce verso destra.
+- **Sui due lati**: il centro in mezzo, i rami a destra e a sinistra.
+- **Ad albero**: dall'alto verso il basso, come un organigramma.
+- **Linea del tempo**: i rami principali in fila, ciascuno con il suo elenco sotto.
+
+![La stessa mappa sui due lati.](img/mappe-lati.jpg)
+
+![La stessa mappa come linea del tempo.](img/mappe-tempo.jpg)
+
+Dal menu **Vista** scegli il tema: un solo inchiostro, un colore per ramo, rami a tinta piena.
+
+### Orientarsi nelle mappe grandi
+
+- **Cerca** (Ctrl F) mette in luce i nodi che contengono le parole; Invio passa dall'uno all'altro.
+- **Metti a fuoco questo ramo**, dal tasto destro, mostra solo quel ramo; in alto a sinistra la strada per tornare.
+- La **mappa in miniatura** compare in basso a destra quando la mappa non sta tutta nella vista: un clic sposta.
+- **Schermo intero** dal menu Vista.
+- **Scaletta** e **Nodo** nascondono i due riquadri laterali e lasciano spazio alla mappa.
 
 ### La scaletta gemella
 
-A sinistra la stessa mappa compare come scaletta. È la stessa cosa vista in un altro modo: ciò che scrivi nell'una cambia l'altra. Nella scaletta Invio aggiunge una riga, Tab la rientra, Maiusc Tab la fa uscire.
+A sinistra la stessa mappa compare come scaletta: ciò che scrivi nell'una cambia l'altra. Nella scaletta Invio aggiunge una riga, Tab la rientra, Maiusc Tab la fa uscire.
 
-### Nodi ancorati alle fonti
+### La mappa fondata sui testi
 
-Un nodo può portare con sé una fonte, e premendola il testo si apre nel margine:
+È ciò che distingue queste mappe.
 
-- **Aggiungi una fonte** fa scegliere tra i testi indicizzati, le opere di Zotero, le riflessioni e i pezzi.
-- Dal testo aperto nel margine, **Alla mappa** aggiunge il brano che hai selezionato, oppure il testo intero.
-- **Ctrl Invio** apre la fonte del nodo scelto.
+**Margine vivo.** Quando scegli un nodo, nel riquadro di destra compaiono da soli i passi dei tuoi testi che ne parlano. **Attacca** li aggiunge come rami con il rinvio al punto esatto: un clic sul nome della fonte riapre il testo lì. Il nodo mostra quanti appoggi ha. Dal menu Vista, **Segnala i nodi senza appoggio** sottolinea in rosso quelli che non ne hanno.
 
-### Il riquadro del nodo
+![Il margine vivo: i passi per il nodo scelto, e i nodi senza appoggio sottolineati.](img/mappe-margine.jpg)
 
-A destra, per il nodo scelto: il ruolo, il nome del legame, una nota più lunga, la fonte. **Lega a un altro ramo** traccia un legame trasversale tra due nodi lontani.
+**Dal testo alla mappa.** Il pulsante **Dal testo** ricava la mappa di un tuo scritto, di un file (Word, Markdown, testo, PDF) o di un testo incollato.
 
-Sotto «Il socio» ci sono due aiuti:
+- Senza modello linguistico Socius segue la forma: i titoli che riconosce diventano rami, i capoversi nodi con la loro prima frase.
+- Con il modello la mappa segue il ragionamento. Ogni citazione proposta dal modello viene poi ricercata nel testo: quelle non ritrovate sono segnate «da verificare».
+- Se il testo è tra quelli indicizzati, ogni nodo resta ancorato al suo passo.
 
-- **Cerca appoggi nei tuoi testi** propone i passi dei tuoi scritti affini al ramo; **Attacca** li aggiunge come nodi con la loro fonte.
-- **Proponi rami** chiede al modello alcuni rami. Compaiono tratteggiati e non entrano nella scaletta finché non li accetti. Al modello va soltanto il percorso dalla radice al nodo.
+![Dal testo alla mappa: la scelta del testo.](img/mappe-dal-testo.jpg)
 
-### Da dove può nascere una mappa
+**Metti alla prova.** Nel riquadro del nodo, sotto «Il socio», chiede al modello le obiezioni più forti a quel nodo, a partire dai passi dei tuoi testi. Arrivano come rami tratteggiati: accetti quelli che meritano una replica. **Proponi rami** fa lo stesso per sviluppare un'idea.
 
-- Dal **Contraddittore**: «Porta in una mappa» crea una mappa argomentativa con la tesi, le obiezioni e i passi citati. A te restano le repliche.
-- Dal **Grafo**: «Fanne una mappa» prende un nodo con i suoi vicini.
+![Le obiezioni a un nodo, tratteggiate finché non le accetti.](img/mappe-prova.jpg)
+
+**Dalla mappa alla bozza.** In **Esporta**, «Bozza in Word, con le fonti in nota» produce un documento con i rami come titoli, le citazioni rientrate e ogni fonte a piè di pagina.
+
+Una mappa può nascere anche dal **Contraddittore** («Porta in una mappa»: tesi, obiezioni e passi citati) e dal **Grafo** («Fanne una mappa»: un nodo con i suoi vicini).
 
 ![Una mappa argomentativa nata dalle obiezioni del Contraddittore.](img/mappa-argomento.jpg)
 
-### Dalla mappa allo scritto
+### Dettare una mappa
 
-Il menu **Esporta** offre tre uscite: la scaletta copiata negli appunti, la scaletta in Word (Garamond, A4, con i primi livelli come titoli), oppure un nuovo pezzo nell'Officina con la scaletta nel corpo della nota.
+**Detta** accende il microfono: ogni frase diventa un nodo sotto quello scelto. Di' «sotto» per scendere di un livello, «sopra» per risalire. Usa il motore di dettatura scelto in Impostazioni.
+
+### Presentare
+
+**Presenta** mostra la mappa a tutto schermo, un ramo alla volta: prima l'insieme, poi ogni ramo principale con gli altri in ombra. Freccia destra o barra spaziatrice per avanzare, Esc per uscire.
+
+![La presentazione: un ramo alla volta.](img/mappe-presenta.jpg)
+
+### Importare ed esportare
+
+**Importa** apre mappe di Xmind, FreeMind e Freeplane, file OPML, scalette in Markdown o di testo. Si ottiene una copia: il file d'origine non viene toccato.
+
+**Esporta** offre:
+
+- per scrivere: bozza in Word con le fonti in nota, scaletta in Word, scaletta negli appunti, nuovo pezzo nell'Officina;
+- come disegno: immagine PNG, PDF, SVG, sempre su fondo chiaro;
+- per altri programmi: Markdown, OPML, il file `.canvas`.
 
 Da sapere:
 
 - La mappa si salva da sola.
-- In Obsidian la mappa si apre come lavagna libera: lì non esiste l'idea di albero. Se sposti i nodi a mano, alla riapertura in Socius l'ordine torna quello della struttura.
-- Se un altro programma riscrive il file, ruoli e fonti vengono ricostruiti dal testo e dai colori dei nodi; può andare perso ciò che non sta nel testo.
-- Gli appoggi sono scelti per termini in comune, non per significato.
+- In Obsidian la mappa si apre come lavagna libera: lì non esiste l'idea di albero. Se sposti i nodi a mano, alla riapertura in Socius l'ordine torna quello della struttura. Forme, segni ed etichette si vedono solo in Socius.
+- Da Xmind arrivano rami, note, etichette, alcuni segni, riepiloghi e collegamenti; non lo stile grafico.
+- Senza la ricerca per significato attivata, i passi del margine vivo sono scelti per termini in comune.
+- Dal PDF si legge il testo; un PDF fatto di sole immagini non ne ha.
 
 ## Officina
 
@@ -486,7 +572,7 @@ Socius scrive soltanto nella cartella `Socius` del vault:
 - `Socius/inbox`: le note da raccogliere, lasciate da te.
 - `Socius/zibaldone`: le riflessioni raccolte.
 - `Socius/pezzi`: una nota per ogni pezzo dell'Officina.
-- `Socius/mappe`: un file .canvas per ogni mappa.
+- `Socius/mappe`: un file .canvas per ogni mappa, se hai scelto di tenerle nel vault.
 - `Socius/scadenze`: una nota per ogni scadenza aggiunta dal Cruscotto.
 
 Sono tutte note Markdown leggibili e modificabili da Obsidian. Se smetti di usare Socius, restano tue e complete.
@@ -506,6 +592,7 @@ Resta sul computer:
 Esce dal computer, e solo quando lo chiedi:
 
 - Con un modello cloud, la tesi e i passi che hai spuntato nel Contraddittore vanno al fornitore del modello.
+- Nelle Mappe, con un modello cloud: «Proponi rami» manda il percorso del ramo; «Metti alla prova» manda il ramo e i passi trovati; «Dal testo», solo se spunti la casella del modello, manda il testo. Ogni volta la sezione lo scrive prima di procedere.
 - Collegando Zotero, la tua chiave viene inviata a Zotero per leggere la biblioteca.
 - Con la dettatura del browser, l'audio va al servizio vocale di Microsoft (Edge) o di Google (Chrome).
 
@@ -539,8 +626,9 @@ Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fon
 - La dettatura sul computer scrive a ogni pausa, non parola per parola, e non esegue comandi vocali.
 - Sul processore, senza scheda grafica, i modelli locali usano un solo filo e sono lenti.
 - Nel grafo, i legami tra testi dedotti dalle parole possono segnalare parentele che sono solo di vocabolario.
-- I PDF e i vecchi .doc non vengono letti.
-- Le mappe crescono solo verso destra: non c'è la disposizione a raggiera.
+- I PDF e i vecchi .doc non entrano nell'indice dei testi. Un PDF si può però leggere al momento per ricavarne una mappa.
+- Nelle mappe i nodi si dispongono da soli secondo la disposizione scelta: non si possono mettere a mano in un punto qualsiasi. Si sceglie un nodo alla volta. Non c'è il lavoro a più mani sulla stessa mappa.
+- «Dal testo alla mappa» senza modello segue la forma del testo, non il senso: in un Word senza titoli riconoscibili i capoversi finiscono in fila.
 - Le date sono quelle di modifica dei file.
 - Le tappe dell'Officina sono fisse.
 - La scelta del modello vale per tutta l'app: non si può riservare una singola fonte al solo modello locale.

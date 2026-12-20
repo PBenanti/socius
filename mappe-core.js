@@ -7,6 +7,10 @@
   var ROLE = { tesi: 'Tesi', ragione: 'Ragione', obiezione: 'Obiezione', replica: 'Replica', appoggio: 'Appoggio' };
   var ROLE_COLOR = { tesi: '6', ragione: '4', obiezione: '1', replica: '5', appoggio: '3' };   // colori predefiniti di JSON Canvas
   var COLOR_ROLE = { '6': 'tesi', '4': 'ragione', '1': 'obiezione', '5': 'replica', '3': 'appoggio' };
+  /* Ciò che un nodo può portare oltre al testo: viaggia nel campo «socius» del file. */
+  var KEYS = ['role', 'note', 'ref', 'collapsed', 'proposed', 'link', 'color', 'shape', 'tags', 'marks', 'task', 'sticker', 'image', 'boundary', 'summary'];
+  var LAYOUTS = { destra: 'A destra', lati: 'Sui due lati', basso: 'Ad albero, verso il basso', tempo: 'Linea del tempo' };
+  var SHAPES = { rettangolo: 'Rettangolo', arrotondato: 'Arrotondato', pillola: 'Pillola', ellisse: 'Ellisse', rombo: 'Rombo', esagono: 'Esagono', linea: 'Solo una linea', nota: 'Foglietto' };
 
   function uid() {
     var s = '';
@@ -138,35 +142,104 @@
   function clone(map) { return JSON.parse(JSON.stringify(map)); }
 
   // ------------------------------------------------------------------ disposizione
-  /* Albero ordinato verso destra. `measure(node)` restituisce { w, h }. Con `all` ignora i rami chiusi.
-     Restituisce { pos: { id: { x, y, w, h } }, width, height }. */
+  /* Quattro disposizioni dello stesso albero. `measure(node)` restituisce { w, h }.
+     opts: layout (altrimenti quella della mappa), root (per mostrare un solo ramo), all (ignora i rami chiusi).
+     Restituisce { pos: { id: { x, y, w, h, dir, from } }, width, height }.
+     dir dice da che parte arriva il ramo: 'r' da sinistra, 'l' da destra, 'd' dall'alto, 'time' lungo la linea, 'list' in elenco. */
   function layout(map, measure, opts) {
     opts = opts || {};
-    var gapX = opts.gapX || 64, gapY = opts.gapY || 14;
-    var pos = {}, size = {};
-    function kids(n) { return (opts.all || !n.collapsed) ? n.children : []; }
-    function span(n) {
-      var m = measure(n);
-      size[n.id] = m;
-      var total = 0, ch = kids(n);
-      ch.forEach(function (c, i) { total += span(c) + (i ? gapY : 0); });
-      n._span = Math.max(m.h, total);
-      n._kids = total;
-      return n._span;
+    var mode = opts.layout || map.layout || 'destra';
+    var top = opts.root || map.root;
+    var gapX = opts.gapX || 64, gapY = opts.gapY || 14, PAD = 12;
+    var pos = {}, size = {}, tmp = {};
+    function kids(n) { return (opts.all || !n.collapsed || n === top) ? n.children : []; }
+    function sz(n) { return size[n.id] || (size[n.id] = measure(n)); }
+    function pad(n) { return n.boundary && n !== top ? PAD : 0; }
+
+    // albero orizzontale: l'ingombro si misura in verticale
+    function hSpan(n, list) {
+      var m = sz(n), total = 0;
+      (list || kids(n)).forEach(function (c, i) { total += hSpan(c) + (i ? gapY : 0); });
+      tmp[n.id] = { kids: total, span: Math.max(m.h, total) + 2 * pad(n) };
+      return tmp[n.id].span;
     }
-    span(map.root);
-    var maxX = 0;
-    function place(n, x, top) {
-      var m = size[n.id];
-      pos[n.id] = { x: x, y: top + (n._span - m.h) / 2, w: m.w, h: m.h };
-      maxX = Math.max(maxX, x + m.w);
-      var y = top + (n._span - n._kids) / 2;
-      kids(n).forEach(function (c) { place(c, x + m.w + gapX, y); y += c._span + gapY; });
+    function hPlace(n, edge, topY, dir, from) {
+      var m = sz(n), t = tmp[n.id], inner = t.span - 2 * pad(n);
+      var x = dir > 0 ? edge : edge - m.w;
+      pos[n.id] = { x: x, y: topY + pad(n) + (inner - m.h) / 2, w: m.w, h: m.h, dir: dir > 0 ? 'r' : 'l', from: from };
+      var y = topY + pad(n) + (inner - t.kids) / 2;
+      var next = dir > 0 ? x + m.w + gapX : x - gapX;
+      kids(n).forEach(function (c) { hPlace(c, next, y, dir, n.id); y += tmp[c.id].span + gapY; });
     }
-    place(map.root, 0, 0);
-    var h = map.root._span;
-    walk(map, function (n) { delete n._span; delete n._kids; });
-    return { pos: pos, width: maxX, height: h };
+    function block(list) { var t = 0; list.forEach(function (c, i) { t += hSpan(c) + (i ? gapY : 0); }); return t; }
+
+    // albero verticale: l'ingombro si misura in orizzontale
+    function vSpan(n) {
+      var m = sz(n), total = 0;
+      kids(n).forEach(function (c, i) { total += vSpan(c) + (i ? 22 : 0); });
+      tmp[n.id] = { kids: total, span: Math.max(m.w, total) + 2 * pad(n) };
+      return tmp[n.id].span;
+    }
+    function vPlace(n, left, y, from) {
+      var m = sz(n), t = tmp[n.id], inner = t.span - 2 * pad(n);
+      pos[n.id] = { x: left + pad(n) + (inner - m.w) / 2, y: y, w: m.w, h: m.h, dir: 'd', from: from };
+      var x = left + pad(n) + (inner - t.kids) / 2, rowH = 0;
+      kids(n).forEach(function (c) { rowH = Math.max(rowH, sz(c).h); });
+      kids(n).forEach(function (c) { vPlace(c, x, y + m.h + 46, n.id); x += tmp[c.id].span + 22; });
+    }
+
+    // elenco rientrato sotto una tappa della linea del tempo
+    function listPlace(n, x, y, from) {
+      var m = sz(n);
+      pos[n.id] = { x: x, y: y, w: m.w, h: m.h, dir: 'list', from: from };
+      var bottom = y + m.h, right = x + m.w;
+      kids(n).forEach(function (c) { var r = listPlace(c, x + 22, bottom + 9, n.id); bottom = r.bottom; right = Math.max(right, r.right); });
+      return { bottom: bottom, right: right };
+    }
+
+    if (mode === 'basso') { vSpan(top); vPlace(top, 0, 0, null); }
+    else if (mode === 'tempo') {
+      var rm = sz(top), ch = kids(top), rowH = rm.h;
+      ch.forEach(function (c) { rowH = Math.max(rowH, sz(c).h); });
+      pos[top.id] = { x: 0, y: (rowH - rm.h) / 2, w: rm.w, h: rm.h, dir: 'r', from: null };
+      var x = rm.w + 56, prev = top.id;
+      ch.forEach(function (c) {
+        var m = sz(c);
+        pos[c.id] = { x: x, y: (rowH - m.h) / 2, w: m.w, h: m.h, dir: 'time', from: prev };
+        var right = x + m.w, bottom = rowH + 4;
+        kids(c).forEach(function (g) { var r = listPlace(g, x + 14, bottom + 10, c.id); bottom = r.bottom; right = Math.max(right, r.right); });
+        prev = c.id;
+        x = right + 48;
+      });
+    }
+    else if (mode === 'lati') {
+      var all = kids(top), half = Math.ceil(all.length / 2);
+      var R = all.slice(0, half), L = all.slice(half);
+      var hr = block(R), hl = block(L), m0 = sz(top);
+      var H = Math.max(m0.h, hr, hl);
+      pos[top.id] = { x: 0, y: (H - m0.h) / 2, w: m0.w, h: m0.h, dir: 'r', from: null };
+      var y = (H - hr) / 2;
+      R.forEach(function (c) { hPlace(c, m0.w + gapX, y, 1, top.id); y += tmp[c.id].span + gapY; });
+      y = (H - hl) / 2;
+      L.forEach(function (c) { hPlace(c, -gapX, y, -1, top.id); y += tmp[c.id].span + gapY; });
+    }
+    else { hSpan(top); hPlace(top, 0, 0, 1, null); }
+
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    Object.keys(pos).forEach(function (id) { var p = pos[id]; minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x + p.w); maxY = Math.max(maxY, p.y + p.h); });
+    Object.keys(pos).forEach(function (id) { pos[id].x -= minX; pos[id].y -= minY; });
+    return { pos: pos, width: maxX - minX, height: maxY - minY, layout: mode };
+  }
+
+  /* Il rettangolo che contiene un nodo e tutti i suoi discendenti disposti. */
+  function bbox(n, pos, withSelf) {
+    var b = null;
+    (function rec(x, self) {
+      var p = pos[x.id];
+      if (p && self) b = b ? { x1: Math.min(b.x1, p.x), y1: Math.min(b.y1, p.y), x2: Math.max(b.x2, p.x + p.w), y2: Math.max(b.y2, p.y + p.h) } : { x1: p.x, y1: p.y, x2: p.x + p.w, y2: p.y + p.h };
+      if (p) x.children.forEach(function (c) { rec(c, true); });
+    })(n, withSelf !== false);
+    return b;
   }
 
   // ------------------------------------------------------------------ fonti
@@ -203,11 +276,13 @@
       var c = { id: n.id, type: 'text', text: text, x: Math.round(p.x), y: Math.round(p.y), width: Math.round(p.w), height: Math.round(p.h) };
       if (n.role && ROLE_COLOR[n.role]) c.color = ROLE_COLOR[n.role];
       var meta = { parent: parent ? parent.id : null, order: parent ? parent.children.indexOf(n) : 0, text: n.text };
-      ['role', 'note', 'ref', 'collapsed', 'proposed', 'link'].forEach(function (k) { if (n[k]) meta[k] = n[k]; });
+      KEYS.forEach(function (k) { if (n[k] && !(Array.isArray(n[k]) && !n[k].length)) meta[k] = n[k]; });
       c.socius = meta;
       nodes.push(c);
       if (parent) {
-        var e = { id: 'e' + n.id, fromNode: parent.id, fromSide: 'right', toNode: n.id, toSide: 'left' };
+        var dir = (pos[n.id] && pos[n.id].dir) || 'r';
+        var sides = dir === 'l' ? ['left', 'right'] : dir === 'd' ? ['bottom', 'top'] : dir === 'list' ? ['bottom', 'left'] : ['right', 'left'];
+        var e = { id: 'e' + n.id, fromNode: parent.id, fromSide: sides[0], toNode: n.id, toSide: sides[1] };
         if (n.link) e.label = n.link;
         edges.push(e);
       }
@@ -217,7 +292,11 @@
       if (x.label) e.label = x.label;
       edges.push(e);
     });
-    return { nodes: nodes, edges: edges, socius: { v: 1, kind: map.kind } };
+    var top = { v: 2, kind: map.kind };
+    if (map.layout && map.layout !== 'destra') top.layout = map.layout;
+    if (map.theme) top.theme = map.theme;
+    if (map.tags && map.tags.length) top.tags = map.tags;
+    return { nodes: nodes, edges: edges, socius: top };
   }
 
   function splitText(text) {
@@ -240,7 +319,7 @@
       var n = { id: String(c.id), text: '', children: [] };
       if (m && typeof m.text === 'string') {
         n.text = m.text;
-        ['role', 'note', 'ref', 'collapsed', 'proposed', 'link'].forEach(function (k) { if (m[k]) n[k] = m[k]; });
+        KEYS.forEach(function (k) { if (m[k]) n[k] = m[k]; });
       } else {
         var s = splitText(c.type === 'file' ? String(c.file || '') : c.type === 'link' ? String(c.url || '') : String(c.text || ''));
         n.text = s.text; if (s.note) n.note = s.note; if (s.ref) n.ref = s.ref;
@@ -287,6 +366,10 @@
       n.children.forEach(function (c) { sort(c, seen); });
     })(rootNode, {});
     var map = { kind: kind, root: rootNode, cross: cross };
+    var top = (obj && obj.socius) || {};
+    if (top.layout && LAYOUTS[top.layout]) map.layout = top.layout;
+    if (top.theme) map.theme = String(top.theme);
+    if (Array.isArray(top.tags)) map.tags = top.tags.filter(function (t) { return t && t.id && t.name; });
     // ciò che non è raggiungibile dalla radice (per un ciclo) non va perduto
     var reach = {};
     walk(map, function (n) { reach[n.id] = 1; });
@@ -396,7 +479,7 @@
 
   var api = { ROLE: ROLE, uid: uid, node: node, newMap: newMap, find: find, walk: walk, count: count, isInside: isInside, visible: visible, defaultRole: defaultRole,
     addChild: addChild, addSibling: addSibling, remove: remove, moveBy: moveBy, indent: indent, outdent: outdent, reparent: reparent, clone: clone,
-    layout: layout, toCanvas: toCanvas, fromCanvas: fromCanvas, toOutline: toOutline, docx: docx, zip: zip, refLabel: refLabel };
+    layout: layout, bbox: bbox, KEYS: KEYS, LAYOUTS: LAYOUTS, SHAPES: SHAPES, xml: xml, crc32: crc32, toCanvas: toCanvas, fromCanvas: fromCanvas, toOutline: toOutline, docx: docx, zip: zip, refLabel: refLabel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SociusMappe = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -30,8 +30,10 @@ Tre scelte reggono il resto:
 | `zibaldone.js` | Zibaldone |
 | `contraddittore.js` | Contraddittore |
 | `schedario.js` | Zotero e verifica delle citazioni |
-| `mappe-core.js` | Nucleo delle mappe: albero, operazioni, disposizione, JSON Canvas, scaletta, Word |
-| `mappe.js` | Sezione Mappe: disegno, tastiera, scaletta gemella, fonti, suggerimenti |
+| `mappe-core.js` | Nucleo delle mappe: albero, operazioni, quattro disposizioni, JSON Canvas, scaletta, Word |
+| `mappe-formati.js` | Formati: scaletta di testo e Markdown, OPML, FreeMind, Xmind; mappa dalla struttura di un testo; bozza Word con note a piè di pagina |
+| `mappe.js` | Sezione Mappe: dove stanno i file, disegno, comandi sul nodo, menu, tastiera, scaletta gemella, fonti, margine vivo, il socio |
+| `mappe-piu.js` | Importare, esportare (PNG, SVG, PDF e i formati di testo), presentare, dal testo alla mappa, dettare |
 | `officina.js` | Officina |
 | `cruscotto.js` | Cruscotto |
 | `guida.js` | Manuale dentro l'app, letto da `docs/MANUALE.md`: un capitolo per ogni titolo di secondo livello, indice, ricerca, figure ingrandibili, aiuto contestuale (`Socius.help(vista)`, F1); finestra delle informazioni |
@@ -41,6 +43,7 @@ Tre scelte reggono il resto:
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installazione, aggiornamento, icone |
 | `verifiche.html` | Verifiche tecniche dell'ambiente |
 | `vendor/grafo/` | 3d-force-graph e force-graph, caricati solo dalla finestra del grafo |
+| `vendor/pdf/` | PDF.js, caricato solo quando si legge un PDF per farne una mappa |
 | `vendor/modelli/` | Transformers.js e ONNX Runtime Web (27 MB di WebAssembly), caricati solo dal filo dei modelli |
 | `vendor/` | mammoth.js, per leggere i .docx; in `vendor/fonts/` i caratteri EB Garamond e Alegreya Sans, serviti dall'app senza chiamate esterne |
 | `test/core.test.js` | Prove del nucleo |
@@ -159,14 +162,19 @@ Su un corpus di 35 MB la costruzione dell'indice più rado richiede circa due se
 
 ## Mappe
 
-Una mappa è un albero con, in più, alcuni legami trasversali. `mappe-core.js` non tocca la pagina ed è provato in Node (`test/mappe.test.js`).
+Una mappa è un albero con, in più, alcuni collegamenti trasversali. `mappe-core.js` e `mappe-formati.js` non toccano la pagina e sono provati in Node (`test/mappe.test.js`, `test/formati.test.js`).
 
-- **File.** `Socius/mappe/titolo.canvas`, formato JSON Canvas 1.0. La struttura viaggia due volte: nel campo `socius` di ogni nodo (genitore, ordine, ruolo, nota, fonte) e negli archi, leggibili da chiunque. Fonte e nota sono ripetute nel testo del nodo, la fonte come collegamento `socius://tipo/chiave?pos=…&len=…`: se un altro programma scarta i campi che non conosce, la lettura ricostruisce l'albero dagli archi, i ruoli dai colori e le fonti dal testo.
-- **Disposizione.** Albero ordinato verso destra, calcolato a ogni modifica dalle misure reali dei nodi. Le posizioni scritte nel file servono solo agli altri programmi.
-- **Disegno.** I nodi sono elementi HTML, i rami un SVG; spostamento e ingrandimento sono una trasformazione CSS del contenitore.
-- **Scaletta gemella.** Un secondo disegno dello stesso albero, con le stesse operazioni.
-- **Word.** `docx()` scrive il documento senza librerie: un archivio ZIP non compresso con quattro file XML.
-- **Lettore.** `Socius.readerActions` permette a un modulo di aggiungere un pulsante ai pannelli di lettura; le mappe lo usano per «Alla mappa», che riceve il brano selezionato come posizione nel testo.
+- **Nodo.** Oltre a testo e figli può portare i campi elencati in `KEYS`: `role`, `note`, `ref`, `collapsed`, `proposed`, `link` (nome del legame col genitore), `color` (0–7), `shape`, `tags` (identificativi), `marks`, `task` (`todo`/`done`), `sticker`, `image` (`{ data, w, h }`, JPEG rimpicciolito come data URL), `boundary` (`{ label }`), `summary`. La mappa porta `kind`, `layout`, `theme`, `tags` (`[{ id, name, color }]`), `cross`.
+- **File.** Formato JSON Canvas 1.0. La struttura viaggia due volte: nel campo `socius` di ogni nodo (genitore, ordine e tutti i campi di `KEYS`) e negli archi, leggibili da qualunque programma. Fonte e nota stanno anche nel testo del nodo. `fromCanvas` ricostruisce l'albero anche senza i campi `socius`. Le impostazioni della mappa stanno in `socius` alla radice del file (`v: 2`).
+- **Dove.** Tre archivi con la stessa interfaccia (`storeList`, `storeWrite`, `storeExists`): `Socius/mappe` nel vault, una cartella qualsiasi (maniglia in `kv` sotto `mappe-cartella`), oppure `kv` sotto `mappe-browser`. La scelta è in `localStorage` (`socius.mappe.dove`).
+- **Disposizione.** `layout(map, measure, { layout, root, all })` restituisce per ogni nodo `{ x, y, w, h, dir, from }`. `dir` dice da che parte arriva il ramo (`r`, `l`, `d`, `time`, `list`) e decide la forma della linea (`edgeGeom`). `root` serve alla messa a fuoco di un ramo. Le misure vengono dai nodi veri, disegnati nascosti.
+- **Disegno.** Nodi in HTML, linee, riquadri e graffe in un solo SVG, il tutto dentro `#m-world` spostato e ingrandito con una trasformazione CSS. I «+» e la maniglia dei collegamenti stanno in `#m-over`, in coordinate della mappa; barretta, ricerca, miniatura e primi passi stanno sopra, in coordinate dello schermo.
+- **Esportazione come disegno.** `scene()` legge dallo schermo ciò che è disegnato (riquadri, linee, e le righe di testo così come il browser le ha mandate a capo) e ne fa un elenco di segni; `paint()` lo porta su una tela per PNG e PDF, `toSvg()` lo scrive come SVG. Così l'esportazione è fedele allo schermo senza una seconda impaginazione. Il PDF è una pagina con l'immagine JPEG, scritto a mano.
+- **Importazione.** I file `.xmind` sono archivi ZIP: `unzip()` li legge con `DecompressionStream`. OPML e FreeMind passano da un piccolo lettore XML.
+- **Dal testo.** `fromText()` riconosce i titoli dalla forma (Markdown, numerazioni, righe brevi senza punto, maiuscole) e dà a ogni nodo il tratto di testo da cui nasce; con il modello, `fromModelOutline()` legge l'elenco restituito e `locate()` ricerca ogni citazione nel testo normalizzato.
+- **Margine vivo.** `findPassages()` usa `Core.passages` e, se attiva, la ricerca per significato; i risultati sono conservati per nodo e testo.
+- **Lettore.** `Socius.readerActions` permette a un modulo di aggiungere un pulsante ai pannelli di lettura; le mappe lo usano per «Alla mappa», che riceve il brano scelto con la sua posizione.
+- **Dettatura.** `SociusDettatura.capture(onText, onState)` dà le frasi riconosciute senza un campo di testo: le mappe ne fanno nodi.
 
 ## Grafo
 
@@ -223,6 +231,7 @@ Le prove del nucleo si eseguono con Node, senza dipendenze:
 ```
 node test/core.test.js
 node test/mappe.test.js
+node test/formati.test.js
 ```
 
 Le schede sono state provate in Chrome con Playwright, usando cartelle fittizie nell'archivio privato del browser e servizi simulati per modello e Zotero. Quegli script non fanno parte del repository.
