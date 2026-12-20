@@ -359,38 +359,28 @@
   document.addEventListener('fullscreenchange', function () { if (play && !document.fullscreenElement && play.wasFull) stopPlay(); else if (play && document.fullscreenElement) play.wasFull = true; });
 
   // ------------------------------------------------------------------ dal testo alla mappa
+  var lastRead = null;     // che cosa si è capito dell'ultimo file letto: colonne, note, titoli
   async function pdfText(file) {
     var lib = await import('./vendor/pdf/pdf.min.mjs');
     lib.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf/pdf.worker.min.mjs', document.baseURI).href;
     var doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-    var out = [];
+    var pages = [];
     for (var p = 1; p <= doc.numPages; p++) {
       var page = await doc.getPage(p);
+      var vp = page.getViewport({ scale: 1 });
       var content = await page.getTextContent();
-      var lastY = null, line = [], lines = [], gaps = [];
-      content.items.forEach(function (it) {
-        var y = it.transform ? it.transform[5] : 0;
-        if (lastY != null && Math.abs(y - lastY) > 2) { lines.push({ text: line.join(''), y: lastY }); line = []; }
-        line.push(it.str); lastY = y;
-      });
-      if (line.length) lines.push({ text: line.join(''), y: lastY });
-      for (var i = 1; i < lines.length; i++) gaps.push(Math.abs(lines[i - 1].y - lines[i].y));
-      // l'interlinea è la distanza più comune tra le più piccole: nei testi a capoversi brevi la mediana sarebbe già un salto di capoverso
-      var typical = gaps.filter(function (g0) { return g0 > 1; }).sort(function (a, b) { return a - b; })[Math.floor(gaps.length * 0.2)] || 12;
-      var text = '';
-      lines.forEach(function (l, i2) {
-        var t = l.text.trim(); if (!t) return;
-        var gap = i2 ? Math.abs(lines[i2 - 1].y - l.y) : 0;
-        if (!text) text = t;
-        else if (gap > typical * 1.45) text += '\n\n' + t;
-        else text += (/-$/.test(text) ? '' : ' ') + t;
-      });
-      out.push(text.replace(/(\w)- (\w)/g, '$1$2'));
+      pages.push({ w: vp.width, h: vp.height, items: content.items.filter(function (it) { return it.transform && typeof it.str === 'string'; }).map(function (it) {
+        var t = it.transform;
+        return { s: it.str, x: t[4], y: t[5], w: it.width || 0, size: it.height || Math.hypot(t[2], t[3]) || 10 };
+      }) });
     }
-    return out.join('\n\n');
+    var r = M.pdfLayout(pages);
+    lastRead = { pdf: r.info, notes: r.notes };
+    return r.text;
   }
   async function fileText(file) {
     var ext = (file.name.split('.').pop() || '').toLowerCase();
+    lastRead = null;
     if (ext === 'pdf') return pdfText(file);
     if (ext === 'docx') { var r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() }); return r.value || ''; }
     return file.text();
@@ -407,7 +397,8 @@
     return at !== -1 ? { pos: at, len: Math.min(q.length, text.length - at) } : null;
   }
 
-  async function buildFromText(text, name, doc, useModel, say) {
+  async function buildFromText(text, name, doc, useModel, say, extra) {
+    extra = extra || {};
     var map, info = '';
     if (useModel) {
       var cfg = Model.load();
@@ -430,7 +421,7 @@
       });
       info = 'Struttura proposta dal modello: ' + S.plural(found, 'citazione ritrovata', 'citazioni ritrovate') + ' nel testo' + (missing ? ', ' + (missing === 1 ? 'una non ritrovata e segnata' : missing + ' non ritrovate e segnate') + ' «da verificare»' : '') + (cut ? '. Il testo era lungo: il modello ne ha letto la prima parte' : '') + '.';
     } else {
-      var r = M.fromText(text, name);
+      var r = M.fromText(text, name, { headings: extra.headings });
       map = r.map;
       M.walk(map, function (n) {
         if (!n.span) return;
@@ -438,9 +429,17 @@
         else if (n.children.length === 0) n.note = U.shortText(text.substr(n.span.pos, n.span.len), 600);
         delete n.span;
       });
-      info = r.headings ? 'Mappa ricavata da ' + S.plural(r.headings, 'titolo riconosciuto', 'titoli riconosciuti') + ' e dai capoversi: ogni nodo è la prima frase del suo capoverso.' : 'Nel testo non ho riconosciuto titoli: i capoversi sono raccolti nell\'ordine in cui compaiono. Con un modello linguistico la struttura segue il ragionamento.';
+      info = r.headings ? 'Mappa ricavata da ' + S.plural(r.headings, 'titolo riconosciuto', 'titoli riconosciuti') + (extra.headings && extra.headings.length ? ' (' + (extra.styled ? 'dagli stili di Word' + (extra.manual ? ' e dai titoli in grassetto' : '') : 'dai titoli in grassetto') + ')' : '') + ' e dai capoversi: ogni nodo è la prima frase del suo capoverso.' : 'Nel testo non ho riconosciuto titoli: i capoversi sono raccolti nell\'ordine in cui compaiono. Con un modello linguistico la struttura segue il ragionamento.';
+    }
+    if (extra.pdf) {
+      var px = [];
+      if (extra.pdf.columns) px.push(extra.pdf.columns === 1 ? 'una pagina a due colonne' : extra.pdf.columns + ' pagine a due colonne');
+      if (extra.pdf.notes) px.push(S.plural(extra.pdf.notes, 'nota a piè di pagina messa da parte', 'note a piè di pagina messe da parte'));
+      if (extra.pdf.margins) px.push('testatine e numeri di pagina tolti');
+      if (px.length) info += ' Nel PDF: ' + px.join(', ') + '.';
     }
     if (doc) map.root.ref = { type: 'doc', key: doc.key, label: doc.name };
+    if (extra.origin) map.origin = extra.origin;
     // i rami profondi si aprono chiusi: una mappa lunga si legge dall'alto
     if (M.count(map) > 40) map.root.children.forEach(function (c) { c.children.forEach(function (g) { if (g.children.length) g.collapsed = true; }); });
     return { map: map, info: info };
@@ -483,7 +482,7 @@
     panes.file = el('div', 'm-text-pane');
     var fi = el('input'); fi.type = 'file'; fi.accept = '.docx,.md,.markdown,.txt,.pdf';
     panes.file.appendChild(fi);
-    panes.file.appendChild(el('p', 'meta', 'Word, Markdown, testo semplice o PDF. Il file viene solo letto. Se non è tra i testi indicizzati, i nodi portano il brano nella nota invece del rinvio.'));
+    panes.file.appendChild(el('p', 'meta', 'Word, Markdown, testo semplice o PDF. Di un Word si seguono gli stili di titolo; di un PDF si riconoscono due colonne, titoli, note a piè di pagina e testatine. Il file viene solo letto. Se non è tra i testi indicizzati, i nodi portano il brano nella nota invece del rinvio.'));
     // incollato
     panes.paste = el('div', 'm-text-pane');
     var ti = el('input'); ti.type = 'text'; ti.placeholder = 'Titolo della mappa';
@@ -506,16 +505,24 @@
     ok.onclick = async function () {
       ok.disabled = true; st.className = 'progress'; st.textContent = 'Lettura del testo…';
       try {
-        var text = '', name = '', doc = null;
-        if (mode === 'doc') { if (!chosen) throw new Error('scegli un testo'); doc = chosen; text = chosen.text; name = chosen.name; }
+        var text = '', name = '', doc = null, extra = {}, T = window.SociusMappeTesto;
+        if (mode === 'doc') {
+          if (!chosen) throw new Error('scegli un testo'); doc = chosen; text = chosen.text; name = chosen.name;
+          extra.origin = { type: 'doc', key: doc.key, name: doc.name + '.' + doc.ext };
+          // i titoli veri, dagli stili del file Word: se il file non si lascia rileggere, si va a occhio sulla forma
+          if (doc.ext === 'docx' && T && !cb.checked) { try { var hd = await T.headings(await T.docFile(doc), text); if (hd.headings.length) extra = Object.assign(extra, hd); } catch (e0) { /* resta la lettura dalla forma */ } }
+        }
         else if (mode === 'file') {
           var f = fi.files[0]; if (!f) throw new Error('scegli un file');
           text = await fileText(f); name = f.name.replace(/\.[^.]+$/, '');
+          if (lastRead && lastRead.pdf) extra.pdf = lastRead.pdf;
           doc = U.ownDocs().filter(function (x) { return x.name === name && Math.abs(x.text.length - text.length) < 20; })[0] || null;
           if (doc) text = doc.text;
+          extra.origin = doc ? { type: 'doc', key: doc.key, name: f.name } : { type: 'file', key: null, name: f.name };
+          if (/\.docx$/i.test(f.name) && T && !cb.checked) { try { var hf = await T.headings(f, text); if (hf.headings.length) extra = Object.assign(extra, hf); } catch (e1) { /* resta la lettura dalla forma */ } }
         } else { text = ta.value; name = ti.value.trim() || U.shortText(text, 40); }
         if (text.trim().length < 80) throw new Error('il testo è troppo breve per ricavarne una mappa');
-        var got = await buildFromText(text, name, doc, cb.checked, function (t) { st.textContent = t; });
+        var got = await buildFromText(text, name, doc, cb.checked, function (t) { st.textContent = t; }, extra);
         await U.save();
         await U.createMap(name, 'idee', got.map);
         afterCreate();
@@ -578,5 +585,6 @@
   $('m-empty-text').onclick = openTextDialog;
   $('m-empty-import').onclick = pickImport;
 
+  U.unzip = unzip; U.fileText = fileText; U.locate = locate; U.download = download; U.lastRead = function () { return lastRead; };
   UI.exportAs = exportAs; UI.importFile = importFile; UI.scene = scene; UI.toSvg = toSvg; UI.paint = paint; UI.play = startPlay; UI.fromText = buildFromText;
 })();

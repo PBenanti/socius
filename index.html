@@ -201,6 +201,7 @@
         </span>
         <span class="tool-group">
           <button class="ghost small" id="m-src" title="Ancora al nodo scelto un testo, un'opera di Zotero, una riflessione o un pezzo">Fonte</button>
+          <button class="ghost small" id="m-back" title="Confronta la mappa con il testo: capoversi senza nodo, nodi senza fonte, copia del testo riordinata secondo la mappa">Al testo</button>
           <button class="ghost small" id="m-talk" title="Detta la mappa: ogni frase diventa un nodo">Detta</button>
           <button class="ghost small" id="m-present" title="Presenta la mappa, un ramo alla volta">Presenta</button>
           <select id="m-export" title="Porta la mappa fuori di qui">
@@ -231,9 +232,10 @@
         <div>Doppio clic su un nodo: scrivi; sullo sfondo: nuovo ramo</div><div><kbd>F2</kbd> o una lettera: scrivi nel nodo</div><div><kbd>Ctrl C</kbd> <kbd>X</kbd> <kbd>V</kbd> copia, taglia, incolla un ramo</div>
         <div>Barretta in alto: stile, etichette, segni, nota, fonte del nodo scelto</div><div><kbd>Frecce</kbd> spostati verso il nodo vicino</div><div><kbd>Ctrl D</kbd> duplica · <kbd>Canc</kbd> elimina</div>
         <div>Tasto destro: tutti i comandi del nodo o della mappa</div><div><kbd>Alt</kbd> + <kbd>frecce</kbd> riordina, rientra, esci</div><div><kbd>Ctrl F</kbd> cerca nella mappa</div>
-        <div>Trascina un nodo su un altro: lo sposta lì</div><div><kbd>Spazio</kbd> chiudi o apri il ramo</div><div><kbd>Ctrl Invio</kbd> apri la fonte del nodo</div>
+        <div>Trascina un nodo: resta dove lo lasci; lasciato su un altro nodo, ne diventa un ramo</div><div><kbd>Spazio</kbd> chiudi o apri il ramo</div><div><kbd>Ctrl Invio</kbd> apri la fonte del nodo</div>
         <div>Trascina la freccetta in alto a destra del nodo: collega due nodi</div><div><kbd>Esc</kbd> esci dal fuoco, dalla ricerca, dalla presentazione</div><div><kbd>Ctrl</kbd> + rotella: ingrandisci</div>
-        <div>Clic su una linea: scrivi il nome del legame</div><div></div><div>Incollando una scaletta di testo, ogni riga diventa un ramo</div>
+        <div>Clic su una linea: scrivi il nome del legame</div><div><kbd>Ctrl</kbd> + <kbd>frecce</kbd> sposta il nodo di poco · <kbd>Ctrl A</kbd> scegli tutti</div><div>Incollando una scaletta di testo, ogni riga diventa un ramo</div>
+        <div><kbd>Ctrl</kbd> o <kbd>Maiusc</kbd> + clic: scegli più nodi · <kbd>Maiusc</kbd> e trascina sullo sfondo: scegli con un rettangolo</div><div></div><div></div>
       </div>
       <div id="m-msg" class="progress"></div>
       <div id="m-empty" class="card map-empty" hidden>
@@ -426,6 +428,7 @@
 </dialog>
 
 <dialog id="m-text-dlg" class="wide"></dialog>
+<dialog id="m-back-dlg" class="wide back"></dialog>
 
 <dialog id="m-pick" class="picker" aria-label="Aggiungi una fonte">
   <input id="m-pick-q" type="text" placeholder="Un testo, un'opera di Zotero, una riflessione, un pezzo" autocomplete="off" spellcheck="false">
@@ -480,8 +483,10 @@
 <script src="officina.js"></script>
 <script src="mappe-core.js"></script>
 <script src="mappe-formati.js"></script>
+<script src="mappe-testi.js"></script>
 <script src="mappe.js"></script>
 <script src="mappe-piu.js"></script>
+<script src="mappe-ritorno.js"></script>
 <script src="cruscotto.js"></script>
 <script src="guida.js"></script>
 <script src="grafo-dati.js"></script>

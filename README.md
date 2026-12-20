@@ -19,7 +19,7 @@ Socius è una web app installabile che gira nel browser, sul computer di chi la 
 | **Zibaldone** | Riflessioni salvate come note nel vault di Obsidian, con collegamenti proposti e confermati |
 | **Contraddittore** | Obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo |
 | **Schedario** | Biblioteca di Zotero e verifica letterale delle citazioni di un manoscritto |
-| **Mappe** | Mappe mentali complete: comandi sul nodo e da tastiera, scaletta gemella, quattro disposizioni, etichette, segni, forme, sticker, riquadri, riepiloghi; importazione da Xmind, FreeMind e OPML; esportazione in immagine, PDF, SVG, Markdown, Word. In più i nodi si ancorano ai passi dei propri testi: margine vivo, mappa da un testo, bozza con le fonti in nota. Si usano anche da sole, senza vault |
+| **Mappe** | Mappe mentali complete: comandi sul nodo e da tastiera, scaletta gemella, quattro disposizioni, etichette, segni, forme, sticker, riquadri, riepiloghi; importazione da Xmind, FreeMind e OPML; esportazione in immagine, PDF, SVG, Markdown, Word. Nodi a posizione libera, scelta di più nodi. In più i nodi si ancorano ai passi dei propri testi: margine vivo, mappa da un testo (Word con stili, PDF a colonne), bozza con le fonti in nota, ritorno dalla mappa al testo con la copia del Word riordinata. Si usano anche da sole, senza vault |
 | **Officina** | Stato di ogni pezzo lungo la filiera: idea, op-ed, Substack, podcast, LinkedIn |
 | **Cruscotto** | Tutte le scadenze in una vista |
 | **Grafo** | In una seconda finestra, i legami tra testi, riflessioni, opere e pezzi: in tre o due dimensioni, con più disposizioni |
@@ -55,7 +55,7 @@ Socius scrive soltanto nella cartella `Socius/` del vault di Obsidian. Le cartel
 
 ## Stato
 
-Versione 0.15. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; la ricerca per significato e la dettatura sono provate con modelli simulati, non ancora con quelli veri né su una scheda grafica reale. Il collaudo su cartelle, modelli e biblioteca reali è in corso.
+Versione 0.16. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; la ricerca per significato e la dettatura sono provate con modelli simulati, non ancora con quelli veri né su una scheda grafica reale. Il collaudo su cartelle, modelli e biblioteca reali è in corso.
 
 ## Sviluppo
 

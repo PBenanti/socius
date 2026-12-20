@@ -34,7 +34,7 @@
   function loadPrefs() {
     var p = {};
     try { p = JSON.parse(localStorage.getItem('socius.mappe') || '{}') || {}; } catch (e) { p = {}; }
-    return { mini: p.mini !== false, live: p.live !== false, nosup: !!p.nosup, coach: p.coach !== false };
+    return { mini: p.mini !== false, live: p.live !== false, nosup: !!p.nosup, coach: p.coach !== false, libero: p.libero !== false };
   }
   function savePrefs() { try { localStorage.setItem('socius.mappe', JSON.stringify(prefs)); } catch (e) { /* non conservate */ } }
   function msg(cls, text) { var m = $('m-msg'); m.className = 'progress ' + (cls || ''); m.textContent = text || ''; }
@@ -279,6 +279,12 @@
   /* La linea che unisce un nodo al nodo da cui nasce, secondo la disposizione. Restituisce { d, mx, my }. */
   function edgeGeom(a, b) {
     var x1, y1, x2, y2, d;
+    // un nodo spostato a mano si aggancia dal lato verso cui si trova davvero
+    if (b.moved) {
+      var side = b.x >= a.x + a.w - 6 ? 'r' : b.x + b.w <= a.x + 6 ? 'l' : b.y >= a.y + a.h ? 'd' : b.y + b.h <= a.y ? 'u' : 'r';
+      if (side === 'u') { x1 = a.x + a.w / 2; y1 = a.y; x2 = b.x + b.w / 2; y2 = b.y + b.h; var mu = (y1 + y2) / 2; return { d: 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + mu + ' ' + x2 + ' ' + mu + ' ' + x2 + ' ' + y2, mx: (x1 + x2) / 2, my: mu }; }
+      b = { x: b.x, y: b.y, w: b.w, h: b.h, dir: side };
+    }
     if (b.dir === 'l') { x1 = a.x; y1 = a.y + a.h / 2; x2 = b.x + b.w; y2 = b.y + b.h / 2; var m1 = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m1 + ' ' + y1 + ' ' + m1 + ' ' + y2 + ' ' + x2 + ' ' + y2; }
     else if (b.dir === 'd') { x1 = a.x + a.w / 2; y1 = a.y + a.h; x2 = b.x + b.w / 2; y2 = b.y; var m2 = (y1 + y2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + m2 + ' ' + x2 + ' ' + m2 + ' ' + x2 + ' ' + y2; }
     else if (b.dir === 'time') { x1 = a.x + a.w; y1 = a.y + a.h / 2; x2 = b.x; y2 = b.y + b.h / 2; d = 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2; }
@@ -316,10 +322,15 @@
     vis.forEach(function (v) { var d = els[v.node.id]; sizes[v.node.id] = { w: d.offsetWidth, h: d.offsetHeight }; });
     lay = M.layout(map, function (n) { return sizes[n.id] || { w: 120, h: 40 }; }, { root: scope() });
     var hits = matchSet();
+    var multi = cur.multi || (cur.multi = {});
+    Object.keys(multi).forEach(function (id) { if (!els[id]) delete multi[id]; });
+    if (Object.keys(multi).length) multi[cur.sel] = true;
+    var group = Object.keys(multi).length > 1;
     vis.forEach(function (v) {
       var d = els[v.node.id], p = lay.pos[v.node.id], n = v.node;
       d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.visibility = '';
       if (n.id === cur.sel) d.classList.add('sel');
+      if (group && multi[n.id]) d.classList.add('msel');
       if (linking) d.classList.add('linkable');
       if (hits && !hits[n.id]) d.classList.add('dim');
       if (hits && hits[n.id] && cur.find) d.classList.add('hit');
@@ -336,7 +347,7 @@
 
     var svg = $('m-edges'), over = $('m-over');
     svg.textContent = ''; over.textContent = '';
-    var bounds = { x1: 0, y1: 0, x2: lay.width, y2: lay.height };
+    var bounds = lay.box ? { x1: lay.box.x1, y1: lay.box.y1, x2: lay.box.x2, y2: lay.box.y2 } : { x1: 0, y1: 0, x2: lay.width, y2: lay.height };
     function grow(x1, y1, x2, y2) { bounds.x1 = Math.min(bounds.x1, x1); bounds.y1 = Math.min(bounds.y1, y1); bounds.x2 = Math.max(bounds.x2, x2); bounds.y2 = Math.max(bounds.y2, y2); }
     function path(d, cls, color) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); if (color != null) p.style.setProperty('--c', 'var(--b' + color + ')'); svg.appendChild(p); return p; }
     function label(x, y, text, cls) { var t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('class', cls); t.setAttribute('text-anchor', 'middle'); t.textContent = text; svg.appendChild(t); return t; }
@@ -406,6 +417,7 @@
       }
     });
     lay.bounds = bounds;
+    syncFloat();
     drawHandles();
     applyView();
     renderOutline();
@@ -421,7 +433,7 @@
   function drawHandles() {
     var over = $('m-over');
     Array.prototype.forEach.call(over.querySelectorAll('.mhandle'), function (h) { h.remove(); });
-    if (!cur || editing || presenting || linking) return;
+    if (!cur || editing || presenting || linking || many()) return;
     var p = lay.pos[cur.sel];
     if (!p) return;
     var n = node(cur.sel), isTop = cur.sel === scope().id;
@@ -518,13 +530,100 @@
     if (!cur || !M.find(cur.map, id)) return;
     if (!lay || !lay.pos[id]) { openTo(id); return; }
     cur.sel = id;
-    Array.prototype.forEach.call($('m-nodes').children, function (d) { d.classList.toggle('sel', d.dataset.id === id); });
-    Array.prototype.forEach.call($('m-outline').querySelectorAll('.orow'), function (d) { d.classList.toggle('sel', d.dataset.id === id); });
-    drawHandles();
+    cur.multi = {};
+    markSel();
     reveal(id);
     renderSide();
     if (focusStage) $('m-stage').focus();
   }
+  // ------------------------------------------------------------------ scelta di più nodi
+  function picked() {
+    var ids = Object.keys(cur.multi || {}).filter(function (id) { return lay && lay.pos[id]; });
+    if (ids.indexOf(cur.sel) === -1) ids = [cur.sel];
+    return ids;
+  }
+  function many() { return !!cur && picked().length > 1; }
+  /* Tra i nodi scelti, quelli che non stanno già dentro un altro nodo scelto: spostando o togliendo un ramo, i suoi nodi lo seguono. */
+  function tops(ids) { return ids.filter(function (id) { return !ids.some(function (o) { return o !== id && M.isInside(cur.map, id, o); }); }); }
+  function markSel() {
+    var g = many(), multi = cur.multi || {};
+    Array.prototype.forEach.call($('m-nodes').children, function (d) { d.classList.toggle('sel', d.dataset.id === cur.sel); d.classList.toggle('msel', g && !!multi[d.dataset.id]); });
+    Array.prototype.forEach.call($('m-outline').querySelectorAll('.orow'), function (d) { d.classList.toggle('sel', d.dataset.id === cur.sel); });
+    syncFloat();
+    drawHandles();
+  }
+  function togglePick(id) {
+    var multi = cur.multi || (cur.multi = {});
+    if (!Object.keys(multi).length) multi[cur.sel] = true;
+    if (multi[id]) {
+      delete multi[id];
+      var rest = Object.keys(multi);
+      if (!rest.length) { multi[id] = true; }
+      else if (cur.sel === id) cur.sel = rest[rest.length - 1];
+    } else { multi[id] = true; cur.sel = id; }
+    if (Object.keys(multi).length < 2) cur.multi = {};
+    markSel(); renderSide();
+    if (many()) msg('', picked().length + ' nodi scelti: trascinali insieme, oppure usa la barretta in alto per forma, colore, etichette e segni. Esc per lasciarli.');
+  }
+  function pickAll(ids) {
+    cur.multi = {};
+    if (ids.length > 1) ids.forEach(function (id) { cur.multi[id] = true; });
+    if (ids.length && ids.indexOf(cur.sel) === -1) cur.sel = ids[0];
+    markSel(); renderSide();
+  }
+  /* Una modifica che vale per il nodo indicato oppure, se fa parte di una scelta di più nodi, per tutti. */
+  function editSel(id, fn) {
+    var ids = many() && cur.multi[id] ? picked() : [id];
+    return change(function (m) { ids.forEach(function (x) { var f = M.find(m, x); if (f) fn(f.node, f, m); }); });
+  }
+  function removePicked() {
+    var ids = tops(picked()).filter(function (id) { return id !== cur.map.root.id; });
+    if (!ids.length) return;
+    change(function (m) { var nx = null; ids.forEach(function (id) { nx = M.remove(m, id) || nx; }); cur.multi = {}; cur.sel = nx && M.find(m, nx.id) ? nx.id : m.root.id; });
+  }
+  /* Sposta a mano: lo scarto si somma a quello che il nodo aveva già. */
+  function nudge(ids, dx, dy) {
+    change(function (m) { ids.forEach(function (id) { var f = M.find(m, id); if (!f || !f.parent) return; var o = f.node.off || { x: 0, y: 0 }; var x = Math.round((o.x || 0) + dx), y = Math.round((o.y || 0) + dy); if (x || y) f.node.off = { x: x, y: y }; else delete f.node.off; }); });
+  }
+  function align(how) {
+    var ids = tops(picked()).filter(function (id) { return id !== scope().id; });
+    if (ids.length < 2) return;
+    var ps = ids.map(function (id) { return lay.pos[id]; });
+    var t = how === 'left' ? Math.min.apply(null, ps.map(function (p) { return p.x; })) : how === 'top' ? Math.min.apply(null, ps.map(function (p) { return p.y; })) : how === 'center' ? ps.reduce(function (a, p) { return a + p.x + p.w / 2; }, 0) / ps.length : ps.reduce(function (a, p) { return a + p.y + p.h / 2; }, 0) / ps.length;
+    change(function (m) {
+      ids.forEach(function (id, i) {
+        var f = M.find(m, id), p = ps[i], o = f.node.off || { x: 0, y: 0 };
+        var dx = how === 'left' ? t - p.x : how === 'center' ? t - (p.x + p.w / 2) : 0, dy = how === 'top' ? t - p.y : how === 'middle' ? t - (p.y + p.h / 2) : 0;
+        f.node.off = { x: Math.round((o.x || 0) + dx), y: Math.round((o.y || 0) + dy) };
+      });
+    });
+  }
+  function hasFree() { var any = false; M.walk(cur.map, function (n) { if (n.off) any = true; }); return any; }
+  function tidy(ids) {
+    change(function (m) {
+      if (ids) ids.forEach(function (id) { var f = M.find(m, id); if (f) (function rec(n) { delete n.off; n.children.forEach(rec); })(f.node); });
+      else M.walk(m, function (n) { delete n.off; });
+    });
+    msg('ok', ids ? 'Rimesso al posto che gli dà la disposizione.' : 'Mappa rimessa in ordine: ogni nodo è tornato al posto che gli dà la disposizione.');
+  }
+  function multiMenu() {
+    var n = picked().length;
+    return [
+      { label: 'Allinea a sinistra', run: function () { align('left'); } },
+      { label: 'Allinea al centro', run: function () { align('center'); } },
+      { label: 'Allinea in alto', run: function () { align('top'); } },
+      { label: 'Allinea a metà altezza', run: function () { align('middle'); } },
+      { label: 'Rimetti al loro posto', run: function () { tidy(picked()); } },
+      null,
+      { label: 'Segna come da fare', run: function () { editSel(cur.sel, function (x) { x.task = 'todo'; }); } },
+      { label: 'Chiudi i rami', run: function () { editSel(cur.sel, function (x) { if (x.children.length) x.collapsed = true; }); } },
+      { label: 'Apri i rami', run: function () { editSel(cur.sel, function (x) { delete x.collapsed; }); } },
+      null,
+      { label: 'Lascia la scelta', key: 'Esc', run: function () { pickAll([]); } },
+      { label: 'Elimina i ' + n + ' nodi', key: 'Canc', danger: true, run: removePicked }
+    ];
+  }
+
   /* Porta in vista un nodo nascosto da un ramo chiuso o dalla messa a fuoco. */
   function openTo(id) {
     var f = M.find(cur.map, id);
@@ -542,17 +641,28 @@
     var fl = $('m-float');
     fl.hidden = !cur || !lay || !!editing || presenting || !!linking || !lay.pos[cur.sel] || !$('m-find').hidden;
   }
+  var floatMode = null;
+  function syncFloat() { var mode = many() ? 'm' + picked().length : 'one'; if (mode !== floatMode) buildFloat(); }
   function buildFloat() {
     var fl = $('m-float');
     fl.textContent = '';
-    [['Scrivi', 'Cambia il testo del nodo (F2 o doppio clic)', function () { startEdit(cur.sel); }],
+    var group = !!cur && many();
+    floatMode = group ? 'm' + picked().length : 'one';
+    if (group) fl.appendChild(el('span', 'mfloat-n', picked().length + ' nodi'));
+    (group ? [
+     ['Stile', 'Forma e colore, per tutti i nodi scelti', function (b) { popStyle(b); }],
+     ['Etichette', 'Etichette per tutti i nodi scelti', function (b) { popTags(b); }],
+     ['Segni', 'Segni, compito e sticker per tutti i nodi scelti', function (b) { popMarks(b); }],
+     ['Allinea', 'Allinea i nodi scelti, rimettili al loro posto, chiudi o apri i rami', function (b) { popMenu(b, multiMenu()); }],
+     ['Elimina', 'Elimina i nodi scelti con i loro rami (Canc)', function () { removePicked(); }]
+    ] : [['Scrivi', 'Cambia il testo del nodo (F2 o doppio clic)', function () { startEdit(cur.sel); }],
      ['Stile', 'Forma e colore', function (b) { popStyle(b); }],
      ['Etichette', 'Etichette colorate, per raggruppare e filtrare', function (b) { popTags(b); }],
      ['Segni', 'Segni, compito, sticker', function (b) { popMarks(b); }],
      ['Nota', 'Un appunto più lungo, che non sta nel nodo', function (b) { popNote(b); }],
      ['Fonte', 'Ancora il nodo a un testo, a un\'opera, a una riflessione', function () { openPicker(); }],
      ['Altro', 'Immagine, riquadro, riepilogo, messa a fuoco, copia, elimina', function (b) { popMenu(b, nodeMenu(cur.sel)); }]
-    ].forEach(function (a) {
+    ]).forEach(function (a) {
       var b = el('button', null, a[0]); b.type = 'button'; b.title = a[1];
       b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); ev.preventDefault(); });      // il fuoco resta sulla mappa
       b.onclick = function (ev) { ev.stopPropagation(); a[2](b); };
@@ -619,7 +729,7 @@
       Object.keys(M.SHAPES).forEach(function (k) {
         var b = el('button', 'shape-pick' + ((n.shape || 'rettangolo') === k ? ' on' : '')); b.title = M.SHAPES[k];
         b.appendChild(el('span', 'shape-demo shape-' + k));
-        b.onclick = function () { closePop(); edit(id, function (x) { if (k === 'rettangolo') delete x.shape; else x.shape = k; }); };
+        b.onclick = function () { closePop(); editSel(id, function (x) { if (k === 'rettangolo') delete x.shape; else x.shape = k; }); };
         g.appendChild(b);
       });
       p.appendChild(g);
@@ -627,11 +737,11 @@
       var c = el('div', 'mpop-grid colors');
       for (var i = 0; i < NCOL; i++) (function (i) {
         var b = el('button', 'color-pick' + (n.color === i ? ' on' : '')); b.style.setProperty('--c', 'var(--b' + i + ')'); b.title = 'Colore ' + (i + 1);
-        b.onclick = function () { closePop(); edit(id, function (x) { x.color = i; }); };
+        b.onclick = function () { closePop(); editSel(id, function (x) { x.color = i; }); };
         c.appendChild(b);
       })(i);
       var none = el('button', 'color-pick none' + (n.color == null ? ' on' : ''), '×'); none.title = 'Nessun colore proprio: segue il ramo o il tema';
-      none.onclick = function () { closePop(); edit(id, function (x) { delete x.color; }); };
+      none.onclick = function () { closePop(); editSel(id, function (x) { delete x.color; }); };
       c.appendChild(none);
       p.appendChild(c);
       p.appendChild(el('div', 'meta', 'Il colore vale per il nodo e per i rami che ne nascono.'));
@@ -649,7 +759,7 @@
         tags.forEach(function (t) {
           var row = el('label', 'tag-row');
           var cb = el('input'); cb.type = 'checkbox'; cb.checked = (n.tags || []).indexOf(t.id) !== -1;
-          cb.onchange = function () { edit(id, function (x) { var a = (x.tags || []).filter(function (y) { return y !== t.id; }); if (cb.checked) a.push(t.id); if (a.length) x.tags = a; else delete x.tags; }); };
+          cb.onchange = function () { editSel(id, function (x) { var a = (x.tags || []).filter(function (y) { return y !== t.id; }); if (cb.checked) a.push(t.id); if (a.length) x.tags = a; else delete x.tags; }); };
           var chip = el('span', 'mtag', t.name); chip.style.setProperty('--c', 'var(--b' + (t.color % NCOL) + ')');
           var eye = el('button', 'ghost small' + (cur.filterTag === t.id ? ' on' : ''), cur.filterTag === t.id ? 'In luce' : 'Metti in luce');
           eye.type = 'button'; eye.title = 'Lascia in evidenza solo i nodi con questa etichetta';
@@ -668,7 +778,7 @@
             m.tags = m.tags || [];
             var t = m.tags.filter(function (y) { return y.name.toLowerCase() === name.toLowerCase(); })[0];
             if (!t) { t = { id: 't' + M.uid().slice(0, 6), name: name, color: m.tags.length % NCOL }; m.tags.push(t); }
-            var x = M.find(m, id).node; x.tags = (x.tags || []).filter(function (y) { return y !== t.id; }).concat([t.id]);
+            (many() && cur.multi[id] ? picked() : [id]).forEach(function (pid) { var x = M.find(m, pid).node; x.tags = (x.tags || []).filter(function (y) { return y !== t.id; }).concat([t.id]); });
           });
           build(); p.querySelector('.tag-new input').focus();
         }
@@ -692,7 +802,7 @@
           var mk = MARKS[k], on = (n.marks || []).indexOf(k) !== -1;
           var b = el('button', 'mark-pick' + (on ? ' on' : '')); b.title = mk.t;
           b.appendChild(el('span', 'mmark c-' + mk.c, mk.g));
-          b.onclick = function () { edit(id, function (x) { var a = (x.marks || []).filter(function (y) { return y !== k; }); if (!on) a.push(k); if (a.length) x.marks = a; else delete x.marks; }); build(); };
+          b.onclick = function () { editSel(id, function (x) { var a = (x.marks || []).filter(function (y) { return y !== k; }); if (!on) a.push(k); if (a.length) x.marks = a; else delete x.marks; }); build(); };
           g.appendChild(b);
         });
         p.appendChild(g);
@@ -700,7 +810,7 @@
         var seg = el('div', 'seg');
         [['', 'Nessuno'], ['todo', 'Da fare'], ['done', 'Fatto']].forEach(function (o) {
           var b = el('button', (n.task || '') === o[0] ? 'on' : '', o[1]);
-          b.onclick = function () { edit(id, function (x) { if (o[0]) x.task = o[0]; else delete x.task; }); build(); };
+          b.onclick = function () { editSel(id, function (x) { if (o[0]) x.task = o[0]; else delete x.task; }); build(); };
           seg.appendChild(b);
         });
         p.appendChild(seg);
@@ -708,11 +818,11 @@
         var s = el('div', 'mpop-grid stickers');
         STICKERS.forEach(function (e) {
           var b = el('button', 'sticker-pick' + (n.sticker === e ? ' on' : ''), e);
-          b.onclick = function () { closePop(); edit(id, function (x) { if (x.sticker === e) delete x.sticker; else x.sticker = e; }); };
+          b.onclick = function () { closePop(); editSel(id, function (x) { if (x.sticker === e) delete x.sticker; else x.sticker = e; }); };
           s.appendChild(b);
         });
         p.appendChild(s);
-        if (n.sticker) { var rm = el('button', 'ghost small', 'Togli lo sticker'); rm.onclick = function () { closePop(); edit(id, function (x) { delete x.sticker; }); }; p.appendChild(rm); }
+        if (n.sticker) { var rm = el('button', 'ghost small', 'Togli lo sticker'); rm.onclick = function () { closePop(); editSel(id, function (x) { delete x.sticker; }); }; p.appendChild(rm); }
       }
       build();
     });
@@ -765,6 +875,7 @@
       { label: n.boundary ? 'Togli il riquadro' : 'Riquadro attorno al ramo', off: isRoot, run: function () { if (n.boundary) edit(id, function (x) { delete x.boundary; }); else { edit(id, function (x) { x.boundary = { label: '' }; }); askText(a(), 'Titolo del riquadro (facoltativo)', '', 'che cosa tiene insieme', function (v) { if (v) edit(id, function (x) { x.boundary = { label: v }; }); }); } } },
       { label: n.boundary ? 'Titolo del riquadro…' : null, run: function () { askText(a(), 'Titolo del riquadro', n.boundary.label, '', function (v) { edit(id, function (x) { x.boundary = { label: v || '' }; }); }); } },
       { label: n.summary ? 'Cambia il riepilogo…' : 'Riepilogo del ramo…', off: !n.children.length, run: function () { askText(a(), 'Riepilogo: che cosa dicono insieme i rami di questo nodo', n.summary || '', 'in una frase', function (v) { edit(id, function (x) { if (v) x.summary = v; else delete x.summary; }); }); } },
+      { label: n.off ? 'Rimetti al suo posto' : null, run: function () { tidy([id]); } },
       { label: 'Collega a un altro nodo', run: function () { linking = id; msg('', 'Premi il nodo da collegare a «' + shortText(n.text, 40) + '». Esc per rinunciare.'); render(); $('m-stage').focus(); } },
       null,
       { label: cur.focus === id ? 'Torna a tutta la mappa' : 'Metti a fuoco questo ramo', off: isRoot && !cur.focus, run: function () { setFocus(cur.focus === id ? null : id); } },
@@ -783,7 +894,9 @@
       { label: 'Nuovo ramo dal centro', run: function () { cur.sel = scope().id; newChild(); } },
       { label: 'Incolla', key: 'Ctrl V', run: pasteBranch },
       null,
-      { label: 'Inquadra tutta la mappa', run: fit }
+      { label: 'Inquadra tutta la mappa', run: fit },
+      { label: 'Scegli tutti i nodi', key: 'Ctrl A', run: function () { pickAll(Object.keys(lay.pos)); } },
+      { label: 'Rimetti in ordine tutta la mappa', off: !hasFree(), run: function () { tidy(null); } }
     ];
     if (cur.focus) items.push({ label: 'Torna a tutta la mappa', run: function () { setFocus(null); } });
     items.push(null);
@@ -925,7 +1038,16 @@
     var k = ev.key, mod = ev.ctrlKey || ev.metaKey, low = k.toLowerCase();
     if (presenting) return;
     if (linking && k === 'Escape') { linking = null; msg('', ''); render(); return; }
+    if (k === 'Escape' && many()) { pickAll([]); msg('', ''); return; }
     if (k === 'Escape' && cur.focus) { setFocus(null); return; }
+    if (mod && low === 'a') { ev.preventDefault(); pickAll(Object.keys(lay.pos)); msg('', picked().length + ' nodi scelti.'); return; }
+    if (mod && k.indexOf('Arrow') === 0) {
+      ev.preventDefault();
+      var st0 = ev.shiftKey ? 48 : 12, d0 = k.slice(5).toLowerCase();
+      var mv = tops(picked()).filter(function (x) { return x !== scope().id; });
+      if (mv.length) nudge(mv, d0 === 'left' ? -st0 : d0 === 'right' ? st0 : 0, d0 === 'up' ? -st0 : d0 === 'down' ? st0 : 0);
+      return;
+    }
     if (mod && low === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return; }
     if (mod && low === 'y') { ev.preventDefault(); redo(); return; }
     if (mod && low === 'f') { ev.preventDefault(); openFind(); return; }
@@ -940,6 +1062,7 @@
     if (k === 'F2') { ev.preventDefault(); startEdit(cur.sel); return; }
     if (k === 'ContextMenu') { ev.preventDefault(); var d0 = $('m-nodes').querySelector('.mnode.sel'); if (d0) popMenu(d0, nodeMenu(cur.sel)); return; }
     if (k === ' ') { ev.preventDefault(); if (node(cur.sel).children.length && cur.sel !== scope().id) edit(cur.sel, function (x) { x.collapsed = !x.collapsed; }); return; }
+    if ((k === 'Delete' || k === 'Backspace') && many()) { ev.preventDefault(); removePicked(); return; }
     if (k === 'Delete' || k === 'Backspace') { ev.preventDefault(); if (cur.sel !== cur.map.root.id) change(function (m) { var nx = M.remove(m, cur.sel); cur.sel = nx ? nx.id : m.root.id; }); return; }
     if (k.indexOf('Arrow') === 0) {
       ev.preventDefault();
@@ -970,35 +1093,69 @@
         if (id !== linking) { var from = linking, xid = 'x' + M.uid(); linking = null; msg('', ''); change(function (m) { m.cross.push({ id: xid, from: from, to: id, label: '' }); }); setTimeout(function () { editCross(xid); }, 40); }
         return;
       }
-      select(id, true);
-      if (id === scope().id) return;
+      // Ctrl o Maiusc: il nodo entra nella scelta o ne esce
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey) { ev.preventDefault(); togglePick(id); st.focus(); return; }
+      var group = many() && !!cur.multi[id];
+      if (group) st.focus(); else select(id, true);
+      var ids = tops(group ? picked() : [id]).filter(function (x) { return x !== scope().id; });
+      if (!ids.length) return;
+      // con il nodo si muovono i suoi rami
+      var parts = [];
+      ids.forEach(function (x) { (function rec(n) { var d = $('m-nodes').querySelector('.mnode[data-id="' + n.id + '"]'); if (d) parts.push(d); n.children.forEach(rec); })(node(x)); });
+      var dx = 0, dy = 0;
       var move = function (e) {
         if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) < 7) return;
-        if (!moved) { $('m-float').hidden = true; Array.prototype.forEach.call($('m-over').querySelectorAll('.mhandle'), function (h) { h.remove(); }); }
-        moved = true; nd.classList.add('dragging');
-        nd.style.transform = 'translate(' + (e.clientX - sx) / cur.zoom + 'px,' + (e.clientY - sy) / cur.zoom + 'px)';
-        nd.style.pointerEvents = 'none';
+        if (!moved) { $('m-float').hidden = true; Array.prototype.forEach.call($('m-over').querySelectorAll('.mhandle'), function (h) { h.remove(); }); st.classList.add('dragging'); parts.forEach(function (d) { d.classList.add('dragging'); d.style.pointerEvents = 'none'; }); }
+        moved = true;
+        dx = (e.clientX - sx) / cur.zoom; dy = (e.clientY - sy) / cur.zoom;
+        parts.forEach(function (d) { d.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
         var under = document.elementFromPoint(e.clientX, e.clientY);
         var t = under && under.closest ? under.closest('.mnode') : null;
         if (target && target !== t) target.classList.remove('drop');
-        target = (t && t !== nd && !M.isInside(cur.map, t.dataset.id, id)) ? t : null;
+        target = (t && !ids.some(function (x) { return M.isInside(cur.map, t.dataset.id, x); })) ? t : null;
         if (target) target.classList.add('drop');
       };
       var up = function () {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-        nd.style.pointerEvents = ''; nd.style.transform = ''; nd.classList.remove('dragging');
-        if (moved && target) { var to = target.dataset.id; change(function (m) { M.reparent(m, id, to); }); }
-        else if (moved) render();
+        st.classList.remove('dragging');
+        parts.forEach(function (d) { d.style.pointerEvents = ''; d.style.transform = ''; d.classList.remove('dragging'); });
+        if (!moved) { if (group) select(id, true); return; }
+        if (target) { var to = target.dataset.id; change(function (m) { ids.forEach(function (x) { var f = M.find(m, x); if (f) delete f.node.off; M.reparent(m, x, to); }); }); }
+        else if (prefs.libero !== false) { nudge(ids, dx, dy); reveal(id); }
+        else { render(); msg('', 'La disposizione è automatica: lascia il nodo sopra un altro per spostarlo sotto di lui, oppure attiva «Posizione libera» nel menu Vista.'); }
       };
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
       return;
     }
-    // sfondo: sposta la vista
     st.focus();
-    var px = cur.px, py = cur.py;
+    // Maiusc sullo sfondo: un rettangolo che sceglie i nodi che tocca
+    if (ev.shiftKey) {
+      ev.preventDefault();
+      var r0 = st.getBoundingClientRect();
+      var wx = function (e) { return (e.clientX - r0.left - cur.px) / cur.zoom; }, wy = function (e) { return (e.clientY - r0.top - cur.py) / cur.zoom; };
+      var ax = wx(ev), ay = wy(ev), box = el('div', 'mmarquee');
+      $('m-over').appendChild(box);
+      var rect = null;
+      var drag = function (e) {
+        var bx = wx(e), by = wy(e);
+        rect = { x1: Math.min(ax, bx), y1: Math.min(ay, by), x2: Math.max(ax, bx), y2: Math.max(ay, by) };
+        box.style.left = rect.x1 + 'px'; box.style.top = rect.y1 + 'px'; box.style.width = (rect.x2 - rect.x1) + 'px'; box.style.height = (rect.y2 - rect.y1) + 'px';
+      };
+      var drop = function () {
+        window.removeEventListener('pointermove', drag); window.removeEventListener('pointerup', drop);
+        box.remove();
+        if (!rect) return;
+        var got = Object.keys(lay.pos).filter(function (id) { var p = lay.pos[id]; return p.x < rect.x2 && p.x + p.w > rect.x1 && p.y < rect.y2 && p.y + p.h > rect.y1; });
+        if (got.length) { pickAll(got); msg('', got.length > 1 ? got.length + ' nodi scelti.' : ''); }
+      };
+      window.addEventListener('pointermove', drag); window.addEventListener('pointerup', drop);
+      return;
+    }
+    // sfondo: sposta la vista; un clic senza spostamento lascia la scelta di più nodi
+    var px = cur.px, py = cur.py, panned = false;
     st.classList.add('panning');
-    var pan = function (e) { cur.px = px + e.clientX - sx; cur.py = py + e.clientY - sy; applyView(); };
-    var end = function () { st.classList.remove('panning'); window.removeEventListener('pointermove', pan); window.removeEventListener('pointerup', end); };
+    var pan = function (e) { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 4) panned = true; cur.px = px + e.clientX - sx; cur.py = py + e.clientY - sy; applyView(); };
+    var end = function () { st.classList.remove('panning'); window.removeEventListener('pointermove', pan); window.removeEventListener('pointerup', end); if (!panned && many()) { pickAll([]); msg('', ''); } };
     window.addEventListener('pointermove', pan); window.addEventListener('pointerup', end);
   });
   $('m-stage').addEventListener('dblclick', function (ev) {
@@ -1017,7 +1174,8 @@
     if (hit && hit.dataset.cross) { var xid = hit.dataset.cross; popMenu(null, [{ label: 'Dai un nome al legame', run: function () { editCross(xid); } }, { label: 'Togli il legame', danger: true, run: function () { change(function (m) { m.cross = m.cross.filter(function (y) { return y.id !== xid; }); }); } }], at); return; }
     if (hit && hit.dataset.edge) { var eid = hit.dataset.edge; popMenu(null, [{ label: 'Dai un nome al legame', run: function () { editLink(eid); } }], at); return; }
     var nd = ev.target.closest('.mnode');
-    if (nd) { select(nd.dataset.id, true); popMenu(null, nodeMenu(nd.dataset.id), at); }
+    if (nd && many() && cur.multi[nd.dataset.id]) popMenu(null, multiMenu(), at);
+    else if (nd) { select(nd.dataset.id, true); popMenu(null, nodeMenu(nd.dataset.id), at); }
     else popMenu(null, stageMenu(), at);
   });
   $('m-stage').addEventListener('wheel', function (ev) {
@@ -1511,6 +1669,8 @@
     items.push(null);
     items.push({ label: (prefs.mini ? '☑ ' : '☐ ') + 'Mappa in miniatura', run: function () { prefs.mini = !prefs.mini; savePrefs(); drawMini(); } });
     items.push({ label: (prefs.live ? '☑ ' : '☐ ') + 'Margine vivo: passi dei tuoi testi per il nodo scelto', run: function () { prefs.live = !prefs.live; savePrefs(); renderSide(); } });
+    items.push({ label: (prefs.libero !== false ? '☑ ' : '☐ ') + 'Posizione libera: un nodo trascinato resta dove lo lasci', run: function () { prefs.libero = prefs.libero === false; savePrefs(); msg('', prefs.libero ? 'Posizione libera: trascina un nodo dove vuoi; lasciato sopra un altro nodo, ne diventa un ramo.' : 'Disposizione automatica: trascinare un nodo serve solo a spostarlo sotto un altro. Le posizioni già date restano finché non rimetti in ordine la mappa.'); } });
+    items.push({ label: 'Rimetti in ordine tutta la mappa', off: !hasFree(), run: function () { tidy(null); } });
     items.push({ label: (prefs.nosup ? '☑ ' : '☐ ') + 'Segnala i nodi senza appoggio', run: function () { prefs.nosup = !prefs.nosup; savePrefs(); render(); } });
     items.push(null);
     items.push({ label: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', run: function () { if (document.fullscreenElement) document.exitFullscreen(); else if ($('view-mappe').requestFullscreen) $('view-mappe').requestFullscreen().catch(function () { /* non concesso */ }); } });

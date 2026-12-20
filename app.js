@@ -831,6 +831,6 @@
     }
   }
 
-  window.Socius = { version: '0.15.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
+  window.Socius = { version: '0.16.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
   boot();
 })();

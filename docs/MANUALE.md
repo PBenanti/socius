@@ -317,7 +317,7 @@ Con il mouse:
 
 - Il **«+»** pieno accanto al nodo scelto crea un ramo figlio; il **«+»** tratteggiato, sotto, un ramo fratello.
 - **Doppio clic** su un nodo per scriverci; doppio clic sullo sfondo per un nuovo ramo dal centro.
-- **Trascina** un nodo su un altro per spostarlo lì.
+- **Trascina** un nodo per metterlo dove vuoi; lasciato sopra un altro nodo, ne diventa un ramo.
 - **Tasto destro** su un nodo, su una linea o sullo sfondo: tutti i comandi.
 
 ![Il menu del tasto destro su un nodo.](img/mappe-menu.jpg)
@@ -331,8 +331,28 @@ Con la tastiera:
 - **Spazio** chiude o apre il ramo, **Canc** lo elimina.
 - **Ctrl C**, **Ctrl X**, **Ctrl V** copiano, tagliano e incollano un ramo; **Ctrl D** lo duplica.
 - **Ctrl Z** annulla, **Ctrl Y** ripete.
+- **Ctrl** con le frecce sposta di poco il nodo scelto (con **Maiusc**, di più); **Ctrl A** sceglie tutti i nodi.
 
 Incollando una scaletta di testo, ogni riga diventa un ramo e i rientri diventano livelli. Il pulsante **?** ricorda gesti e tasti.
+
+### Posizione libera
+
+La disposizione mette ogni nodo al suo posto da sola. Se vuoi un nodo altrove, **trascinalo**: resta dove lo lasci, e i suoi rami lo seguono. Il resto della mappa continua a disporsi da sé attorno.
+
+- Un nodo spostato si ricorda di quanto l'hai scostato dal suo posto: se la mappa cresce, si muove con lei senza tornare indietro.
+- **Rimetti al suo posto**, nel menu del tasto destro, annulla lo spostamento di quel nodo e dei suoi rami. **Rimetti in ordine tutta la mappa**, nel menu **Vista** o con il tasto destro sullo sfondo, lo fa per tutti.
+- Se preferisci che i nodi non si spostino mai, togli la spunta a **Posizione libera** nel menu **Vista**: trascinare servirà solo a portare un nodo sotto un altro.
+- Le posizioni sono scritte nel file della mappa: Obsidian le mostra come le vedi qui.
+
+### Più nodi insieme
+
+- **Ctrl** o **Maiusc** e un clic aggiungono un nodo alla scelta, o lo tolgono.
+- **Maiusc** e trascina sullo sfondo: un rettangolo sceglie i nodi che tocca. **Ctrl A** li sceglie tutti.
+- Trascinando uno dei nodi scelti si muovono tutti; lasciati sopra un altro nodo, diventano suoi rami.
+- La barretta in alto cambia: **Stile**, **Etichette** e **Segni** valgono per tutti i nodi scelti; **Allinea** li mette in riga o in colonna; **Elimina** li toglie con i loro rami.
+- **Esc**, o un clic sullo sfondo, lascia la scelta.
+
+![Due nodi scelti insieme, con la barretta dei comandi comuni; un terzo nodo spostato a mano.](img/mappe-libera.jpg)
 
 ### La barretta del nodo
 
@@ -395,11 +415,24 @@ A sinistra la stessa mappa compare come scaletta: ciò che scrivi nell'una cambi
 
 **Dal testo alla mappa.** Il pulsante **Dal testo** ricava la mappa di un tuo scritto, di un file (Word, Markdown, testo, PDF) o di un testo incollato.
 
-- Senza modello linguistico Socius segue la forma: i titoli che riconosce diventano rami, i capoversi nodi con la loro prima frase.
+- Senza modello linguistico Socius segue la forma: i titoli diventano rami, i capoversi nodi con la loro prima frase.
+- Di un **file Word** i titoli sono quelli veri: gli stili «Titolo 1», «Titolo 2» e seguenti, con i loro livelli. Se non hai usato gli stili, vale come titolo una riga breve tutta in grassetto. Solo in mancanza di entrambi Socius va a occhio sulla forma delle righe.
+- Di un **PDF** Socius ricostruisce il testo dalla pagina: legge le due colonne nell'ordine giusto, riunisce i capoversi spezzati dal cambio di colonna o di pagina, toglie testatine e numeri di pagina, mette da parte le note a piè di pagina e i loro richiami, e prende per titoli le righe in corpo maggiore. Alla fine dice che cosa ha trovato.
 - Con il modello la mappa segue il ragionamento. Ogni citazione proposta dal modello viene poi ricercata nel testo: quelle non ritrovate sono segnate «da verificare».
 - Se il testo è tra quelli indicizzati, ogni nodo resta ancorato al suo passo.
 
 ![Dal testo alla mappa: la scelta del testo.](img/mappe-dal-testo.jpg)
+
+**Dalla mappa al testo.** Dopo aver lavorato sulla mappa, il pulsante **Al testo** la confronta con il testo da cui nasce (o con un altro che indichi).
+
+- **Capoversi senza nodo**: le parti del testo che la mappa non rappresenta. Un clic apre il capoverso; **+ nodo** lo aggiunge alla mappa, dopo il nodo del capoverso che lo precede.
+- **Nodi senza fonte nel testo**: le idee che sulla mappa ci sono e nel testo non ancora. Un clic mostra il nodo.
+- **Parti che hanno cambiato posto**: quanto l'ordine della mappa si è allontanato da quello del testo.
+- **Scarica il Word riordinato** ti dà una copia del documento con i capoversi nell'ordine della mappa. I capoversi sono spostati interi: corsivi, note a piè di pagina e tabelle restano i loro. Quelli senza nodo seguono il capoverso che li precedeva, così non si perde niente. Se vuoi, i nodi senza fonte compaiono nella copia come «[Da scrivere: …]», evidenziati, al posto che hanno nella mappa.
+
+L'originale non viene mai toccato: la copia si chiama «titolo – riordinato» e finisce tra i file scaricati. Per un testo in Markdown o in testo semplice la copia è nello stesso formato; di un PDF si può fare il confronto, non la copia.
+
+![Dalla mappa al testo: che cosa manca da una parte e dall'altra, e la copia riordinata.](img/mappe-ritorno.jpg)
 
 **Metti alla prova.** Nel riquadro del nodo, sotto «Il socio», chiede al modello le obiezioni più forti a quel nodo, a partire dai passi dei tuoi testi. Arrivano come rami tratteggiati: accetti quelli che meritano una replica. **Proponi rami** fa lo stesso per sviluppare un'idea.
 
@@ -627,8 +660,10 @@ Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fon
 - Sul processore, senza scheda grafica, i modelli locali usano un solo filo e sono lenti.
 - Nel grafo, i legami tra testi dedotti dalle parole possono segnalare parentele che sono solo di vocabolario.
 - I PDF e i vecchi .doc non entrano nell'indice dei testi. Un PDF si può però leggere al momento per ricavarne una mappa.
-- Nelle mappe i nodi si dispongono da soli secondo la disposizione scelta: non si possono mettere a mano in un punto qualsiasi. Si sceglie un nodo alla volta. Non c'è il lavoro a più mani sulla stessa mappa.
-- «Dal testo alla mappa» senza modello segue la forma del testo, non il senso: in un Word senza titoli riconoscibili i capoversi finiscono in fila.
+- Nelle mappe non c'è il lavoro a più mani sulla stessa mappa. Le linee tra i nodi non si piegano a mano.
+- «Dal testo alla mappa» senza modello segue la forma del testo, non il senso: in un Word senza stili di titolo né titoli in grassetto i capoversi finiscono in fila.
+- Dei PDF si leggono al più due colonne. I PDF fatti di sole immagini (scansioni) non hanno testo. Tabelle, formule e didascalie possono finire tra i capoversi; le note sono riconosciute dal corpo più piccolo in fondo alla pagina, e un'impaginazione insolita può ingannare.
+- Il Word riordinato sposta i capoversi interi e non ritocca il resto: se un titolo cambia livello sulla mappa, nel documento conserva il suo stile; segnalibri e commenti che abbracciano più capoversi possono restare spaiati.
 - Le date sono quelle di modifica dei file.
 - Le tappe dell'Officina sono fisse.
 - La scelta del modello vale per tutta l'app: non si può riservare una singola fonte al solo modello locale.
