@@ -34,7 +34,7 @@ Tre scelte reggono il resto:
 | `mappe.js` | Sezione Mappe: disegno, tastiera, scaletta gemella, fonti, suggerimenti |
 | `officina.js` | Officina |
 | `cruscotto.js` | Cruscotto |
-| `guida.js` | Manuale dentro l'app e finestra delle informazioni |
+| `guida.js` | Manuale dentro l'app, letto da `docs/MANUALE.md`: un capitolo per ogni titolo di secondo livello, indice, ricerca, figure ingrandibili, aiuto contestuale (`Socius.help(vista)`, F1); finestra delle informazioni |
 | `shell.js` | Cornice: tema, ricerca rapida, larghezza del margine, scorciatoie |
 | `grafo-dati.js` | Nella finestra principale: compone nodi e legami di ogni vista del grafo, apre i testi e spiega i legami su richiesta |
 | `grafo.html`, `grafo.js`, `grafo.css` | La finestra del grafo: disegno, disposizioni, selezione |
@@ -44,7 +44,7 @@ Tre scelte reggono il resto:
 | `vendor/modelli/` | Transformers.js e ONNX Runtime Web (27 MB di WebAssembly), caricati solo dal filo dei modelli |
 | `vendor/` | mammoth.js, per leggere i .docx; in `vendor/fonts/` i caratteri EB Garamond e Alegreya Sans, serviti dall'app senza chiamate esterne |
 | `test/core.test.js` | Prove del nucleo |
-| `docs/` | Manuale e questo documento |
+| `docs/` | Manuale e questo documento; in `docs/img/` le schermate del manuale, prodotte con un corpus dimostrativo inventato |
 
 L'ordine di caricamento degli script in `index.html` conta: `core.js`, `lavoro.js`, `modelli.js`, `app.js`, `senso.js`, `dettatura.js`, `model.js`, `vault.js`, poi le schede.
 

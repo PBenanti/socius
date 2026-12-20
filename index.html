@@ -305,9 +305,15 @@
   </section>
   <!-- GUIDA -->
   <section id="view-guida" class="view" hidden>
-    <div id="g-toc" class="toc"></div>
-    <div class="actions"><button class="ghost small" id="g-about">Informazioni e licenza</button></div>
-    <article id="g-body" class="guide"><p class="meta">Caricamento del manuale…</p></article>
+    <div class="guide-wrap">
+      <aside class="guide-nav" aria-label="Indice della guida">
+        <input id="g-q" type="search" placeholder="Cerca nella guida" autocomplete="off" spellcheck="false" data-nomic>
+        <select id="g-sel" aria-label="Capitolo"></select>
+        <nav id="g-toc"></nav>
+        <button class="ghost small" id="g-about">Informazioni e licenza</button>
+      </aside>
+      <article id="g-body" class="guide"><p class="meta">Caricamento del manuale…</p></article>
+    </div>
   </section>
 </main>
   </div>
@@ -381,6 +387,8 @@
     </div>
   </form>
 </dialog>
+
+<dialog id="g-zoom" aria-label="Immagine ingrandita"></dialog>
 
 <dialog id="about">
   <div class="about">

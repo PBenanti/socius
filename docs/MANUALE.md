@@ -4,6 +4,16 @@ Socius è un compagno di lavoro per chi fa ricerca e scrive. Conosce i testi che
 
 Funziona nel browser, sul tuo computer. I tuoi file restano dove sono.
 
+> Le immagini di questa guida mostrano testi e nomi inventati, non i tuoi.
+
+Come usare questa guida:
+
+- A sinistra c'è l'indice dei capitoli; sotto il capitolo aperto, i suoi paragrafi.
+- La casella **Cerca nella guida** trova una parola in tutti i capitoli e porta al punto esatto.
+- Nei capitoli che descrivono una sezione, **Prova di fianco** apre la sezione accanto alla guida, per seguirla passo per passo.
+- Da qualunque sezione, **F1** apre la guida al capitolo giusto.
+- Un clic su un'immagine la ingrandisce.
+
 ## Che cosa serve
 
 - Un PC con Windows e il browser Edge oppure Chrome. Firefox e Safari non possono aprire le cartelle del disco, quindi non vanno bene.
@@ -28,9 +38,15 @@ La finestra ha tre parti, come una pagina con le sue glosse.
 - Al centro la **sezione** in cui stai lavorando.
 - A destra il **margine**: è dove si apre un testo quando lo richiami da una ricerca, da un passo, da una citazione. La sezione al centro resta dov'era.
 
+![L'indice a sinistra, la sezione al centro, il testo richiamato nel margine a destra.](img/finestra.jpg)
+
 ### Oggi
 
 All'apertura Socius mostra la pagina **Oggi**: le scadenze dei prossimi quattordici giorni, i pezzi in lavorazione, le note in attesa nell'inbox, l'ultima mappa e gli ultimi testi modificati. In cima c'è la ricerca nei tuoi testi e quattro azioni rapide.
+
+![La pagina Oggi: scadenze, pezzi in lavorazione, note in attesa, ultimi testi.](img/oggi.jpg)
+
+![Al primo avvio, «Per cominciare» elenca i passi e porta a ciascuno.](img/primo-avvio.jpg)
 
 Finché manca qualcosa di essenziale, la pagina mostra anche **Per cominciare**: le cartelle dei testi, il vault, il modello linguistico, e tre passi facoltativi (Zotero, ricerca per significato, dettatura). Ogni riga dice a che cosa serve e porta al punto giusto. Quando l'essenziale è a posto il riquadro scende in fondo, e si può nascondere.
 
@@ -43,9 +59,13 @@ Puoi tenere aperte due sezioni insieme, per esempio la mappa e il Contraddittore
 - La barra tra le due si trascina; il pulsante **×** in cima alla barra torna a una sola sezione.
 - Sotto «Grafo», il menu **Disposizione** offre tre coppie pronte (Scrittura, Verifica, Studio) e ti lascia salvare le tue con un nome.
 
+![La mappa a sinistra e il Contraddittore a destra; il filo rosso segna la sezione in uso.](img/affiancate.jpg)
+
 ### Azioni sul testo scelto
 
 Dove leggi un testo (nel margine, in una scheda, in una risposta del Contraddittore, in una nota, nella guida), scegliere un brano con il mouse fa comparire una piccola barra con le stesse azioni ovunque:
+
+![La barra che compare sul brano scelto in un testo a margine.](img/selezione.jpg)
 
 - **Alla mappa**: aggiunge il brano al nodo scelto della mappa aperta, con il rinvio al punto esatto se viene da un tuo testo.
 - **Allo zibaldone**: lo porta, tra caporali e con il nome del testo, in una nuova riflessione.
@@ -58,6 +78,8 @@ Con due sezioni affiancate, l'azione apre la sua sezione nell'altra metà.
 ### Dettatura
 
 Quando il cursore è in un campo di testo compare un microfono nell'angolo. Premilo, oppure usa **Ctrl M**, e parla: il testo entra dove sta il cursore. **Esc** ferma. Accanto al microfono scegli la lingua.
+
+![Il microfono acceso nel campo: la lingua accanto, le parole provvisorie a sinistra.](img/dettatura.jpg)
 
 La prima volta Socius chiede con quale motore dettare:
 
@@ -72,9 +94,13 @@ Un testo aperto nel margine si può sfogliare tra le occorrenze con le due frecc
 
 Aprendo un altro testo, quello nel margine viene sostituito. Per tenerlo, premi **Sgancia**: il testo diventa una scheda libera, che puoi trascinare per l'intestazione, ridimensionare dall'angolo in basso a destra e affiancare ad altre. Puoi averne quante vuoi: per esempio il manoscritto in una scheda e la fonte nel margine, per confrontare una citazione. **Aggancia** riporta la scheda nel margine; **Chiudi** la toglie.
 
+![Un testo sganciato in una scheda libera, un altro nel margine.](img/schede.jpg)
+
 ### Cerca o vai a
 
 Con **Ctrl K**, o dal riquadro in cima all'indice, si apre una riga di ricerca rapida. Da lì puoi andare a una sezione, aprire un documento scrivendone il nome, cercare una parola in tutti i tuoi testi o avviare le azioni più comuni.
+
+![La ricerca rapida: una parola nei testi, un documento per nome, una sezione.](img/tavolozza.jpg)
 
 Altre scorciatoie:
 
@@ -95,6 +121,8 @@ In fondo all'indice scegli il tema: chiaro, scuro, oppure come il sistema.
 ## Primo avvio: le fonti
 
 Le fonti sono le cartelle che Socius può leggere. Senza fonti l'app è vuota.
+
+![Due fonti: una cartella di scritti e un vault di note.](img/fonti.jpg)
 
 1. Apri la sezione **Fonti** e premi **Aggiungi una cartella**.
 2. Scegli la cartella e conferma la richiesta del browser.
@@ -130,9 +158,13 @@ Serve a ritrovare dove hai già scritto di qualcosa.
 - Maiuscole e accenti non contano: `algoretica` trova anche «Algorètica».
 - Puoi restringere a una fonte e ordinare per pertinenza o per data.
 
+
+![Una ricerca per parole: le occorrenze per anno, i passi, le parole evidenziate.](img/memoria.jpg)
 ### Cercare per significato
 
 Sotto la casella di ricerca scegli tra **Parole** e **Significato**. Nel secondo modo scrivi una domanda o un'idea con parole tue: Socius mostra i passi che ne parlano, anche se usano altri termini o un'altra lingua, dal più affine.
+
+![«Il dominio degli automi» trova un appunto che parla di chi decide che cosa le macchine eseguono.](img/significato.jpg)
 
 Va attivata una volta in **Impostazioni**. Socius scarica un modello (tra 100 e 250 MB circa) e prepara i testi in sottofondo: i più recenti per primi, e puoi cercare mentre lavora. Da quel momento il calcolo avviene sul computer, sulla scheda grafica se c'è.
 
@@ -151,6 +183,8 @@ L'anno è quello dell'ultima modifica del file, non della stesura. Un vecchio te
 ### Controllare un testo nuovo
 
 Serve prima di una consegna, per sapere se un testo ripete passi già pubblicati.
+
+![I passi di un testo nuovo che ripetono cose già scritte, documento per documento.](img/ripetizioni.jpg)
 
 1. Premi **Controlla un testo nuovo**.
 2. Incolla il testo oppure carica un file .docx, .md o .txt.
@@ -177,6 +211,8 @@ La prima volta chiede di indicare il vault di Obsidian e il permesso di scriverv
 3. Socius mostra i testi indicizzati più affini e, per ciascuno, i termini in comune.
 4. Spunta quelli pertinenti, correggi il titolo se serve, premi **Salva nello zibaldone**.
 
+![I collegamenti proposti per una riflessione: si spuntano quelli pertinenti.](img/zibaldone.jpg)
+
 La nota finisce in `Socius/zibaldone`, con data e ora nel nome. I collegamenti alle note di Obsidian sono scritti come link di Obsidian; quelli ai documenti Word come rinvio al file.
 
 ### Raccogliere le note dal telefono
@@ -189,11 +225,15 @@ I collegamenti sono proposti in base alle parole rare in comune, non al signific
 
 Mette alla prova una tesi con le obiezioni più forti che si possono trarre dai testi indicizzati.
 
+![Primo passo: i passi trovati nei tuoi testi, da spuntare.](img/contraddittore-passi.jpg)
+
 1. Scrivi la tesi o il paragrafo.
 2. Scegli da quali fonti prendere i passi.
 3. Premi **Cerca i passi**. La ricerca avviene sul computer: nulla viene inviato.
 4. Leggi i passi proposti e togli la spunta a quelli fuori tema.
 5. Premi **Formula le obiezioni**. Al modello vanno soltanto la tesi e i passi spuntati.
+
+![Le obiezioni, ciascuna con il rinvio ai passi su cui si fonda; in alto «Porta in una mappa».](img/contraddittore.jpg)
 
 Le obiezioni arrivano numerate, con rinvii tra parentesi quadre ai passi usati. Premendo un rinvio si apre il testo su quel punto.
 
@@ -211,6 +251,8 @@ Serve un modello scelto nella sezione **Impostazioni**.
 ## Schedario
 
 Tiene insieme la biblioteca di Zotero e la verifica delle citazioni.
+
+![Le citazioni di una bozza: verificata, diversa dalla fonte, solo in altri tuoi testi, da verificare.](img/schedario.jpg)
 
 ### Collegare Zotero
 
@@ -246,6 +288,8 @@ Da sapere:
 ## Mappe
 
 Il grafo mostra i legami che esistono nei tuoi testi; la mappa quelli che decidi tu. Serve a raccogliere le idee e poi a dar loro una struttura, fino alla scaletta.
+
+![Una mappa di idee: la scaletta gemella a sinistra, il riquadro del nodo con gli appoggi a destra.](img/mappe.jpg)
 
 La prima volta chiede il vault di Obsidian. Ogni mappa è un file nella cartella `Socius/mappe`, nel formato aperto delle lavagne di Obsidian: puoi aprirla anche da lì.
 
@@ -296,6 +340,8 @@ Sotto «Il socio» ci sono due aiuti:
 - Dal **Contraddittore**: «Porta in una mappa» crea una mappa argomentativa con la tesi, le obiezioni e i passi citati. A te restano le repliche.
 - Dal **Grafo**: «Fanne una mappa» prende un nodo con i suoi vicini.
 
+![Una mappa argomentativa nata dalle obiezioni del Contraddittore.](img/mappa-argomento.jpg)
+
 ### Dalla mappa allo scritto
 
 Il menu **Esporta** offre tre uscite: la scaletta copiata negli appunti, la scaletta in Word (Garamond, A4, con i primi livelli come titoli), oppure un nuovo pezzo nell'Officina con la scaletta nel corpo della nota.
@@ -311,6 +357,8 @@ Da sapere:
 
 Mostra a che punto è ogni pezzo lungo la filiera.
 
+![Tre pezzi lungo la filiera: ogni tappa ha il suo stato.](img/officina.jpg)
+
 1. Scrivi il titolo o il tema e premi **Aggiungi**.
 2. Il pezzo nasce con l'idea segnata come fatta e le altre tappe da fare.
 3. Premi una tappa per cambiarne lo stato: da fare, in corso, fatto, non previsto.
@@ -324,6 +372,8 @@ Ogni pezzo è una nota in `Socius/pezzi`. Puoi aprirla e modificarla da Obsidian
 ## Cruscotto
 
 Riunisce tutte le scadenze in una vista, raggruppate per urgenza: in ritardo, entro sette giorni, entro trenta, più avanti.
+
+![Le scadenze per urgenza, con il progetto a cui appartengono.](img/cruscotto.jpg)
 
 Le scadenze arrivano da tre parti:
 
@@ -349,6 +399,8 @@ Il Cruscotto è una vista da aprire: non invia promemoria e non legge il calenda
 ## Grafo
 
 Il grafo mostra come si legano tra loro testi, riflessioni, opere e pezzi. Si apre dall'indice, alla voce **Grafo**, in una seconda finestra: puoi spostarla su un altro schermo e tenerla accanto a Socius.
+
+![Il grafo di tutto: testi, riflessioni, pezzi e le loro tappe.](img/grafo.jpg)
 
 La finestra principale deve restare aperta: è da lì che il grafo prende i dati.
 
@@ -414,6 +466,8 @@ La chiave resta nel browser di questo computer. **Cancella la chiave** la rimuov
 ### Ricerca per significato
 
 **Attiva** scarica il modello e avvia la preparazione dei testi; la riga di stato dice su che cosa lavora (scheda grafica o processore), quanti testi sono pronti e a che velocità. **Sospendi** la ferma senza perdere il lavoro fatto. **Cancella i vettori** libera lo spazio.
+
+![Le impostazioni della ricerca per significato e della dettatura.](img/impostazioni.jpg)
 
 «Dove calcolare» di norma resta su Automatico. Il nome del modello si può cambiare: i vettori vanno allora ricalcolati.
 
