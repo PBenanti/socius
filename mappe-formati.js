@@ -255,7 +255,15 @@
     var map = M.newMap(title || 'Mappa dal testo', 'idee');
     var stack = [{ level: 0, node: map.root }];
     var count = 0, heads = 0;
-    var levels = paras.map(function (p, i) { return headingLevel(p, paras[i + 1]); });
+    // titoli già noti (dagli stili di Word): valgono quelli, senza tirare a indovinare dalla forma
+    var hints = (opts.headings || []).slice().sort(function (a, b) { return a.pos - b.pos; }), hi = 0;
+    var levels = paras.map(function (p, i) {
+      if (!hints.length) return headingLevel(p, paras[i + 1]);
+      while (hi < hints.length && hints[hi].pos < p.pos) hi++;
+      if (hi < hints.length && hints[hi].pos < p.pos + p.text.length && p.text.length < 300) return hints[hi].level;
+      var md = /^(#{1,6})\s+\S/.exec(p.text.trim());
+      return md ? md[1].length : 0;
+    });
     var minLevel = 9;
     levels.forEach(function (l) { if (l) { minLevel = Math.min(minLevel, l); heads++; } });
     var plain = paras.length - heads;

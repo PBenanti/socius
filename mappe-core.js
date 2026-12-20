@@ -8,7 +8,7 @@
   var ROLE_COLOR = { tesi: '6', ragione: '4', obiezione: '1', replica: '5', appoggio: '3' };   // colori predefiniti di JSON Canvas
   var COLOR_ROLE = { '6': 'tesi', '4': 'ragione', '1': 'obiezione', '5': 'replica', '3': 'appoggio' };
   /* Ciò che un nodo può portare oltre al testo: viaggia nel campo «socius» del file. */
-  var KEYS = ['role', 'note', 'ref', 'collapsed', 'proposed', 'link', 'color', 'shape', 'tags', 'marks', 'task', 'sticker', 'image', 'boundary', 'summary'];
+  var KEYS = ['role', 'note', 'ref', 'collapsed', 'proposed', 'link', 'color', 'shape', 'tags', 'marks', 'task', 'sticker', 'image', 'boundary', 'summary', 'off'];
   var LAYOUTS = { destra: 'A destra', lati: 'Sui due lati', basso: 'Ad albero, verso il basso', tempo: 'Linea del tempo' };
   var SHAPES = { rettangolo: 'Rettangolo', arrotondato: 'Arrotondato', pillola: 'Pillola', ellisse: 'Ellisse', rombo: 'Rombo', esagono: 'Esagono', linea: 'Solo una linea', nota: 'Foglietto' };
 
@@ -228,7 +228,17 @@
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     Object.keys(pos).forEach(function (id) { var p = pos[id]; minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x + p.w); maxY = Math.max(maxY, p.y + p.h); });
     Object.keys(pos).forEach(function (id) { pos[id].x -= minX; pos[id].y -= minY; });
-    return { pos: pos, width: maxX - minX, height: maxY - minY, layout: mode };
+    // posizioni libere: lo scarto di un nodo rispetto al posto che gli darebbe la disposizione, portato anche dai suoi rami
+    var free = false;
+    if (!opts.auto) (function shift(n, dx, dy, isTop) {
+      var p = pos[n.id]; if (!p) return;
+      if (!isTop && n.off && (n.off.x || n.off.y)) { dx += n.off.x || 0; dy += n.off.y || 0; p.moved = true; free = true; }
+      p.x += dx; p.y += dy;
+      n.children.forEach(function (c) { shift(c, dx, dy, false); });
+    })(top, 0, 0, true);
+    var box = { x1: 0, y1: 0, x2: maxX - minX, y2: maxY - minY };
+    if (free) Object.keys(pos).forEach(function (id) { var p = pos[id]; box.x1 = Math.min(box.x1, p.x); box.y1 = Math.min(box.y1, p.y); box.x2 = Math.max(box.x2, p.x + p.w); box.y2 = Math.max(box.y2, p.y + p.h); });
+    return { pos: pos, width: maxX - minX, height: maxY - minY, layout: mode, box: box, free: free };
   }
 
   /* Il rettangolo che contiene un nodo e tutti i suoi discendenti disposti. */
@@ -296,6 +306,7 @@
     if (map.layout && map.layout !== 'destra') top.layout = map.layout;
     if (map.theme) top.theme = map.theme;
     if (map.tags && map.tags.length) top.tags = map.tags;
+    if (map.origin && map.origin.name) top.origin = map.origin;
     return { nodes: nodes, edges: edges, socius: top };
   }
 
@@ -370,6 +381,7 @@
     if (top.layout && LAYOUTS[top.layout]) map.layout = top.layout;
     if (top.theme) map.theme = String(top.theme);
     if (Array.isArray(top.tags)) map.tags = top.tags.filter(function (t) { return t && t.id && t.name; });
+    if (top.origin && top.origin.name) map.origin = { type: String(top.origin.type || 'file'), key: top.origin.key || null, name: String(top.origin.name) };
     // ciò che non è raggiungibile dalla radice (per un ciclo) non va perduto
     var reach = {};
     walk(map, function (n) { reach[n.id] = 1; });
@@ -411,7 +423,7 @@
     function u16(v) { return [v & 255, (v >>> 8) & 255]; }
     function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
     files.forEach(function (f) {
-      var name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+      var name = enc.encode(f.name), data = f.bytes || enc.encode(f.text), crc = crc32(data);
       var head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
       parts.push(new Uint8Array(head), name, data);
       central.push({ name: name, crc: crc, size: data.length, offset: offset });
