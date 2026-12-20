@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Socius — Grafo</title>
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<script>try { var t = localStorage.getItem('socius.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="grafo.css">
+</head>
+<body class="gw">
+<header class="gbar">
+  <div class="seg" id="g-view" role="group" aria-label="Che cosa mostrare">
+    <button data-view="memoria">Memoria dell'opera</button>
+    <button data-view="zibaldone">Zibaldone</button>
+    <button data-view="schedario">Schedario</button>
+    <button data-view="officina">Officina</button>
+    <button data-view="tutto">Tutto</button>
+  </div>
+  <div class="seg" id="g-dim" role="group" aria-label="Spazio o piano">
+    <button data-dim="3d" title="Tre dimensioni: trascina per ruotare">Spazio</button>
+    <button data-dim="2d" title="Due dimensioni: nomi più leggibili">Piano</button>
+  </div>
+  <div class="seg" id="g-layout" role="group" aria-label="Disposizione">
+    <button data-layout="libera" title="Tutto il grafo, disposto dai legami">Insieme</button>
+    <button data-layout="dintorni" title="Un nodo e i suoi vicini">Dintorni</button>
+    <button data-layout="tempo" title="I nodi disposti lungo gli anni">Tempo</button>
+    <button data-layout="famiglie" title="Gruppi di nodi fittamente legati tra loro">Famiglie</button>
+    <button data-layout="filiera" title="Da sinistra a destra lungo le tappe">Filiera</button>
+  </div>
+  <input id="g-q" type="search" placeholder="Trova un nodo" autocomplete="off" spellcheck="false">
+</header>
+
+<div class="gmain">
+  <div id="g-canvas"></div>
+  <div id="g-names" aria-hidden="true"></div>
+
+  <div class="gtools">
+    <button class="ghost small" id="g-in" title="Avvicina">+</button>
+    <button class="ghost small" id="g-out" title="Allontana">−</button>
+    <button class="ghost small" id="g-fit" title="Mostra tutto il grafo">Inquadra</button>
+    <button class="ghost small" id="g-rot" title="Rotazione continua">Ruota</button>
+    <button class="ghost small" id="g-lab" title="Mostra o nascondi i nomi">Nomi</button>
+    <button class="ghost small" id="g-refresh" title="Rilegge i dati da Socius">Aggiorna</button>
+  </div>
+
+  <div class="gopts card">
+    <label id="g-thr-row">Legami per soli termini: <span id="g-thr-val"></span>
+      <input type="range" id="g-thr" min="0" max="100" value="20">
+    </label>
+    <label id="g-depth-row" hidden>Dintorni fino a <span id="g-depth-val"></span>
+      <input type="range" id="g-depth" min="1" max="3" value="2">
+    </label>
+    <div id="g-legend"></div>
+    <div class="meta" id="g-count"></div>
+    <div class="meta" id="g-note"></div>
+  </div>
+
+  <aside id="g-side" class="card" hidden></aside>
+  <div id="g-msg" class="gmsg"></div>
+</div>
+
+<script src="vendor/grafo/force-graph.min.js"></script>
+<script src="vendor/grafo/3d-force-graph.min.js"></script>
+<script src="core.js"></script>
+<script src="grafo.js"></script>
+</body>
+</html>

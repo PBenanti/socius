@@ -227,6 +227,57 @@ Solo `scadenza` è obbligatoria. Con `stato: fatta` la nota esce dalle scadenze 
 
 Il Cruscotto è una vista da aprire: non invia promemoria e non legge il calendario.
 
+## Grafo
+
+Il grafo mostra come si legano tra loro testi, riflessioni, opere e pezzi. Si apre dall'indice, alla voce **Grafo**, in una seconda finestra: puoi spostarla su un altro schermo e tenerla accanto a Socius.
+
+La finestra principale deve restare aperta: è da lì che il grafo prende i dati.
+
+### Che cosa mostrare
+
+In alto scegli la vista:
+
+- **Memoria dell'opera**: i tuoi testi. Sono legati quando condividono interi passi, oppure molti termini caratteristici.
+- **Zibaldone**: le riflessioni e i testi a cui le hai collegate.
+- **Schedario**: autori, opere e collezioni di Zotero, più i manoscritti di cui hai controllato le citazioni, legati alle opere in cui hanno trovato riscontro.
+- **Officina**: i pezzi, le loro tappe e i file che ne portano il titolo.
+- **Tutto**: le quattro viste insieme, con un colore per provenienza.
+
+### Come guardarlo
+
+- **Spazio** disegna il grafo in tre dimensioni: trascina per ruotare, usa la rotella per avvicinarti, il tasto destro per spostarti. **Ruota** lo fa girare da solo.
+- **Piano** lo disegna in due dimensioni: i nomi si leggono meglio.
+
+Le disposizioni sono cinque:
+
+- **Insieme**: tutto il grafo, disposto dai legami.
+- **Dintorni**: un nodo e i suoi vicini, fino a uno, due o tre passi.
+- **Tempo**: i nodi allineati lungo gli anni.
+- **Famiglie**: i gruppi di nodi fittamente legati tra loro, un colore per gruppo.
+- **Filiera**, solo per l'Officina: da sinistra a destra lungo le tappe.
+
+I pulsanti in alto a sinistra avvicinano, allontanano, inquadrano tutto il grafo e mostrano o nascondono i nomi. Il campo **Trova un nodo** mette in luce i nodi con quel nome; Invio porta sul primo.
+
+### Nodi e legami
+
+Premendo un nodo si apre una scheda con ciò che lo riguarda e l'elenco dei suoi legami. Da lì puoi aprirlo in Socius, dove compare nel margine, o passare ai suoi dintorni.
+
+Ogni legame si spiega. Premendolo vedi di che tipo è e su che cosa si fonda: i termini in comune, oppure il passo condiviso. Per i passi, **Confronta in Socius** apre i due testi affiancati, ciascuno sul punto comune.
+
+I legami sono di due specie, e il disegno le distingue:
+
+- **Certi**, a linea piena: un passo condiviso, un collegamento che hai confermato, un autore, una citazione con riscontro.
+- **Dedotti dalle parole**, più tenui e tratteggiati nel Piano: due testi che usano gli stessi termini rari. Sono indizi, non prove. Il cursore in basso a sinistra stabilisce quanti termini in comune servono perché il legame compaia.
+
+Le posizioni dei nodi vengono ricordate: riaprendo il grafo lo ritrovi come l'avevi lasciato.
+
+Da sapere:
+
+- Nella Memoria dell'opera i testi senza alcun legame non sono mostrati.
+- Il primo calcolo dei legami tra i testi può richiedere qualche secondo; poi resta in memoria finché l'indice non cambia.
+- Quando i testi cambiano, il pulsante **Aggiorna** lo segnala.
+- I manoscritti compaiono nello Schedario solo dopo che ne hai controllato le citazioni.
+
 ## Modello
 
 Qui scegli il modello linguistico usato dal Contraddittore. La ricerca non lo usa.
@@ -287,6 +338,7 @@ Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fon
 ## Limiti noti
 
 - La ricerca, i collegamenti e la scelta dei passi lavorano sulle parole, non sul significato.
+- Nel grafo, i legami tra testi dedotti dalle parole possono segnalare parentele che sono solo di vocabolario.
 - I PDF e i vecchi .doc non vengono letti.
 - Le date sono quelle di modifica dei file.
 - Le tappe dell'Officina sono fisse.

@@ -194,5 +194,5 @@
   $('o-hide').onchange = render;
   S.onShow.officina = function () { V.load().then(refresh); };
 
-  window.SociusOfficina = { parse: parse, serialize: serialize, STAGES: STAGES };
+  window.SociusOfficina = { parse: parse, serialize: serialize, versions: versions, STAGES: STAGES };
 })();
