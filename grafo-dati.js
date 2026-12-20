@@ -53,8 +53,22 @@
         resolve({ nodes: nodes, links: links, note: alone ? S.plural(alone, 'testo senza legami non è mostrato', 'testi senza legami non sono mostrati') + '.' : '' });
       }
       if (memo && memo.sig === sig) return build(memo.result, memo.docs);
-      var job = Core.graphJob(docs);
       running = reqId;
+      var L = window.SociusLavoro;
+      if (L && L.ok) {
+        post({ t: 'progress', text: 'Lettura dei testi…' });
+        L.setCorpus('grafo', sig, function () { return docs.map(function (d) { return d.text; }); })
+          .then(function () { return L.run('graph', { name: 'grafo' }, function (p) { if (running === reqId) post({ t: 'progress', text: p < 0.9 ? 'Lettura dei testi: ' + Math.round(p * 100) + '%' : 'Composizione del grafo…' }); }); })
+          .then(function (result) {
+            memo = { sig: sig, result: result, docs: docs };
+            if (running !== reqId) return resolve({ cancelled: true });
+            build(result, docs);
+          }, function () { L.disable(); inPage(); });
+        return;
+      }
+      inPage();
+      function inPage() {
+      var job = Core.graphJob(docs);
       (function loop() {
         if (running !== reqId) return resolve({ cancelled: true });
         job.step(40);
@@ -63,6 +77,7 @@
         memo = { sig: sig, result: job.result, docs: docs };
         build(job.result, docs);
       })();
+      }
     });
   }
 

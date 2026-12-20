@@ -26,3 +26,7 @@ La cartella `vendor/` contiene [mammoth.js](https://github.com/mwilliamson/mammo
 La cartella `vendor/fonts/` contiene i caratteri EB Garamond e Alegreya Sans, distribuiti con la SIL Open Font License 1.1 (`vendor/fonts/EB-Garamond-LICENSE`, `vendor/fonts/Alegreya-Sans-LICENSE`).
 
 La cartella `vendor/grafo/` contiene 3d-force-graph e force-graph di Vasco Asturiano, distribuiti con licenza MIT (`vendor/grafo/3d-force-graph-LICENSE`, `vendor/grafo/force-graph-LICENSE`); la prima include three.js, anch'essa con licenza MIT.
+
+La cartella `vendor/modelli/` contiene [Transformers.js](https://github.com/huggingface/transformers.js) di Hugging Face, con licenza Apache 2.0 (`vendor/modelli/LICENSE-transformers.txt`), e i file di ONNX Runtime Web di Microsoft, con licenza MIT (`vendor/modelli/LICENSE-onnxruntime.txt`). Servono a eseguire nel browser i modelli della ricerca per significato e della dettatura.
+
+I pesi dei modelli non fanno parte di Socius: vengono scaricati da `huggingface.co` quando l'utente attiva quelle funzioni, e ciascuno ha la propria licenza, indicata nella sua pagina. I modelli predefiniti sono `Xenova/multilingual-e5-small` e `onnx-community/whisper-base`.

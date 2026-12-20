@@ -19,7 +19,13 @@ Tre scelte reggono il resto:
 | `index.html`, `style.css` | Struttura e aspetto di tutte le schede |
 | `core.js` | Nucleo: normalizzazione, ricerca, ripetizioni, testi affini, passi, citazioni |
 | `app.js` | Archivio, fonti, indice, Memoria dell'opera, lettore; espone `window.Socius` |
-| `model.js` | Modello linguistico: `SociusModel.chat()` e scheda Modello |
+| `lavoro.js`, `lavoro-worker.js` | Fili di lavoro: lettura dei .docx in parallelo; ripetizioni, citazioni e legami del grafo fuori dalla pagina |
+| `modelli.js`, `modelli-worker.js` | Modelli locali con Transformers.js: incorporamenti e riconoscimento vocale, su WebGPU o sul processore; ricognizione dell'hardware |
+| `senso.js` | Ricerca per significato: passi, vettori, ricerca, fusione con i passi trovati per parole |
+| `dettatura.js` | Dettatura: microfono accanto al campo, motore del browser e motore locale |
+| `oggi.js` | Pagina d'apertura e primo avvio guidato |
+| `selezione.js` | Azioni sul testo scelto |
+| `model.js` | Modello linguistico: `SociusModel.chat()` e scheda Impostazioni |
 | `vault.js` | Accesso in scrittura a `Socius/` nel vault; intestazioni delle note |
 | `zibaldone.js` | Zibaldone |
 | `contraddittore.js` | Contraddittore |
@@ -35,30 +41,33 @@ Tre scelte reggono il resto:
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installazione, aggiornamento, icone |
 | `verifiche.html` | Verifiche tecniche dell'ambiente |
 | `vendor/grafo/` | 3d-force-graph e force-graph, caricati solo dalla finestra del grafo |
+| `vendor/modelli/` | Transformers.js e ONNX Runtime Web (27 MB di WebAssembly), caricati solo dal filo dei modelli |
 | `vendor/` | mammoth.js, per leggere i .docx; in `vendor/fonts/` i caratteri EB Garamond e Alegreya Sans, serviti dall'app senza chiamate esterne |
 | `test/core.test.js` | Prove del nucleo |
 | `docs/` | Manuale e questo documento |
 
-L'ordine di caricamento degli script in `index.html` conta: `core.js`, `app.js`, `model.js`, `vault.js`, poi le schede.
+L'ordine di caricamento degli script in `index.html` conta: `core.js`, `lavoro.js`, `modelli.js`, `app.js`, `senso.js`, `dettatura.js`, `model.js`, `vault.js`, poi le schede.
 
 ## Interfaccia
 
 La finestra è divisa in tre: indice delle sezioni, sezione di lavoro, margine. L'idea è la pagina glossata: il lavoro al centro, il testo richiamato a margine.
 
-- Le sezioni sono elementi `section.view` mostrati uno alla volta da `showView()`; ogni modulo registra in `Socius.onShow` ciò che va fatto all'apertura.
+- Le sezioni sono elementi `section.view`. `Socius.layout` dice quali sono in vista: `a`, ed eventualmente `b` affiancata, con `focus` su quella in uso. `showView(nome, riquadro)` accetta `'a'`, `'b'` o `'other'`; `setLayout(a, b, rapporto)` e `closeSplit()` fanno il resto; `Socius.onLayout` avvisa dei cambi. Ogni modulo registra in `Socius.onShow` ciò che va fatto all'apertura.
+- `Socius.readerSelection()` restituisce il brano scelto in un testo aperto, con documento e posizione: lo usano le azioni sulla selezione.
 - `Socius.openReader(doc, termini, posizione, intervalli)` apre un documento nel margine senza cambiare sezione. Un pannello di lettura è un oggetto creato da `makePanel()`; quello agganciato porta gli identificatori storici (`reader`, `rtitle`, `rbody`…), quelli sganciati no, così possono coesistere.
 - Le schede libere sono elementi `div.float` in `#floats`, trascinabili con gli eventi del puntatore e ridimensionabili con la proprietà CSS `resize`.
 - Colori e caratteri sono variabili CSS in testa a `style.css`; il tema scuro ridefinisce le stesse variabili. La preferenza è in `localStorage` (`socius.theme`), la larghezza del margine in `socius.dock`.
 
 ## Dati
 
-### Archivio del browser (IndexedDB, base `socius`, versione 2)
+### Archivio del browser (IndexedDB, base `socius`, versione 3)
 
 | Store | Chiave | Contenuto |
 | --- | --- | --- |
 | `sources` | `id` | Le fonti: nome, tipo (`opera`, `note`, `altro`), cartella autorizzata, esito dell'ultimo aggiornamento |
 | `docs` | `key` = id fonte + `/` + percorso | I documenti indicizzati: nome, estensione, data e dimensione del file, testo |
 | `kv` | nome | `vault` (cartella del vault), `zotero` (copia della biblioteca), `schede` (stati manuali delle citazioni) |
+| `vec` | chiave del documento | Vettori della ricerca per significato: modello, impronta del file, posizione e lunghezza di ogni passo, vettori a 8 bit |
 
 L'indice è incrementale: a ogni aggiornamento un file viene riletto solo se data di modifica o dimensione sono cambiate; i documenti spariti dal disco vengono tolti.
 
@@ -69,6 +78,9 @@ L'indice è incrementale: a ogni aggiornamento un file viene riletto solo se dat
 | `socius.model` | Fornitore scelto, indirizzi, chiavi API, modello |
 | `socius.zotero` | Chiave API di Zotero |
 | `socius.theme`, `socius.dock` | Tema scelto e larghezza del margine |
+| `socius.senso`, `socius.qmode` | Ricerca per significato: attiva o no, modello, dispositivo; modo di ricerca scelto |
+| `socius.dettatura` | Motore, lingua, modello vocale, punteggiatura a voce |
+| `socius.disposizioni`, `socius.avvio` | Coppie di sezioni salvate; riquadro «Per cominciare» nascosto |
 
 ### Note nel vault
 
@@ -185,8 +197,20 @@ L'app non ha un server. Le uniche chiamate di rete, oltre al proprio codice, son
 | Indirizzo indicato dall'utente | Come sopra, con servizio compatibile OpenAI | Chiave, tesi, passi spuntati |
 | `localhost` (LM Studio) | Come sopra, con modello locale | Resta sul computer |
 | `api.zotero.org` | Collegamento o aggiornamento dello Schedario | Chiave; in risposta, la biblioteca |
+| `huggingface.co` | Prima attivazione della ricerca per significato o della dettatura locale | Solo la richiesta dei file del modello, che restano poi nella cache del browser |
+| Servizio vocale del browser | Dettatura con il motore del browser | L'audio del microfono, verso Microsoft (Edge) o Google (Chrome) |
 
 Le chiamate ad Anthropic partono dal browser con l'intestazione `anthropic-dangerous-direct-browser-access`. La chiave è dell'utente e resta nel suo browser.
+
+## Calcolo: fili e scheda grafica
+
+Tre livelli, ciascuno con il suo ripiego.
+
+1. **Fili di lavoro** (`lavoro-worker.js`). Un filo tiene una copia dei testi («corpi» con una firma: si rimandano solo se cambiano) ed esegue ripetizioni, verifica delle citazioni e legami del grafo con le stesse funzioni di `core.js`; i risultati tornano con indici al posto degli oggetti. Fino a quattro fili leggono i .docx in parallelo. Se un filo fallisce, `SociusLavoro.disable()` e il calcolo riparte nella pagina, come prima.
+2. **Modelli locali** (`modelli-worker.js`, modulo). Transformers.js con ONNX Runtime Web: WebGPU se `navigator.gpu` dà una scheda vera (quelle simulate sono scartate), altrimenti WebAssembly. Pesi: `fp16` o `fp32` su WebGPU, `q8` sul processore. GitHub Pages non manda le intestazioni di isolamento, quindi sul processore ONNX usa un solo filo. Le chiamate allo stesso modello sono in fila, una alla volta.
+3. **Ricerca per significato** (`senso.js`). `Core.chunks(testo, 700, 1200)` divide in passi; il modello predefinito `multilingual-e5-small` vuole i prefissi `query:` e `passage:`; i vettori normalizzati sono ridotti a 8 bit. La ricerca è un prodotto scalare in JavaScript su tutti i passi: non serve la scheda grafica. `merge()` aggiunge ai passi lessicali solo quelli che superano di due deviazioni standard la media delle affinità.
+
+La dettatura locale cattura il microfono a 16 kHz con un AudioWorklet, taglia a ogni pausa (soglia sull'energia) e manda il tratto a Whisper.
 
 ## Aggiornamento
 
@@ -203,7 +227,7 @@ node test/mappe.test.js
 
 Le schede sono state provate in Chrome con Playwright, usando cartelle fittizie nell'archivio privato del browser e servizi simulati per modello e Zotero. Quegli script non fanno parte del repository.
 
-Non sono ancora provati con dati reali: cartelle OneDrive con file non scaricati, vault di grandi dimensioni, un modello vero, una biblioteca Zotero vera.
+Non sono ancora provati con dati reali: cartelle OneDrive con file non scaricati, vault di grandi dimensioni, un modello vero, una biblioteca Zotero vera. Ricerca per significato e dettatura sono provate sostituendo `modelli-worker.js` con un filo simulato e, per la voce, con il microfono finto di Chrome: lo scaricamento dei pesi, WebGPU su una scheda reale e la qualità delle trascrizioni non sono verificati.
 
 ## Pubblicazione
 
@@ -213,7 +237,8 @@ Non sono ancora provati con dati reali: cartelle OneDrive con file non scaricati
 
 ## Estensioni previste
 
-- Ricerca semantica, per accostare testi con lessico diverso.
+- Legami del grafo per significato, dai vettori già calcolati.
+- Isolamento tra origini, per dare più fili ai modelli sul processore.
 - Lettura dei PDF.
 - Stati dello Schedario scritti nel vault.
 - Fonti marcabili come riservate, da non inviare mai a un modello cloud.

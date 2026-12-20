@@ -548,7 +548,7 @@
   }
 
   // ------------------------------------------------------------------ il socio: appoggi e proposte
-  function supports(id) {
+  async function supports(id) {
     var box = $('m-help-box');
     if (!box) return;
     box.textContent = '';
@@ -558,11 +558,13 @@
     var query = path[path.length - 1] + ' ' + path[path.length - 1] + ' ' + path.slice(0, -1).join(' ');
     var found = [];
     try { found = Core.passages(query, docs, { max: 6, perDoc: 2 }); } catch (e) { found = []; }
+    var Senso = window.SociusSenso, bySense = false;
+    if (Senso && Senso.usable) { found = await Senso.merge(found, path.slice().reverse().join('. '), { docs: docs, max: 5, perDoc: 1, total: 9 }); bySense = found.some(function (p) { return p.senso; }); box = $('m-help-box'); if (!box) return; box.textContent = ''; }
     if (!found.length) { box.appendChild(el('div', 'meta', 'Nessun passo dei tuoi testi ha abbastanza termini in comune con questo ramo.')); return; }
-    box.appendChild(el('div', 'meta', 'Scelti per termini in comune, non per significato.'));
+    box.appendChild(el('div', 'meta', bySense ? 'Scelti per termini in comune e, dove indicato, per significato.' : 'Scelti per termini in comune, non per significato.'));
     found.forEach(function (p) {
       var card = el('div', 'side-pass');
-      card.appendChild(el('div', 'side-pass-name', p.doc.name));
+      card.appendChild(el('div', 'side-pass-name', p.doc.name + (p.senso ? ' · per significato' : '')));
       card.appendChild(el('div', 'side-pass-text', shortText(p.text, 220)));
       var a = el('div', 'actions');
       var at = el('button', 'small', 'Attacca');
@@ -691,20 +693,27 @@
   // dal testo aperto nel margine o in una scheda libera: «Alla mappa»
   if (S.readerActions) S.readerActions.push({
     label: 'Alla mappa', title: 'Aggiunge alla mappa aperta il brano scelto, o il testo intero se non hai scelto nulla',
-    run: function (doc, range) {
-      if (!cur) { S.showView('mappe'); return 'Apri prima una mappa'; }
-      var ref = { type: 'doc', key: doc.key, label: doc.name };
-      var text = doc.name;
-      if (range && range.len > 0) { ref.pos = range.pos; ref.len = range.len; text = '«' + shortText(range.text, 150) + '»'; }
-      var props = { ref: ref };
-      if (cur.map.kind === 'argomento') props.role = 'appoggio';
-      cur.undo.push(snapshot()); cur.redo = [];
-      var n = M.addChild(cur.map, cur.sel, text, props);
-      scheduleSave();
-      if (!$('view-mappe').hidden) render();
-      return n ? 'Aggiunto alla mappa' : 'Non riuscito';
-    }
+    run: function (doc, range) { return addQuote(doc, range, ''); }
   });
+
+  /* Aggiunge al nodo scelto un brano: di un documento (con il rinvio al punto esatto) oppure un testo qualsiasi. */
+  function addQuote(doc, range, plain) {
+    if (!cur) return 'Apri prima una mappa';
+    var props = {}, text = plain ? '«' + shortText(plain, 150) + '»' : '';
+    if (doc) {
+      var ref = { type: 'doc', key: doc.key, label: doc.name };
+      text = doc.name;
+      if (range && range.len > 0) { ref.pos = range.pos; ref.len = range.len; text = '«' + shortText(range.text, 150) + '»'; }
+      props.ref = ref;
+      if (cur.map.kind === 'argomento') props.role = 'appoggio';
+    }
+    if (!text) return 'Niente da aggiungere';
+    cur.undo.push(snapshot()); cur.redo = [];
+    var n = M.addChild(cur.map, cur.sel, text, props);
+    scheduleSave();
+    if (!$('view-mappe').hidden) render();
+    return n ? 'Aggiunto alla mappa' : 'Non riuscito';
+  }
 
   var first = true;
   async function show() {
@@ -731,5 +740,5 @@
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (cur && lay && !editing && !$('view-mappe').hidden) reveal(cur.sel); }).observe($('m-stage'));
   window.addEventListener('beforeunload', function () { if (cur) { clearTimeout(saveTimer); save(); } });
 
-  window.SociusMappeUI = { fromContraddittore: fromContraddittore, fromGraph: fromGraph, get current() { return cur; }, select: select, change: change, startEdit: startEdit, fit: fit };
+  window.SociusMappeUI = { addQuote: addQuote, fromContraddittore: fromContraddittore, fromGraph: fromGraph, get current() { return cur; }, select: select, change: change, startEdit: startEdit, fit: fit };
 })();

@@ -78,6 +78,7 @@
     card.appendChild(head);
     card.appendChild(el('div', 'note-body', p.text.length > 600 ? p.text.slice(0, 600) + '…' : p.text));
     if (p.shared && p.shared.length) card.appendChild(el('div', 'meta', 'In comune con la tesi: ' + p.shared.join(', ')));
+    else if (p.senso) card.appendChild(el('div', 'meta', 'Vicino alla tesi per significato.'));
     return card;
   }
 
@@ -91,13 +92,16 @@
     var docs = chosenDocs();
     if (!docs.length) { out('warnt', S.state.docs.length ? 'Scegli almeno una fonte.' : 'Nessun testo indicizzato: aggiungi prima le fonti.'); return; }
     out('', 'Ricerca dei passi…');
-    setTimeout(function () {
+    setTimeout(async function () {
       try { found = Core.passages(thesis, docs, { max: 10, perDoc: 3 }); }
       catch (e) { out('ko', 'Ricerca non riuscita: ' + S.errText(e)); return; }
+      var Senso = window.SociusSenso, bySense = false;
+      if (Senso && Senso.usable) { found = await Senso.merge(found, thesis, { docs: docs, max: 8, perDoc: 2, total: 14 }); bySense = found.some(function (p) { return p.senso; }); }
+      if ($('c-text').value.trim() !== thesis) return;
       if (!found.length) {
         out('warnt', 'Nessun passo delle fonti scelte ha abbastanza termini in comune con la tesi. Puoi procedere comunque: le obiezioni saranno dichiarate senza appoggio nelle fonti.');
       } else {
-        out('', 'Scelti per termini in comune, non per significato. Togli la spunta ai passi non pertinenti: al modello vanno solo la tesi e i passi spuntati.');
+        out('', (bySense ? 'Scelti per termini in comune e, dove indicato, per vicinanza di significato.' : 'Scelti per termini in comune, non per significato.') + ' Togli la spunta ai passi non pertinenti: al modello vanno solo la tesi e i passi spuntati.');
         found.forEach(function (p, i) { box.appendChild(passageCard(p, i + 1, true)); });
       }
       $('c-go').hidden = false;

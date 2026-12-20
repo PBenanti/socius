@@ -72,6 +72,14 @@
   </section>
 
   <section>
+    <h2>6. Scheda grafica e modelli locali</h2>
+    <p class="hint">La prima prova dice che cosa il browser vede di questo computer. La seconda scarica il modello della ricerca per significato (tra 100 e 250 MB circa, una volta sola, da huggingface.co) e misura quanti passi al secondo elabora: è la velocità con cui Socius preparerà i tuoi testi.</p>
+    <button id="b6a">Guarda l'hardware</button>
+    <button id="b6b">Misura il modello</button>
+    <div id="o6" class="out"></div>
+  </section>
+
+  <section>
     <h2>Rapporto</h2>
     <p class="hint">Si aggiorna a ogni prova. Non contiene chiavi né testi dei tuoi file, solo conteggi ed esiti.</p>
     <textarea id="rep" readonly></textarea>
@@ -81,6 +89,7 @@
 </main>
 
 <script src="vendor/mammoth.browser.min.js"></script>
+<script src="modelli.js"></script>
 <script>
 (function () {
   var R = {};            // esiti per il rapporto
@@ -95,7 +104,7 @@
   }
   function report() {
     var lines = ['SOCIUS — RAPPORTO VERIFICHE', new Date().toISOString(), 'Origine pagina: ' + location.protocol, 'Browser: ' + navigator.userAgent, ''];
-    ['1. Browser', '2. Cartelle', '2b. Permesso dopo ricarica', '3. Word', '4a. Zotero sul PC', '4b. Zotero online', '5. LM Studio'].forEach(function (k) {
+    ['1. Browser', '2. Cartelle', '2b. Permesso dopo ricarica', '3. Word', '4a. Zotero sul PC', '4b. Zotero online', '5. LM Studio', '6a. Hardware', '6b. Modello locale'].forEach(function (k) {
       lines.push(k + ': ' + (R[k] || 'non eseguita'));
     });
     $('rep').value = lines.join('\n');
@@ -335,6 +344,43 @@
       R['5. LM Studio'] = 'NO: ' + errText(e);
       show('o5', 'ko', 'Non raggiungibile (' + errText(e) + '). Controlla che il server di LM Studio sia avviato e che CORS sia attivo.');
     }
+    report();
+  };
+
+  // ---------- 6. hardware e modelli locali ----------
+  var hwText = '';
+  $('b6a').onclick = async function () {
+    try {
+      var h = await SociusModelli.probe();
+      hwText = SociusModelli.describe(h).join('\n');
+      R['6a. Hardware'] = (h.webgpu ? 'WebGPU: ' + (h.gpu || 'sì') + (h.f16 ? ' (f16)' : '') : h.simulated ? 'WebGPU simulata' : 'senza WebGPU') + '; fili ' + h.cores + '; WebGL: ' + (h.webgl || 'no') + '; voce del browser: ' + (h.speech ? 'sì' : 'no');
+      show('o6', h.webgpu ? 'ok' : '', hwText);
+    } catch (e) { R['6a. Hardware'] = 'NO: ' + errText(e); show('o6', 'ko', 'Ricognizione non riuscita: ' + errText(e)); }
+    report();
+  };
+  $('b6b').onclick = async function () {
+    var m = null;
+    try {
+      m = SociusModelli.open();
+      show('o6', '', (hwText ? hwText + '\n\n' : '') + 'Avvio del modello…');
+      var info = await m.call('load', { task: 'embed', model: 'Xenova/multilingual-e5-small', device: 'auto' }, function (p) {
+        if (p.total) show('o6', '', (hwText ? hwText + '\n\n' : '') + 'Scaricati ' + Math.round(p.loaded / 1048576) + ' MB di ' + Math.round(p.total / 1048576) + ' MB…');
+      });
+      var sample = [];
+      for (var i = 0; i < 32; i++) sample.push('passage: La tecnica non è mai soltanto uno strumento: ogni artefatto dispone il mondo in un certo modo e chiede a chi lo usa di abitarlo secondo quella disposizione. Per questo governarla significa darle una misura umana, prova numero ' + i + '.');
+      await m.call('embed', { texts: sample.slice(0, 8) });       // primo giro: prepara la scheda grafica
+      var t0 = performance.now();
+      await m.call('embed', { texts: sample.slice(0, 16) });
+      await m.call('embed', { texts: sample.slice(16) });
+      var rate = 32 / ((performance.now() - t0) / 1000);
+      var where = info.device === 'webgpu' ? 'scheda grafica' + (info.gpu ? ' (' + info.gpu + ')' : '') : 'processore';
+      R['6b. Modello locale'] = 'OK su ' + where + ': ' + rate.toFixed(1) + ' passi al secondo' + (info.note ? ' — ' + info.note : '');
+      show('o6', 'ok', (hwText ? hwText + '\n\n' : '') + 'Il modello lavora su ' + where + ': ' + rate.toFixed(1) + ' passi al secondo. Diecimila passi, cioè all\'incirca duemila pagine, in ' + Math.max(1, Math.round(10000 / rate / 60)) + ' minuti.' + (info.note ? '\n' + info.note : ''));
+    } catch (e) {
+      R['6b. Modello locale'] = 'NO: ' + errText(e);
+      show('o6', 'ko', (hwText ? hwText + '\n\n' : '') + 'Il modello non è partito: ' + errText(e));
+    }
+    if (m) m.close();
     report();
   };
 

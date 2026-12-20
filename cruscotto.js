@@ -169,4 +169,5 @@
   $('d-add').onclick = add;
   $('d-done').onchange = render;
   S.onShow.cruscotto = function () { V.load().then(refresh); };
+  window.SociusCruscotto = { collect: collect, daysTo: daysTo, when: when };
 })();

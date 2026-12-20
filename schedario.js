@@ -204,13 +204,19 @@
     if (keep && S.state.byKey.has(keep)) sel.value = keep;
   }
 
-  function buildSources() {
+  var listed = null;
+  function sourceList() {      // le fonti del confronto: estratti di Zotero e testi indicizzati
     var docs = S.state.docs;
     var sig = docs.length + ':' + docs.reduce(function (a, d) { return a + (d.mtime || 0) % 100000 + (d.size || 0); }, 0) + ':' + (lib ? lib.synced : 0);
-    if (cache && cache.sig === sig) return cache;
+    if (listed && listed.sig === sig) return listed;
     var ex = (lib ? lib.extracts : []).map(function (e) { return { zotero: true, text: e.text, extract: e }; });
-    var sources = ex.concat(docs);
-    cache = { sig: sig, sources: sources, index: Core.buildShingleIndex(sources, { n: 4, k: 2 }) };   // indice fine: coglie tratti da 5 parole
+    listed = { sig: sig, sources: ex.concat(docs) };
+    return listed;
+  }
+  function buildSources() {
+    var l = sourceList();
+    if (cache && cache.sig === l.sig) return cache;
+    cache = { sig: l.sig, sources: l.sources, index: Core.buildShingleIndex(l.sources, { n: 4, k: 2 }) };   // indice fine: coglie tratti da 5 parole
     return cache;
   }
 
@@ -237,6 +243,23 @@
     if (!quotes.length) { msg('s-vmsg', '', 'Nessuna citazione tra virgolette di almeno cinque parole in «' + doc.name + '».'); last = null; return; }
     msg('s-vmsg', '', 'Confronto di ' + S.plural(quotes.length, 'citazione', 'citazioni') + ' con le fonti…');
     $('s-run').disabled = true;
+    var L = window.SociusLavoro;
+    var finish = function (res) {
+      last = { doc: doc, rows: res.map(function (r) { var k = classify(doc, r); return { quote: r.quote, auto: k.status, match: k.match, id: String(Core.hash(Core.canon(r.quote.text))) }; }) };
+      renderResults();
+      saveCitations();
+    };
+    if (L && L.ok) {
+      var list = sourceList();
+      L.setCorpus('fonti', list.sig, function () { return list.sources.map(function (x) { return x.text; }); })
+        .then(function () { return L.run('verify', { name: 'fonti', quotes: quotes, skip: list.sources.indexOf(doc) }, function (p) { msg('s-vmsg', '', 'Confronto con le fonti: ' + Math.round(p * 100) + '%'); }); })
+        .then(function (res) {
+          res.forEach(function (r) { r.matches.forEach(function (m) { m.source = list.sources[m.source]; }); });
+          finish(res);
+          $('s-run').disabled = false;
+        }, function () { L.disable(); $('s-run').disabled = false; runCheck(); });
+      return;
+    }
     setTimeout(function () {
       try {
         var c = buildSources();

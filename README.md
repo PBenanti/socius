@@ -14,7 +14,8 @@ Socius è una web app installabile che gira nel browser, sul computer di chi la 
 
 | Sezione | Che cosa fa |
 | --- | --- |
-| **Memoria dell'opera** | Ricerca nei propri testi per parole e frasi esatte, distribuzione delle occorrenze per anno, controllo delle ripetizioni in un testo nuovo |
+| **Oggi** | La pagina d'apertura: scadenze vicine, pezzi in lavorazione, note in attesa, da dove riprendere |
+| **Memoria dell'opera** | Ricerca nei propri testi per parole, per frasi esatte e per significato, distribuzione delle occorrenze per anno, controllo delle ripetizioni in un testo nuovo |
 | **Zibaldone** | Riflessioni salvate come note nel vault di Obsidian, con collegamenti proposti e confermati |
 | **Contraddittore** | Obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo |
 | **Schedario** | Biblioteca di Zotero e verifica letterale delle citazioni di un manoscritto |
@@ -22,6 +23,9 @@ Socius è una web app installabile che gira nel browser, sul computer di chi la 
 | **Officina** | Stato di ogni pezzo lungo la filiera: idea, op-ed, Substack, podcast, LinkedIn |
 | **Cruscotto** | Tutte le scadenze in una vista |
 | **Grafo** | In una seconda finestra, i legami tra testi, riflessioni, opere e pezzi: in tre o due dimensioni, con più disposizioni |
+| **Dettatura** | Un microfono accanto a ogni campo, in più lingue: sul computer con Whisper, oppure con il riconoscimento del browser |
+
+Due sezioni si possono affiancare, e sul testo scelto compaiono ovunque le stesse azioni. I calcoli pesanti girano in fili separati; i modelli locali usano la scheda grafica con WebGPU, dove c'è.
 
 ## Per cominciare
 
@@ -51,7 +55,7 @@ Socius scrive soltanto nella cartella `Socius/` del vault di Obsidian. Le cartel
 
 ## Stato
 
-Versione 0.12. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; il collaudo su cartelle, modello e biblioteca reali è in corso.
+Versione 0.13. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; la ricerca per significato e la dettatura sono provate con modelli simulati, non ancora con quelli veri né su una scheda grafica reale. Il collaudo su cartelle, modelli e biblioteca reali è in corso.
 
 ## Sviluppo
 
