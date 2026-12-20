@@ -579,7 +579,7 @@
     var box = $('m-help-box');
     if (!box || !Model) return;
     var cfg = Model.load();
-    if (!cfg[cfg.provider].model) { box.textContent = ''; box.appendChild(el('div', 'meta ko', 'Nessun modello scelto: apri la sezione «Modello».')); return; }
+    if (!cfg[cfg.provider].model) { box.textContent = ''; box.appendChild(el('div', 'meta ko', 'Nessun modello scelto: apri «Impostazioni».')); return; }
     var f = M.find(cur.map, id);
     var path = pathText(id);
     var kind = cur.map.kind;

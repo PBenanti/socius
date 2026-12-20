@@ -56,7 +56,7 @@
     chip.hidden = false;
     var w = chip.offsetWidth || 60;
     var one = target.tagName === 'INPUT' || r.height < 60;
-    chip.style.left = Math.max(4, Math.min(window.innerWidth - w - 4, r.right - w - (one ? 6 : 10))) + 'px';
+    chip.style.left = Math.max(4, Math.min(window.innerWidth - w - 4, r.right - w - (one ? 6 : 16))) + 'px';
     chip.style.top = Math.max(4, Math.min(window.innerHeight - 34, one ? r.top + (r.height - 28) / 2 : r.bottom - 38)) + 'px';
   }
 

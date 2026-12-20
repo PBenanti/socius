@@ -4,39 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Socius — verifiche tecniche</title>
+<meta name="theme-color" content="#E9E8E3">
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<script>try { var t = localStorage.getItem('socius.theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link rel="stylesheet" href="style.css">
 <style>
-  :root { --ink:#1d1b18; --muted:#6b655c; --line:#ddd6ca; --paper:#faf7f1; --card:#fff; --ok:#2f6b3c; --ko:#9c2f2f; --warn:#8a6412; --accent:#5b3a1e; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 Georgia, "Times New Roman", serif; }
-  main { max-width:760px; margin:0 auto; padding:32px 20px 64px; }
-  h1 { font-size:28px; margin:0 0 4px; font-weight:normal; }
-  h2 { font-size:19px; margin:0 0 6px; font-weight:normal; }
-  p { margin:6px 0; }
-  .lead { color:var(--muted); margin-bottom:24px; }
-  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px 20px; margin:16px 0; }
-  .hint { color:var(--muted); font-size:14px; }
-  button { font:inherit; font-size:15px; padding:8px 14px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; cursor:pointer; margin:8px 8px 0 0; }
-  button.ghost { background:transparent; color:var(--accent); }
-  button:disabled { opacity:.45; cursor:default; }
-  input[type=password], input[type=text] { font:15px/1.4 Consolas, monospace; padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; max-width:420px; margin-top:8px; }
-  .out { margin-top:10px; font:14px/1.5 Consolas, "Courier New", monospace; white-space:pre-wrap; word-break:break-word; }
-  .ok { color:var(--ok); } .ko { color:var(--ko); } .warn { color:var(--warn); }
-  textarea { width:100%; height:240px; font:13px/1.45 Consolas, monospace; padding:10px; border:1px solid var(--line); border-radius:6px; background:#fffdf8; }
+  /* solo ciò che questa pagina ha di suo: il resto viene da style.css, come nell'app */
+  .view .card h2 { margin-bottom: 4px; }
+  .view .card button { margin: 10px 8px 0 0; }
+  .view .card input[type=password], .view .card input[type=text] { display: block; width: 100%; max-width: 440px; margin-top: 10px; }
+  .out { margin-top: 12px; font: 400 15px/1.5 var(--sans); white-space: pre-wrap; word-break: break-word; }
+  .out:empty { display: none; }
+  .out.warn { color: var(--warn); }
+  #rep { width: 100%; height: 260px; font: 13.5px/1.5 ui-monospace, Consolas, monospace; margin-top: 8px; }
+  a.tab, a.brand { text-decoration: none; }
+  .back { display: flex; align-items: center; gap: 8px; }
 </style>
 </head>
 <body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="index.html" id="home" title="Torna a Socius"><img src="icons/icon.svg" alt="" width="36" height="36">Socius</a>
+    <a class="pal-open back" href="index.html" id="back" title="Torna a Socius"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg><span>Torna a Socius</span></a>
+    <nav aria-label="Prove">
+      <a class="tab" href="#p1" title="Browser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3.5 3 14.5 0 18"/><path d="M12 3c-3 3.5-3 14.5 0 18"/></svg><span>1. Browser</span></a>
+      <a class="tab" href="#p2" title="Cartelle e permessi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.9l2 2.2h7.7A2.2 2.2 0 0 1 21 9.4v7.4a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 16.800z"/></svg><span>2. Cartelle</span></a>
+      <a class="tab" href="#p3" title="Lettura di un Word"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/></svg><span>3. Word</span></a>
+      <a class="tab" href="#p4" title="Zotero"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="10.5" rx="1.2"/><path d="M6.5 6h11"/><path d="M9 3.200h6"/></svg><span>4. Zotero</span></a>
+      <a class="tab" href="#p5" title="Modello locale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.600L18.5 10.500l-5.6 1.900L11 18l-1.9-5.600L3.5 10.500l5.6-1.900z"/></svg><span>5. LM Studio</span></a>
+      <a class="tab" href="#p6" title="Scheda grafica e modelli locali"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3"/><path d="M15 2v3"/><path d="M9 19v3"/><path d="M15 19v3"/><path d="M2 9h3"/><path d="M2 15h3"/><path d="M19 9h3"/><path d="M19 15h3"/></svg><span>6. Scheda grafica</span></a>
+      <hr>
+      <a class="tab" href="#p7" title="Rapporto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6z"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg><span>Rapporto</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="status">Pagina di servizio di Socius</div>
+    </div>
+  </aside>
+  <div class="work">
 <main>
-  <h1>Socius — verifiche tecniche</h1>
-  <p class="lead">Cinque prove da eseguire sul PC Windows, con Edge o Chrome. Nulla lascia il computer, salvo la chiamata a Zotero online della prova 4. Alla fine copia il rapporto e incollalo nella conversazione.</p>
+<section class="view">
+  <h1>Verifiche tecniche</h1>
+  <p class="lead">Sei prove da eseguire sul PC, con Edge o Chrome. Nulla lascia il computer, salvo la chiamata a Zotero online della prova 4 e lo scaricamento del modello della prova 6. Alla fine copia il rapporto.</p>
 
-  <section>
+  <section class="card" id="p1">
     <h2>1. Browser</h2>
     <p class="hint">Controllo automatico: il browser deve poter aprire le cartelle del disco.</p>
     <div id="o1" class="out"></div>
   </section>
 
-  <section>
+  <section class="card" id="p2">
     <h2>2. Cartelle e permessi</h2>
     <p class="hint">Scegli la cartella del vault di Obsidian oppure una cartella di Word su OneDrive. La pagina conta i file e ricorda la cartella: ricarica poi la pagina per vedere se il permesso sopravvive.</p>
     <button id="b2">Scegli una cartella</button>
@@ -44,34 +60,31 @@
     <div id="o2" class="out"></div>
   </section>
 
-  <section>
+  <section class="card" id="p3">
     <h2>3. Lettura di un Word</h2>
     <p class="hint">Legge il primo .docx trovato nella cartella scelta alla prova 2 e ne mostra l'inizio.</p>
     <button id="b3" disabled>Leggi un .docx</button>
     <div id="o3" class="out"></div>
   </section>
 
-  <section>
+  <section class="card" id="p4">
     <h2>4. Zotero</h2>
     <p class="hint">Prima prova: Zotero aperto sul PC (in Zotero: Impostazioni → Avanzate → consenti ad altre applicazioni di comunicare con Zotero). Seconda prova: Zotero online, con una chiave di sola lettura creata su zotero.org/settings/keys. La chiave non viene salvata.</p>
     <button id="b4a">Prova Zotero sul PC</button>
-    <br>
-    <input id="zkey" type="password" placeholder="Chiave API di Zotero (sola lettura)" autocomplete="off">
-    <br>
-    <button id="b4b">Prova Zotero online</button>
+        <input id="zkey" type="password" placeholder="Chiave API di Zotero (sola lettura)" autocomplete="off">
+        <button id="b4b">Prova Zotero online</button>
     <div id="o4" class="out"></div>
   </section>
 
-  <section>
+  <section class="card" id="p5">
     <h2>5. Modello locale (LM Studio)</h2>
     <p class="hint">In LM Studio avvia il server locale e attiva l'opzione CORS nelle impostazioni del server. Con un modello caricato la pagina chiede anche una risposta di prova.</p>
     <input id="lmurl" type="text" value="http://localhost:1234">
-    <br>
-    <button id="b5">Prova LM Studio</button>
+        <button id="b5">Prova LM Studio</button>
     <div id="o5" class="out"></div>
   </section>
 
-  <section>
+  <section class="card" id="p6">
     <h2>6. Scheda grafica e modelli locali</h2>
     <p class="hint">La prima prova dice che cosa il browser vede di questo computer. La seconda scarica il modello della ricerca per significato (tra 100 e 250 MB circa, una volta sola, da huggingface.co) e misura quanti passi al secondo elabora: è la velocità con cui Socius preparerà i tuoi testi.</p>
     <button id="b6a">Guarda l'hardware</button>
@@ -79,14 +92,18 @@
     <div id="o6" class="out"></div>
   </section>
 
-  <section>
+  <section class="card" id="p7">
     <h2>Rapporto</h2>
     <p class="hint">Si aggiorna a ogni prova. Non contiene chiavi né testi dei tuoi file, solo conteggi ed esiti.</p>
     <textarea id="rep" readonly></textarea>
     <button id="bcopy">Copia il rapporto</button>
     <span id="copied" class="hint"></span>
   </section>
+  <div class="actions"><a class="tab back" href="index.html" id="back2" style="width:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg><span>Torna a Socius</span></a></div>
+</section>
 </main>
+  </div>
+</div>
 
 <script src="vendor/mammoth.browser.min.js"></script>
 <script src="modelli.js"></script>
@@ -96,6 +113,9 @@
   var dirHandle = null;  // cartella scelta
   var firstDocx = null;  // primo .docx trovato
   var $ = function (id) { return document.getElementById(id); };
+  // si torna alla sezione da cui si è arrivati
+  var from = (/[?&]da=([a-z]+)/.exec(location.search) || [])[1] || '';
+  ['home', 'back', 'back2'].forEach(function (id) { if (from && $(id)) $(id).href = 'index.html#' + from; });
 
   function show(id, cls, text) {
     var el = $(id);

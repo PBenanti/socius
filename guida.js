@@ -99,7 +99,8 @@
   var about = $('about');
   $('about-version').textContent = 'Versione ' + (S.version || '');
   function openAbout() { if (!about.open) about.showModal(); }
-  $('brand').onclick = openAbout;
+  $('brand').onclick = function () { S.showView('oggi'); };
+  $('version').onclick = openAbout;
   $('g-about').onclick = openAbout;
   $('about-guide').onclick = function () { about.close(); S.showView('guida'); };
 })();
