@@ -81,7 +81,9 @@
     return t;
   }
 
+  var captureCb = null, captureState = null, starting = false;
   function insert(text) {
+    if (captureCb) { if (cfg.engine === 'browser' && cfg.commands) text = applyCommands(text); captureCb(text); return; }
     var f = target;
     if (!f || !document.contains(f)) return;
     if (cfg.engine === 'browser' && cfg.commands) text = applyCommands(text);
@@ -104,6 +106,7 @@
   }
 
   function say(t, cls) {
+    if (captureState) { captureState(t || '', cls || ''); return; }
     live.textContent = t || '';
     live.className = 'mic-live' + (cls ? ' ' + cls : '');
     live.hidden = !t;
@@ -116,6 +119,7 @@
   }
   function fail(t) {
     active = null; setOn(false);
+    if (captureState) { var cs = captureState; captureCb = null; captureState = null; cs(t, 'ko'); return; }
     say(t, 'ko');
     setTimeout(function () { if (!active) say(''); }, 6000);
   }
@@ -358,5 +362,17 @@
 
   build();
   renderSettings();
-  window.SociusDettatura = { toggle: toggle, get active() { return !!active; }, get config() { return cfg; }, insert: insert, _target: function (n) { target = n; } };
+  /* Dettatura non legata a un campo: ogni frase riconosciuta va a `onText` (serve a dettare una mappa). */
+  function capture(onText, onState) {
+    if (active) active.stop();
+    var go = function () {
+      captureCb = onText; captureState = onState || null; starting = true;
+      setTimeout(function () { starting = false; }, 1500);
+      if (cfg.engine === 'locale') startLocal(); else startBrowser();
+    };
+    if (!cfg.engine) choose(go); else go();
+  }
+  function stopCapture() { var a = active; captureCb = null; captureState = null; if (a) a.stop(); }
+
+  window.SociusDettatura = { capture: capture, stopCapture: stopCapture, get starting() { return starting; }, toggle: toggle, get active() { return !!active; }, get config() { return cfg; }, insert: insert, _target: function (n) { target = n; } };
 })();

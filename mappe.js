@@ -1,6 +1,9 @@
 /* Socius — Copyright © 2026 Paolo Benanti. Licenza PolyForm Noncommercial 1.0.0: uso commerciale vietato. Vedi LICENSE.md e NOTICE.md. */
-/* Socius — Mappe: mappe di idee, di concetti e di argomenti, scritte da tastiera, con la scaletta gemella,
-   i nodi ancorati alle fonti e i suggerimenti a margine. Ogni mappa è un file .canvas in Socius/mappe nel vault. */
+/* Socius — Mappe: mappe di idee, di concetti e di argomenti. Si costruiscono con il mouse (i «+» sul nodo,
+   la barretta, il menu del tasto destro) o da tastiera; hanno la scaletta gemella, quattro disposizioni,
+   etichette, segni, forme, sticker, riquadri e riepiloghi; i nodi si ancorano alle fonti.
+   Ogni mappa è un file .canvas: nel vault di Obsidian, in una cartella qualsiasi, oppure nel browser.
+   Importazione, esportazione, presentazione e mappa dal testo stanno in mappe-piu.js. */
 (function () {
   'use strict';
 
@@ -8,20 +11,115 @@
   if (!S || !M || !V || !document.getElementById('view-mappe')) return;
   var $ = function (id) { return document.getElementById(id); };
   var el = S.el;
+  var NS = 'http://www.w3.org/2000/svg';
 
   var KIND = { idee: 'Idee', concetti: 'Concetti', argomento: 'Argomento' };
-  var cur = null;          // { file, map, undo, redo, sel, zoom, px, py }
+  var MARKS = {
+    p1: { g: '1', c: 'rubric', t: 'Priorità alta' }, p2: { g: '2', c: 'warn', t: 'Priorità media' }, p3: { g: '3', c: 'lapis', t: 'Priorità bassa' },
+    stella: { g: '★', c: 'warn', t: 'Importante' }, bandiera: { g: '⚑', c: 'rubric', t: 'Da riprendere' }, dubbio: { g: '?', c: 'warn', t: 'Dubbio' },
+    idea: { g: '✦', c: 'lapis', t: 'Idea' }, attenzione: { g: '!', c: 'rubric', t: 'Attenzione' }, ok: { g: '✓', c: 'ok', t: 'Va bene' },
+    no: { g: '✕', c: 'ko', t: 'Da scartare' }, verificare: { g: '≟', c: 'warn', t: 'Da verificare' }, citare: { g: '❝', c: 'lapis', t: 'Da citare' }
+  };
+  var STICKERS = ['💡', '🧭', '📌', '🔑', '🎯', '⚖️', '🧩', '🔍', '📚', '📖', '✍️', '📝', '🗂️', '📎', '🧠', '💬', '❓', '❗', '⚠️', '✅', '❌', '⭐', '🔥', '🌱', '🌳', '🌊', '⛰️', '☀️', '🌙', '⏳',
+    '📅', '🏛️', '🏗️', '⚙️', '🤖', '🧪', '🔬', '🌍', '🕊️', '🤝', '👥', '🧑‍🏫', '🎓', '🎤', '🎧', '📣', '📈', '📉', '💶', '🚧', '🚀', '🏁', '♻️', '🔗', '🧵', '🪞', '🕯️', '🗝️'];
+  var NCOL = 8;
+  var THEMES = { carta: 'Carta: un solo inchiostro', rami: 'Un colore per ramo', pieno: 'Rami a tinta piena' };
+
+  var cur = null;          // { file, map, undo, redo, sel, zoom, px, py, focus, find, filterTag }
   var files = [];
   var saveTimer = null, editing = null, linking = null, lay = null, fitted = false, zot = undefined;
+  var clip = null, presenting = false;
+  var prefs = loadPrefs();
 
+  function loadPrefs() {
+    var p = {};
+    try { p = JSON.parse(localStorage.getItem('socius.mappe') || '{}') || {}; } catch (e) { p = {}; }
+    return { mini: p.mini !== false, live: p.live !== false, nosup: !!p.nosup, coach: p.coach !== false };
+  }
+  function savePrefs() { try { localStorage.setItem('socius.mappe', JSON.stringify(prefs)); } catch (e) { /* non conservate */ } }
   function msg(cls, text) { var m = $('m-msg'); m.className = 'progress ' + (cls || ''); m.textContent = text || ''; }
   function ownDocs() { return S.state.docs.filter(function (d) { return d.path.indexOf('Socius/') !== 0; }); }
   function shortText(t, n) { t = String(t).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t; }
 
+  // ------------------------------------------------------------------ dove stanno le mappe
+  /* Tre posti possibili: Socius/mappe nel vault di Obsidian, una cartella qualsiasi, l'archivio del browser. */
+  var store = { kind: '', dir: null, pending: false, label: '' };
+  function where() { try { return localStorage.getItem('socius.mappe.dove') || ''; } catch (e) { return ''; } }
+  function setWhere(k) { try { localStorage.setItem('socius.mappe.dove', k); } catch (e) { /* non conservato */ } }
+
+  async function storeInit() {
+    var pref = where();
+    await V.load();
+    store = { kind: '', dir: null, pending: false, label: '' };
+    if (pref === 'browser') { store.kind = 'browser'; store.label = 'nel browser'; return; }
+    if (pref === 'cartella') {
+      var h = null;
+      try { h = await S.kvGet('mappe-cartella'); } catch (e) { h = null; }
+      if (h) {
+        store.kind = 'cartella'; store.dir = h; store.label = 'nella cartella «' + h.name + '»';
+        var p = 'prompt';
+        try { p = await h.queryPermission({ mode: 'readwrite' }); } catch (e) { p = 'prompt'; }
+        store.pending = p !== 'granted';
+        return;
+      }
+    }
+    if (V.name) { store.kind = 'vault'; store.pending = !V.ready; store.label = 'nel vault «' + V.name + '»'; }
+  }
+  async function storeDir() { return store.kind === 'vault' ? V.dir('mappe', true) : store.dir; }
+  async function storeList() {
+    if (store.kind === 'browser') {
+      var all = (await S.kvGet('mappe-browser')) || {};
+      return Object.keys(all).map(function (k) { return { name: k, text: all[k].text, mtime: all[k].mtime }; });
+    }
+    return V.listFiles(await storeDir(), /\.canvas$/i);
+  }
+  async function storeWrite(name, text) {
+    if (store.kind === 'browser') { var all = (await S.kvGet('mappe-browser')) || {}; all[name] = { text: text, mtime: Date.now() }; await S.kvSet('mappe-browser', all); return; }
+    await V.writeNote(await storeDir(), name, text);
+  }
+  async function storeExists(name) {
+    if (store.kind === 'browser') { var all = (await S.kvGet('mappe-browser')) || {}; return !!all[name]; }
+    return V.exists(await storeDir(), name);
+  }
+
+  function setupCard() {
+    var box = $('m-setup');
+    box.textContent = '';
+    if (store.kind && !store.pending) { box.hidden = true; return false; }
+    box.hidden = false;
+    if (store.kind === 'vault' && store.pending) { V.setupCard(box, '', show); return true; }
+    if (store.kind === 'cartella' && store.pending) {
+      box.appendChild(el('p', null, 'Le mappe stanno nella cartella «' + store.dir.name + '». Il browser chiede di riconfermare l\'accesso.'));
+      var rb = el('button', null, 'Riconferma l\'accesso');
+      rb.onclick = async function () { try { await store.dir.requestPermission({ mode: 'readwrite' }); } catch (e) { /* negato */ } show(); };
+      box.appendChild(rb);
+      return true;
+    }
+    box.appendChild(el('h2', null, 'Dove tenere le mappe'));
+    box.appendChild(el('p', 'meta', 'Ogni mappa è un file .canvas, un formato aperto che anche Obsidian sa leggere. Scegli dove salvarle: si può cambiare in seguito dal menu «Vista».'));
+    var acts = el('div', 'actions');
+    if (S.canPick) {
+      var b1 = el('button', null, 'Nel vault di Obsidian');
+      b1.title = 'Nella cartella Socius/mappe del vault: le mappe stanno accanto a riflessioni e pezzi';
+      b1.onclick = async function () { if (V.name || await V.choose()) { setWhere('vault'); show(); } };
+      var b2 = el('button', 'ghost', 'In una cartella qualsiasi');
+      b2.onclick = async function () {
+        try { var h = await window.showDirectoryPicker({ mode: 'readwrite' }); await S.kvSet('mappe-cartella', h); setWhere('cartella'); show(); }
+        catch (e) { if (e && e.name !== 'AbortError') msg('ko', 'Cartella non scelta: ' + S.errText(e)); }
+      };
+      acts.appendChild(b1); acts.appendChild(b2);
+    }
+    var b3 = el('button', 'ghost', 'Nel browser');
+    b3.title = 'Senza cartelle: le mappe restano nell\'archivio di questo browser e si portano fuori con «Esporta»';
+    b3.onclick = function () { setWhere('browser'); show(); };
+    acts.appendChild(b3);
+    box.appendChild(acts);
+    return true;
+  }
+
   // ------------------------------------------------------------------ file
-  async function dir() { return V.dir('mappe', true); }
   async function refreshList(keep) {
-    try { files = await V.listFiles(await dir(), /\.canvas$/i); } catch (e) { files = []; }
+    try { files = await storeList(); } catch (e) { files = []; }
     files.sort(function (a, b) { return b.mtime - a.mtime; });
     var sel = $('m-file');
     sel.textContent = '';
@@ -31,11 +129,11 @@
   }
 
   function openMap(file, map) {
-    cur = { file: file, map: map, undo: [], redo: [], sel: map.root.id, zoom: 1, px: 40, py: 40 };
-    fitted = false; editing = null; linking = null;
+    cur = { file: file, map: map, undo: [], redo: [], sel: map.root.id, zoom: 1, px: 40, py: 40, focus: null, find: '', filterTag: null };
+    fitted = false; editing = null; linking = null; sizeCache = {}; liveCache = {};
     try { localStorage.setItem('socius.mappa', file); } catch (e) { /* non conservata */ }
     $('m-file').value = file;
-    $('m-kind').value = map.kind;
+    closeFind(true);
     render();
     requestAnimationFrame(function () { fit(); $('m-stage').focus(); });
   }
@@ -48,11 +146,11 @@
   }
 
   async function createMap(title, kind, ready) {
-    var d = await dir();
-    var base = V.safeName(title.replace(/…/g, '')), name = base + '.canvas', k = 2;
-    while (await V.exists(d, name)) { name = base + ' ' + k + '.canvas'; k++; }
+    var base = V.safeName(String(title).replace(/…/g, '')) || 'Mappa', name = base + '.canvas', k = 2;
+    while (await storeExists(name)) { name = base + ' ' + k + '.canvas'; k++; }
     var map = ready || M.newMap(title, kind);
-    cur = { file: name, map: map, undo: [], redo: [], sel: map.root.id, zoom: 1, px: 40, py: 40 };
+    cur = { file: name, map: map, undo: [], redo: [], sel: map.root.id, zoom: 1, px: 40, py: 40, focus: null, find: '', filterTag: null };
+    sizeCache = {};
     await save();
     await refreshList(name);
     openMap(name, map);
@@ -64,7 +162,7 @@
     var c = cur;
     try {
       var full = M.layout(c.map, measure, { all: true });
-      await V.writeNote(await dir(), c.file, JSON.stringify(M.toCanvas(c.map, full.pos), null, '\t'));
+      await storeWrite(c.file, JSON.stringify(M.toCanvas(c.map, full.pos), null, '\t'));
     } catch (e) { msg('ko', 'Mappa non salvata: ' + S.errText(e)); }
   }
   function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 700); }
@@ -83,33 +181,83 @@
   }
   function undo() { if (!cur || !cur.undo.length) return; cur.redo.push(snapshot()); var s = cur.undo.pop(); cur.map = s.map; cur.sel = s.sel; render(); scheduleSave(); }
   function redo() { if (!cur || !cur.redo.length) return; cur.undo.push(snapshot()); var s = cur.redo.pop(); cur.map = s.map; cur.sel = s.sel; render(); scheduleSave(); }
+  function node(id) { var f = M.find(cur.map, id); return f ? f.node : null; }
+  function edit(id, fn) { return change(function (m) { var f = M.find(m, id); if (f) fn(f.node, f, m); }); }
 
-  // ------------------------------------------------------------------ disegno della mappa
-  function nodeEl(n, depth) {
-    var d = el('div', 'mnode' + (depth === 0 ? ' root' : '') + (n.role ? ' role-' + n.role : '') + (n.proposed ? ' proposed' : '') + (n.ref ? ' has-ref' : ''));
+  // ------------------------------------------------------------------ che cosa si vede
+  function scope() { var f = cur.focus ? M.find(cur.map, cur.focus) : null; if (!f) cur.focus = null; return f ? f.node : cur.map.root; }
+  function visibleNodes() {
+    var out = [];
+    (function rec(n, parent, depth) {
+      out.push({ node: n, parent: parent, depth: depth });
+      if (!n.collapsed || depth === 0) n.children.forEach(function (c) { rec(c, n, depth + 1); });
+    })(scope(), null, 0);
+    return out;
+  }
+  /* Il colore di un nodo: il suo, altrimenti quello dell'antenato più vicino, altrimenti quello del ramo secondo il tema. */
+  function colorMap() {
+    var out = {}, theme = cur.map.theme || 'carta';
+    (function rec(n, inherited, depth, index) {
+      var c = n.color != null ? n.color : inherited;
+      if (c == null && depth === 1 && theme !== 'carta') c = index % NCOL;
+      if (c != null && depth > 0) out[n.id] = c;
+      n.children.forEach(function (k, i) { rec(k, depth === 0 ? null : c, depth + 1, i); });
+    })(cur.map.root, null, 0, 0);
+    return out;
+  }
+  function supportsOf(n) { return (n.ref ? 1 : 0) + n.children.filter(function (c) { return c.ref && !c.proposed; }).length; }
+  function tagOf(id) { return (cur.map.tags || []).filter(function (t) { return t.id === id; })[0] || null; }
+
+  // ------------------------------------------------------------------ disegno di un nodo
+  function nodeEl(n, depth, color) {
+    var isRoot = n.id === cur.map.root.id;
+    var theme = cur.map.theme || 'carta';
+    var cls = 'mnode' + (isRoot ? ' root' : depth === 0 ? ' froot' : '') + (n.role ? ' role-' + n.role : '') + (n.proposed ? ' proposed' : '') + (n.ref ? ' has-ref' : '') +
+      (n.shape ? ' shape-' + n.shape : '') + (color != null ? ' tinted' + (theme === 'pieno' || n.shape === 'rombo' || n.shape === 'esagono' || n.shape === 'nota' ? ' filled' : '') : '');
+    var d = el('div', cls);
     d.dataset.id = n.id;
-    if (n.role && n.role !== 'tesi' || (n.role === 'tesi' && depth === 0 && cur.map.kind === 'argomento')) d.appendChild(el('div', 'mrole', M.ROLE[n.role]));
-    d.appendChild(el('div', 'mtext', n.text));
-    if (n.ref || n.note) {
+    if (color != null) d.style.setProperty('--c', 'var(--b' + color + ')');
+    if (n.image && n.image.data) {
+      var img = document.createElement('img'); img.className = 'mimg'; img.src = n.image.data; img.alt = '';
+      img.width = Math.min(220, n.image.w || 220); img.height = Math.round((n.image.h || 140) * (img.width / (n.image.w || 220)));
+      img.draggable = false;
+      d.appendChild(img);
+    }
+    var row = el('div', 'mrow');
+    if (n.sticker) row.appendChild(el('span', 'msticker', n.sticker));
+    var main = el('div', 'mmain');
+    if (n.role && (n.role !== 'tesi' || (isRoot && cur.map.kind === 'argomento'))) main.appendChild(el('div', 'mrole', M.ROLE[n.role]));
+    var line = el('div', 'mline');
+    if (n.task) {
+      var tk = el('button', 'mtask' + (n.task === 'done' ? ' done' : ''), n.task === 'done' ? '✓' : '');
+      tk.title = n.task === 'done' ? 'Fatto: premi per riaprire' : 'Da fare: premi quando è fatto';
+      tk.onclick = function (ev) { ev.stopPropagation(); edit(n.id, function (x) { x.task = x.task === 'done' ? 'todo' : 'done'; }); };
+      line.appendChild(tk);
+    }
+    (n.marks || []).forEach(function (k) { var mk = MARKS[k]; if (!mk) return; var b = el('span', 'mmark c-' + mk.c, mk.g); b.title = mk.t; line.appendChild(b); });
+    line.appendChild(el('div', 'mtext' + (n.task === 'done' ? ' done' : ''), n.text));
+    main.appendChild(line);
+    if (n.tags && n.tags.length) {
+      var tg = el('div', 'mtags');
+      n.tags.forEach(function (id) { var t = tagOf(id); if (!t) return; var c = el('span', 'mtag', t.name); c.style.setProperty('--c', 'var(--b' + (t.color % NCOL) + ')'); tg.appendChild(c); });
+      if (tg.children.length) main.appendChild(tg);
+    }
+    var sup = supportsOf(n);
+    if (n.ref || n.note || (sup && !n.ref)) {
       var meta = el('div', 'mmeta');
       if (n.ref) { var r = el('button', 'mref', M.refLabel(n.ref)); r.title = 'Apri la fonte nel margine'; r.onclick = function (ev) { ev.stopPropagation(); openRef(n); }; meta.appendChild(r); }
       if (n.note) { var nt = el('span', 'mnote', 'nota'); nt.title = n.note; meta.appendChild(nt); }
-      d.appendChild(meta);
+      if (sup && !n.ref) { var sc = el('span', 'msup', sup === 1 ? '1 appoggio' : sup + ' appoggi'); sc.title = 'Rami di questo nodo ancorati a una fonte'; meta.appendChild(sc); }
+      main.appendChild(meta);
     }
+    row.appendChild(main);
+    d.appendChild(row);
     if (n.proposed) {
       var pr = el('div', 'mprop');
       var ok = el('button', 'small', 'Accetta'), no = el('button', 'ghost small', 'Scarta');
-      ok.onclick = function (ev) { ev.stopPropagation(); change(function (m) { delete M.find(m, n.id).node.proposed; }); };
+      ok.onclick = function (ev) { ev.stopPropagation(); edit(n.id, function (x) { delete x.proposed; }); };
       no.onclick = function (ev) { ev.stopPropagation(); change(function (m) { var nx = M.remove(m, n.id); cur.sel = nx ? nx.id : m.root.id; }); };
       pr.appendChild(ok); pr.appendChild(no); d.appendChild(pr);
-    }
-    if (n.children.length) {
-      var hidden = 0;
-      if (n.collapsed) (function rec(x) { x.children.forEach(function (c) { hidden++; rec(c); }); })(n);
-      var f = el('button', 'mfold', n.collapsed ? '+' + hidden : '−');
-      f.title = n.collapsed ? 'Apri il ramo' : 'Chiudi il ramo';
-      f.onclick = function (ev) { ev.stopPropagation(); cur.sel = n.id; change(function (m) { var x = M.find(m, n.id).node; x.collapsed = !x.collapsed; }); };
-      d.appendChild(f);
     }
     return d;
   }
@@ -117,10 +265,10 @@
   var meter = null, sizeCache = {};
   /* Misura di un nodo anche quando non è sullo schermo (serve per salvare i rami chiusi). */
   function measure(n) {
-    var key = [n.text, n.role || '', n.note ? 1 : 0, n.ref ? M.refLabel(n.ref) : '', n.proposed ? 1 : 0, n.id === cur.map.root.id ? 'r' : ''].join('\u0001');
+    var key = JSON.stringify([n.text, n.role, n.note ? 1 : 0, n.ref ? M.refLabel(n.ref) : '', n.proposed ? 1 : 0, n.id === cur.map.root.id, n.shape, n.sticker, n.task, n.marks, n.tags, n.image ? n.image.w + 'x' + n.image.h : '', supportsOf(n), (cur.map.tags || []).map(function (t) { return t.name; })]);
     if (sizeCache[key]) return sizeCache[key];
     if (!meter) { meter = el('div', 'mmeter'); $('m-nodes').parentNode.appendChild(meter); }
-    var d = nodeEl(n, n.id === cur.map.root.id ? 0 : 1);
+    var d = nodeEl(n, n.id === cur.map.root.id ? 0 : 1, null);
     meter.appendChild(d);
     var m = { w: d.offsetWidth, h: d.offsetHeight };
     meter.removeChild(d);
@@ -128,69 +276,226 @@
     return m;
   }
 
+  /* La linea che unisce un nodo al nodo da cui nasce, secondo la disposizione. Restituisce { d, mx, my }. */
+  function edgeGeom(a, b) {
+    var x1, y1, x2, y2, d;
+    if (b.dir === 'l') { x1 = a.x; y1 = a.y + a.h / 2; x2 = b.x + b.w; y2 = b.y + b.h / 2; var m1 = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m1 + ' ' + y1 + ' ' + m1 + ' ' + y2 + ' ' + x2 + ' ' + y2; }
+    else if (b.dir === 'd') { x1 = a.x + a.w / 2; y1 = a.y + a.h; x2 = b.x + b.w / 2; y2 = b.y; var m2 = (y1 + y2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + m2 + ' ' + x2 + ' ' + m2 + ' ' + x2 + ' ' + y2; }
+    else if (b.dir === 'time') { x1 = a.x + a.w; y1 = a.y + a.h / 2; x2 = b.x; y2 = b.y + b.h / 2; d = 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2; }
+    else if (b.dir === 'list') { x1 = a.x + 10; y1 = a.y + a.h; x2 = b.x; y2 = b.y + b.h / 2; d = 'M' + x1 + ' ' + y1 + ' V' + (y2 - 6) + ' Q' + x1 + ' ' + y2 + ' ' + (x1 + 6) + ' ' + y2 + ' H' + x2; return { d: d, mx: x1, my: (y1 + y2) / 2 }; }
+    else { x1 = a.x + a.w; y1 = a.y + a.h / 2; x2 = b.x; y2 = b.y + b.h / 2; var m3 = (x1 + x2) / 2; d = 'M' + x1 + ' ' + y1 + ' C' + m3 + ' ' + y1 + ' ' + m3 + ' ' + y2 + ' ' + x2 + ' ' + y2; }
+    return { d: d, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+  }
+  function crossGeom(a, b) {
+    var ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2;
+    var x1, y1, x2, y2;
+    if (Math.abs(by - ay) > Math.abs(bx - ax) * 0.6) { x1 = ax; x2 = bx; y1 = by > ay ? a.y + a.h : a.y; y2 = by > ay ? b.y : b.y + b.h; }
+    else { y1 = ay; y2 = by; x1 = bx > ax ? a.x + a.w : a.x; x2 = bx > ax ? b.x : b.x + b.w; }
+    var bend = Math.max(36, Math.hypot(x2 - x1, y2 - y1) / 4);
+    var nx = -(y2 - y1), ny = x2 - x1, len = Math.hypot(nx, ny) || 1;
+    var cx = (x1 + x2) / 2 + nx / len * bend, cy = (y1 + y2) / 2 + ny / len * bend;
+    return { d: 'M' + x1 + ' ' + y1 + ' Q' + cx + ' ' + cy + ' ' + x2 + ' ' + y2, mx: (x1 + 2 * cx + x2) / 4, my: (y1 + 2 * cy + y2) / 4 };
+  }
+
+  // ------------------------------------------------------------------ disegno della mappa
   function render() {
     var empty = !cur;
     $('m-body').hidden = empty;
     $('m-tools').hidden = empty;
+    $('m-empty').hidden = !empty;
     if (empty) return;
     var map = cur.map;
     if (!M.find(map, cur.sel)) cur.sel = map.root.id;
-    var vis = M.visible(map);
+    var vis = visibleNodes();
+    if (!vis.some(function (v) { return v.node.id === cur.sel; })) cur.sel = vis[0].node.id;
+    var colors = colorMap();
     var box = $('m-nodes');
     box.textContent = '';
     var els = {}, sizes = {};
-    vis.forEach(function (v) { var d = nodeEl(v.node, v.depth); d.style.visibility = 'hidden'; box.appendChild(d); els[v.node.id] = d; });
+    vis.forEach(function (v) { var d = nodeEl(v.node, v.depth, colors[v.node.id]); d.style.visibility = 'hidden'; box.appendChild(d); els[v.node.id] = d; });
     vis.forEach(function (v) { var d = els[v.node.id]; sizes[v.node.id] = { w: d.offsetWidth, h: d.offsetHeight }; });
-    lay = M.layout(map, function (n) { return sizes[n.id] || { w: 120, h: 40 }; });
+    lay = M.layout(map, function (n) { return sizes[n.id] || { w: 120, h: 40 }; }, { root: scope() });
+    var hits = matchSet();
     vis.forEach(function (v) {
-      var d = els[v.node.id], p = lay.pos[v.node.id];
+      var d = els[v.node.id], p = lay.pos[v.node.id], n = v.node;
       d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.visibility = '';
-      if (v.node.id === cur.sel) d.classList.add('sel');
+      if (n.id === cur.sel) d.classList.add('sel');
       if (linking) d.classList.add('linkable');
+      if (hits && !hits[n.id]) d.classList.add('dim');
+      if (hits && hits[n.id] && cur.find) d.classList.add('hit');
+      if (prefs.nosup && v.depth > 0 && !n.proposed && n.role !== 'appoggio' && !supportsOf(n)) d.classList.add('nosup');
+      if (n.children.length && v.depth > 0) {
+        var hidden = 0;
+        if (n.collapsed) (function rec(x) { x.children.forEach(function (c) { hidden++; rec(c); }); })(n);
+        var f = el('button', 'mfold f-' + p.dir, n.collapsed ? '+' + hidden : '−');
+        f.title = n.collapsed ? 'Apri il ramo' : 'Chiudi il ramo';
+        f.onclick = function (ev) { ev.stopPropagation(); cur.sel = n.id; edit(n.id, function (x) { x.collapsed = !x.collapsed; }); };
+        d.appendChild(f);
+      }
     });
 
+    var svg = $('m-edges'), over = $('m-over');
+    svg.textContent = ''; over.textContent = '';
+    var bounds = { x1: 0, y1: 0, x2: lay.width, y2: lay.height };
+    function grow(x1, y1, x2, y2) { bounds.x1 = Math.min(bounds.x1, x1); bounds.y1 = Math.min(bounds.y1, y1); bounds.x2 = Math.max(bounds.x2, x2); bounds.y2 = Math.max(bounds.y2, y2); }
+    function path(d, cls, color) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); if (color != null) p.style.setProperty('--c', 'var(--b' + color + ')'); svg.appendChild(p); return p; }
+    function label(x, y, text, cls) { var t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('class', cls); t.setAttribute('text-anchor', 'middle'); t.textContent = text; svg.appendChild(t); return t; }
+
+    // riquadri attorno ai rami
+    vis.forEach(function (v) {
+      var n = v.node;
+      if (!n.boundary || v.depth === 0) return;
+      var b = M.bbox(n, lay.pos, true);
+      if (!b) return;
+      var r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', b.x1 - 10); r.setAttribute('y', b.y1 - 10); r.setAttribute('width', b.x2 - b.x1 + 20); r.setAttribute('height', b.y2 - b.y1 + 20); r.setAttribute('rx', 10);
+      r.setAttribute('class', 'mbound' + (colors[n.id] != null ? ' tinted' : ''));
+      if (colors[n.id] != null) r.style.setProperty('--c', 'var(--b' + colors[n.id] + ')');
+      svg.appendChild(r);
+      if (n.boundary.label) { var bt = label(b.x1 - 2, b.y1 - 15, n.boundary.label, 'mbound-label'); bt.setAttribute('text-anchor', 'start'); }
+      grow(b.x1 - 12, b.y1 - 30, b.x2 + 12, b.y2 + 12);
+    });
     // rami
-    var svg = $('m-edges');
-    var NS = 'http://www.w3.org/2000/svg';
-    svg.textContent = '';
-    svg.setAttribute('width', lay.width + 400); svg.setAttribute('height', lay.height + 200);
-    function path(d, cls) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); svg.appendChild(p); return p; }
-    function label(x, y, text, cls) { var t = document.createElementNS(NS, 'text'); t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('class', cls); t.setAttribute('text-anchor', 'middle'); t.textContent = text; svg.appendChild(t); }
     vis.forEach(function (v) {
       if (!v.parent) return;
-      var a = lay.pos[v.parent.id], b = lay.pos[v.node.id];
-      var x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2, mx = (x1 + x2) / 2;
-      path('M' + x1 + ' ' + y1 + ' C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2, 'medge' + (v.node.role ? ' role-' + v.node.role : '') + (v.node.proposed ? ' proposed' : ''));
-      if (v.node.link) label(mx, (y1 + y2) / 2 - 5, v.node.link, 'mlabel');
+      var n = v.node, b = lay.pos[n.id], a = lay.pos[b.from] || lay.pos[v.parent.id];
+      var g = edgeGeom(a, b);
+      path(g.d, 'medge' + (n.role ? ' role-' + n.role : '') + (n.proposed ? ' proposed' : '') + (colors[n.id] != null ? ' tinted' : '') + (hits && !hits[n.id] ? ' dim' : ''), colors[n.id]);
+      var hit = path(g.d, 'mhit'); hit.dataset.edge = n.id;
+      hit.appendChild(document.createElementNS(NS, 'title')).textContent = n.link ? 'Premi per cambiare il nome del legame' : 'Premi per dare un nome a questo legame';
+      if (n.link) label(g.mx, g.my - 5, n.link, 'mlabel');
     });
     (map.cross || []).forEach(function (x) {
       var a = lay.pos[x.from], b = lay.pos[x.to];
       if (!a || !b) return;
-      var x1 = a.x + a.w / 2, y1 = a.y + (b.y > a.y ? a.h : 0), x2 = b.x + b.w / 2, y2 = b.y + (b.y > a.y ? 0 : b.h);
-      var bend = Math.max(40, Math.abs(x2 - x1) / 3);
-      path('M' + x1 + ' ' + y1 + ' C' + (x1 + bend) + ' ' + (y1 + (y2 - y1) / 2) + ' ' + (x2 + bend) + ' ' + (y1 + (y2 - y1) / 2) + ' ' + x2 + ' ' + y2, 'mcross');
-      if (x.label) label((x1 + x2) / 2 + bend * 0.75, (y1 + y2) / 2, x.label, 'mlabel cross');
+      var g = crossGeom(a, b);
+      var pth = path(g.d, 'mcross'); pth.setAttribute('marker-end', 'url(#m-arrow)');
+      var hit = path(g.d, 'mhit'); hit.dataset.cross = x.id;
+      hit.appendChild(document.createElementNS(NS, 'title')).textContent = 'Premi per dare un nome al legame; tasto destro per toglierlo';
+      if (x.label) label(g.mx, g.my - 4, x.label, 'mlabel cross');
     });
+    var defs = document.createElementNS(NS, 'defs');
+    defs.innerHTML = '<marker id="m-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="marrow"/></marker>';
+    svg.appendChild(defs);
+    // riepiloghi: una graffa sul lato esterno dei rami, con il testo accanto
+    vis.forEach(function (v) {
+      var n = v.node;
+      if (!n.summary || n.collapsed && v.depth > 0 || !n.children.length) return;
+      var b = M.bbox(n, lay.pos, false);
+      if (!b) return;
+      var dir = (lay.pos[n.children[0].id] || {}).dir || 'r';
+      var box2 = el('div', 'msum', n.summary);
+      box2.dataset.sum = n.id; box2.title = 'Riepilogo del ramo: doppio clic per cambiarlo';
+      over.appendChild(box2);
+      var w = box2.offsetWidth, h = box2.offsetHeight, my = (b.y1 + b.y2) / 2, mxx = (b.x1 + b.x2) / 2;
+      if (dir === 'd' || dir === 'list') {
+        var y = b.y2 + 10;
+        path('M' + b.x1 + ' ' + y + ' q0 9 9 9 H' + (mxx - 9) + ' q9 0 9 9 q0 -9 9 -9 H' + (b.x2 - 9) + ' q9 0 9 -9', 'msum-line');
+        box2.style.left = (mxx - w / 2) + 'px'; box2.style.top = (y + 22) + 'px';
+        grow(mxx - w / 2, b.y1, mxx + w / 2, y + 22 + h);
+      } else if (dir === 'l') {
+        var xl = b.x1 - 10;
+        path('M' + xl + ' ' + b.y1 + ' q-9 0 -9 9 V' + (my - 9) + ' q0 9 -9 9 q9 0 9 9 V' + (b.y2 - 9) + ' q0 9 9 9', 'msum-line');
+        box2.style.left = (xl - 24 - w) + 'px'; box2.style.top = (my - h / 2) + 'px';
+        grow(xl - 24 - w, my - h / 2, b.x2, my + h / 2);
+      } else {
+        var xr = b.x2 + 10;
+        path('M' + xr + ' ' + b.y1 + ' q9 0 9 9 V' + (my - 9) + ' q0 9 9 9 q-9 0 -9 9 V' + (b.y2 - 9) + ' q0 9 -9 9', 'msum-line');
+        box2.style.left = (xr + 24) + 'px'; box2.style.top = (my - h / 2) + 'px';
+        grow(b.x1, my - h / 2, xr + 24 + w, my + h / 2);
+      }
+    });
+    lay.bounds = bounds;
+    drawHandles();
     applyView();
     renderOutline();
     renderSide();
-    $('m-count').textContent = S.plural(M.count(map), 'nodo', 'nodi') + ', ' + KIND[map.kind].toLowerCase();
+    renderCrumb();
+    renderCoach();
+    $('m-count').textContent = S.plural(M.count(map), 'nodo', 'nodi') + ' · ' + store.label;
     $('m-kind').value = map.kind;
+    $('m-layout').value = map.layout || 'destra';
+  }
+
+  /* I «+» del nodo scelto e la maniglia per collegarlo a un altro. */
+  function drawHandles() {
+    var over = $('m-over');
+    Array.prototype.forEach.call(over.querySelectorAll('.mhandle'), function (h) { h.remove(); });
+    if (!cur || editing || presenting || linking) return;
+    var p = lay.pos[cur.sel];
+    if (!p) return;
+    var n = node(cur.sel), isTop = cur.sel === scope().id;
+    var mode = lay.layout;
+    function handle(cls, text, title, x, y, fn) {
+      var b = el('button', 'mhandle ' + cls, text); b.type = 'button'; b.title = title;
+      b.style.left = x + 'px'; b.style.top = y + 'px';
+      if (fn) b.onclick = function (ev) { ev.stopPropagation(); fn(); };
+      over.appendChild(b);
+      return b;
+    }
+    var cy = p.y + p.h / 2 - 11, cx = p.x + p.w / 2 - 11;
+    var gap = n.children.length && !isTop ? 26 : 10;
+    // figlio: dalla parte in cui crescono i rami
+    var kidDir = isTop ? (mode === 'basso' ? 'd' : 'r') : (p.dir === 'time' ? 'list' : p.dir);
+    if (kidDir === 'd' || kidDir === 'list') handle('child', '+', 'Nuovo ramo figlio (Tab)', kidDir === 'list' ? p.x + 4 : cx, p.y + p.h + (kidDir === 'list' ? 6 : gap), newChild);
+    else if (kidDir === 'l') handle('child', '+', 'Nuovo ramo figlio (Tab)', p.x - 22 - gap, cy, newChild);
+    else handle('child', '+', 'Nuovo ramo figlio (Tab)', p.x + p.w + gap, cy, newChild);
+    // fratello
+    if (!isTop) {
+      if (p.dir === 'd' || p.dir === 'time') handle('sib', '+', 'Nuovo ramo fratello (Invio)', p.x + p.w + 8, cy, newSibling);
+      else handle('sib', '+', 'Nuovo ramo fratello (Invio)', cx + (kidDir === 'list' ? 30 : 0), p.y + p.h + 7, newSibling);
+    }
+    // collegamento: si trascina fino a un altro nodo
+    var lk = handle('link', '', 'Trascina fino a un altro nodo per collegarli', p.x + p.w - 8, p.y - 15, null);
+    lk.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 12c2-6 6-8 10-8"/><path d="M9 3.5h4.5V8"/></svg>';
+    lk.addEventListener('pointerdown', startLinkDrag);
+  }
+
+  function startLinkDrag(ev) {
+    ev.preventDefault(); ev.stopPropagation();
+    var from = cur.sel, p = lay.pos[from];
+    var svg = $('m-edges'), st = $('m-stage').getBoundingClientRect();
+    var line = document.createElementNS(NS, 'path'); line.setAttribute('class', 'mcross rubber'); svg.appendChild(line);
+    var target = null;
+    function world(e) { return { x: (e.clientX - st.left - cur.px) / cur.zoom, y: (e.clientY - st.top - cur.py) / cur.zoom }; }
+    function move(e) {
+      var w = world(e);
+      line.setAttribute('d', 'M' + (p.x + p.w / 2) + ' ' + (p.y + p.h / 2) + ' L' + w.x + ' ' + w.y);
+      var under = document.elementFromPoint(e.clientX, e.clientY);
+      var t = under && under.closest ? under.closest('.mnode') : null;
+      if (target && target !== t) target.classList.remove('drop');
+      target = t && t.dataset.id !== from ? t : null;
+      if (target) target.classList.add('drop');
+    }
+    function up() {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      line.remove();
+      if (!target) return;
+      var to = target.dataset.id, id = 'x' + M.uid();
+      change(function (m) { m.cross.push({ id: id, from: from, to: to, label: '' }); });
+      editCross(id);
+    }
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   }
 
   // ------------------------------------------------------------------ vista: spostamento e ingrandimento
-  function applyView() { $('m-world').style.transform = 'translate(' + cur.px + 'px,' + cur.py + 'px) scale(' + cur.zoom + ')'; }
-  function fit() {
-    if (!cur || !lay) return;
-    var st = $('m-stage'), w = st.clientWidth, h = st.clientHeight;
-    if (!w || !h) return;
-    var z = Math.min(1.15, Math.min((w - 80) / Math.max(1, lay.width), (h - 80) / Math.max(1, lay.height)));
-    cur.zoom = Math.max(0.25, z);
-    cur.px = Math.max(30, (w - lay.width * cur.zoom) / 2);
-    cur.py = (h - lay.height * cur.zoom) / 2;
-    fitted = true;
-    applyView();
+  function applyView() {
+    $('m-world').style.transform = 'translate(' + cur.px + 'px,' + cur.py + 'px) scale(' + cur.zoom + ')';
+    placeFloat();
+    drawMini();
   }
+  function fitTo(b, maxZoom) {
+    var st = $('m-stage'), w = st.clientWidth, h = st.clientHeight;
+    if (!w || !h) return false;
+    var bw = Math.max(1, b.x2 - b.x1), bh = Math.max(1, b.y2 - b.y1);
+    var z = Math.min(maxZoom || 1.15, Math.min((w - 90) / bw, (h - 110) / bh));
+    cur.zoom = Math.max(0.2, z);
+    cur.px = (w - bw * cur.zoom) / 2 - b.x1 * cur.zoom;
+    cur.py = (h - bh * cur.zoom) / 2 - b.y1 * cur.zoom + 8;
+    applyView();
+    return true;
+  }
+  function fit() { if (!cur || !lay) return; if (fitTo(lay.bounds || { x1: 0, y1: 0, x2: lay.width, y2: lay.height })) fitted = true; }
   function zoomAt(f, cx, cy) {
     var st = $('m-stage').getBoundingClientRect();
     if (cx == null) { cx = st.width / 2; cy = st.height / 2; } else { cx -= st.left; cy -= st.top; }
@@ -203,20 +508,344 @@
   function reveal(id) {
     var p = lay && lay.pos[id];
     if (!p) return;
-    var st = $('m-stage'), w = st.clientWidth, h = st.clientHeight, z = cur.zoom, pad = 30;
+    var st = $('m-stage'), w = st.clientWidth, h = st.clientHeight, z = cur.zoom, pad = 46;
     var x1 = p.x * z + cur.px, y1 = p.y * z + cur.py, x2 = x1 + p.w * z, y2 = y1 + p.h * z;
     if (x1 < pad) cur.px += pad - x1; else if (x2 > w - pad) cur.px -= x2 - (w - pad);
-    if (y1 < pad) cur.py += pad - y1; else if (y2 > h - pad) cur.py -= y2 - (h - pad);
+    if (y1 < pad + 34) cur.py += pad + 34 - y1; else if (y2 > h - pad) cur.py -= y2 - (h - pad);
     applyView();
   }
   function select(id, focusStage) {
     if (!cur || !M.find(cur.map, id)) return;
+    if (!lay || !lay.pos[id]) { openTo(id); return; }
     cur.sel = id;
     Array.prototype.forEach.call($('m-nodes').children, function (d) { d.classList.toggle('sel', d.dataset.id === id); });
     Array.prototype.forEach.call($('m-outline').querySelectorAll('.orow'), function (d) { d.classList.toggle('sel', d.dataset.id === id); });
+    drawHandles();
     reveal(id);
     renderSide();
     if (focusStage) $('m-stage').focus();
+  }
+  /* Porta in vista un nodo nascosto da un ramo chiuso o dalla messa a fuoco. */
+  function openTo(id) {
+    var f = M.find(cur.map, id);
+    if (!f) return;
+    if (cur.focus && !M.isInside(cur.map, id, cur.focus)) cur.focus = null;
+    var p = f.parent;
+    while (p) { p.collapsed = false; var up = M.find(cur.map, p.id); p = up ? up.parent : null; }
+    cur.sel = id;
+    render(); reveal(id);
+  }
+
+  // ------------------------------------------------------------------ barretta del nodo scelto
+  /* La barretta del nodo scelto sta ferma in alto, al centro della mappa: così non copre i nodi vicini. */
+  function placeFloat() {
+    var fl = $('m-float');
+    fl.hidden = !cur || !lay || !!editing || presenting || !!linking || !lay.pos[cur.sel] || !$('m-find').hidden;
+  }
+  function buildFloat() {
+    var fl = $('m-float');
+    fl.textContent = '';
+    [['Scrivi', 'Cambia il testo del nodo (F2 o doppio clic)', function () { startEdit(cur.sel); }],
+     ['Stile', 'Forma e colore', function (b) { popStyle(b); }],
+     ['Etichette', 'Etichette colorate, per raggruppare e filtrare', function (b) { popTags(b); }],
+     ['Segni', 'Segni, compito, sticker', function (b) { popMarks(b); }],
+     ['Nota', 'Un appunto più lungo, che non sta nel nodo', function (b) { popNote(b); }],
+     ['Fonte', 'Ancora il nodo a un testo, a un\'opera, a una riflessione', function () { openPicker(); }],
+     ['Altro', 'Immagine, riquadro, riepilogo, messa a fuoco, copia, elimina', function (b) { popMenu(b, nodeMenu(cur.sel)); }]
+    ].forEach(function (a) {
+      var b = el('button', null, a[0]); b.type = 'button'; b.title = a[1];
+      b.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); ev.preventDefault(); });      // il fuoco resta sulla mappa
+      b.onclick = function (ev) { ev.stopPropagation(); a[2](b); };
+      fl.appendChild(b);
+    });
+  }
+
+  // ------------------------------------------------------------------ riquadri a comparsa e menu
+  var popEl = null;
+  function closePop() { if (popEl) { popEl.remove(); popEl = null; } }
+  function pop(anchor, build, at) {
+    closePop();
+    var p = el('div', 'mpop');
+    build(p);
+    document.body.appendChild(p);
+    var r = at || anchor.getBoundingClientRect();
+    var w = p.offsetWidth, h = p.offsetHeight;
+    var x = at ? at.x : r.left, y = at ? at.y : r.bottom + 6;
+    if (x + w > window.innerWidth - 8) x = window.innerWidth - w - 8;
+    if (y + h > window.innerHeight - 8) y = Math.max(8, (at ? at.y : r.top) - h - 6);
+    p.style.left = Math.max(8, x) + 'px'; p.style.top = y + 'px';
+    popEl = p;
+    return p;
+  }
+  document.addEventListener('pointerdown', function (ev) { if (popEl && !popEl.contains(ev.target)) closePop(); }, true);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && popEl) { ev.stopPropagation(); closePop(); $('m-stage').focus(); } }, true);
+
+  function popMenu(anchor, items, at) {
+    pop(anchor, function (p) {
+      p.classList.add('menu');
+      items.forEach(function (it) {
+        if (!it) { p.appendChild(el('hr')); return; }
+        var b = el('button', it.danger ? 'danger' : null);
+        b.appendChild(el('span', null, it.label));
+        if (it.key) b.appendChild(el('kbd', null, it.key));
+        b.disabled = !!it.off;
+        b.onclick = function () { closePop(); it.run(); };
+        p.appendChild(b);
+      });
+    }, at);
+  }
+
+  function askText(anchor, title, value, placeholder, done, at) {
+    var p = pop(anchor, function (box) {
+      box.classList.add('ask');
+      box.appendChild(el('div', 'meta', title));
+      var i = el('input'); i.type = 'text'; i.value = value || ''; i.placeholder = placeholder || ''; i.dataset.nomic = '';
+      var row = el('div', 'actions');
+      var ok = el('button', 'small', 'Va bene'), rm = el('button', 'ghost small', 'Togli');
+      ok.onclick = function () { closePop(); done(i.value.trim()); };
+      rm.onclick = function () { closePop(); done(null); };
+      i.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); ok.click(); } else if (ev.key === 'Escape') closePop(); });
+      row.appendChild(ok); if (value) row.appendChild(rm);
+      box.appendChild(i); box.appendChild(row);
+    }, at);
+    var inp = p.querySelector('input'); inp.focus(); inp.select();
+  }
+
+  function popStyle(anchor) {
+    var id = cur.sel, n = node(id);
+    pop(anchor, function (p) {
+      p.appendChild(el('div', 'meta', 'Forma'));
+      var g = el('div', 'mpop-grid shapes');
+      Object.keys(M.SHAPES).forEach(function (k) {
+        var b = el('button', 'shape-pick' + ((n.shape || 'rettangolo') === k ? ' on' : '')); b.title = M.SHAPES[k];
+        b.appendChild(el('span', 'shape-demo shape-' + k));
+        b.onclick = function () { closePop(); edit(id, function (x) { if (k === 'rettangolo') delete x.shape; else x.shape = k; }); };
+        g.appendChild(b);
+      });
+      p.appendChild(g);
+      p.appendChild(el('div', 'meta', 'Colore del ramo'));
+      var c = el('div', 'mpop-grid colors');
+      for (var i = 0; i < NCOL; i++) (function (i) {
+        var b = el('button', 'color-pick' + (n.color === i ? ' on' : '')); b.style.setProperty('--c', 'var(--b' + i + ')'); b.title = 'Colore ' + (i + 1);
+        b.onclick = function () { closePop(); edit(id, function (x) { x.color = i; }); };
+        c.appendChild(b);
+      })(i);
+      var none = el('button', 'color-pick none' + (n.color == null ? ' on' : ''), '×'); none.title = 'Nessun colore proprio: segue il ramo o il tema';
+      none.onclick = function () { closePop(); edit(id, function (x) { delete x.color; }); };
+      c.appendChild(none);
+      p.appendChild(c);
+      p.appendChild(el('div', 'meta', 'Il colore vale per il nodo e per i rami che ne nascono.'));
+    });
+  }
+
+  function popTags(anchor) {
+    var id = cur.sel;
+    pop(anchor, function (p) {
+      p.classList.add('tags');
+      function build() {
+        p.textContent = '';
+        var n = node(id), tags = cur.map.tags || [];
+        if (!tags.length) p.appendChild(el('div', 'meta', 'Un\'etichetta raggruppa nodi di rami diversi: «da verificare», «capitolo 2», «per la lezione».'));
+        tags.forEach(function (t) {
+          var row = el('label', 'tag-row');
+          var cb = el('input'); cb.type = 'checkbox'; cb.checked = (n.tags || []).indexOf(t.id) !== -1;
+          cb.onchange = function () { edit(id, function (x) { var a = (x.tags || []).filter(function (y) { return y !== t.id; }); if (cb.checked) a.push(t.id); if (a.length) x.tags = a; else delete x.tags; }); };
+          var chip = el('span', 'mtag', t.name); chip.style.setProperty('--c', 'var(--b' + (t.color % NCOL) + ')');
+          var eye = el('button', 'ghost small' + (cur.filterTag === t.id ? ' on' : ''), cur.filterTag === t.id ? 'In luce' : 'Metti in luce');
+          eye.type = 'button'; eye.title = 'Lascia in evidenza solo i nodi con questa etichetta';
+          eye.onclick = function (ev) { ev.preventDefault(); cur.filterTag = cur.filterTag === t.id ? null : t.id; render(); build(); };
+          var rm = el('button', 'ghost small', '×'); rm.type = 'button'; rm.title = 'Elimina l\'etichetta da tutta la mappa';
+          rm.onclick = function (ev) { ev.preventDefault(); change(function (m) { m.tags = (m.tags || []).filter(function (y) { return y.id !== t.id; }); M.walk(m, function (x) { if (x.tags) { x.tags = x.tags.filter(function (y) { return y !== t.id; }); if (!x.tags.length) delete x.tags; } }); if (cur.filterTag === t.id) cur.filterTag = null; }); build(); };
+          row.appendChild(cb); row.appendChild(chip); row.appendChild(eye); row.appendChild(rm);
+          p.appendChild(row);
+        });
+        var add = el('div', 'tag-new');
+        var i = el('input'); i.type = 'text'; i.placeholder = 'Nuova etichetta'; i.dataset.nomic = '';
+        var ok = el('button', 'small', 'Aggiungi');
+        function make() {
+          var name = i.value.trim(); if (!name) return;
+          change(function (m) {
+            m.tags = m.tags || [];
+            var t = m.tags.filter(function (y) { return y.name.toLowerCase() === name.toLowerCase(); })[0];
+            if (!t) { t = { id: 't' + M.uid().slice(0, 6), name: name, color: m.tags.length % NCOL }; m.tags.push(t); }
+            var x = M.find(m, id).node; x.tags = (x.tags || []).filter(function (y) { return y !== t.id; }).concat([t.id]);
+          });
+          build(); p.querySelector('.tag-new input').focus();
+        }
+        i.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); make(); } else if (ev.key === 'Escape') closePop(); });
+        ok.onclick = make;
+        add.appendChild(i); add.appendChild(ok); p.appendChild(add);
+      }
+      build();
+    });
+  }
+
+  function popMarks(anchor) {
+    var id = cur.sel;
+    pop(anchor, function (p) {
+      function build() {
+        p.textContent = '';
+        var n = node(id);
+        p.appendChild(el('div', 'meta', 'Segni'));
+        var g = el('div', 'mpop-grid marks');
+        Object.keys(MARKS).forEach(function (k) {
+          var mk = MARKS[k], on = (n.marks || []).indexOf(k) !== -1;
+          var b = el('button', 'mark-pick' + (on ? ' on' : '')); b.title = mk.t;
+          b.appendChild(el('span', 'mmark c-' + mk.c, mk.g));
+          b.onclick = function () { edit(id, function (x) { var a = (x.marks || []).filter(function (y) { return y !== k; }); if (!on) a.push(k); if (a.length) x.marks = a; else delete x.marks; }); build(); };
+          g.appendChild(b);
+        });
+        p.appendChild(g);
+        p.appendChild(el('div', 'meta', 'Compito'));
+        var seg = el('div', 'seg');
+        [['', 'Nessuno'], ['todo', 'Da fare'], ['done', 'Fatto']].forEach(function (o) {
+          var b = el('button', (n.task || '') === o[0] ? 'on' : '', o[1]);
+          b.onclick = function () { edit(id, function (x) { if (o[0]) x.task = o[0]; else delete x.task; }); build(); };
+          seg.appendChild(b);
+        });
+        p.appendChild(seg);
+        p.appendChild(el('div', 'meta', 'Sticker'));
+        var s = el('div', 'mpop-grid stickers');
+        STICKERS.forEach(function (e) {
+          var b = el('button', 'sticker-pick' + (n.sticker === e ? ' on' : ''), e);
+          b.onclick = function () { closePop(); edit(id, function (x) { if (x.sticker === e) delete x.sticker; else x.sticker = e; }); };
+          s.appendChild(b);
+        });
+        p.appendChild(s);
+        if (n.sticker) { var rm = el('button', 'ghost small', 'Togli lo sticker'); rm.onclick = function () { closePop(); edit(id, function (x) { delete x.sticker; }); }; p.appendChild(rm); }
+      }
+      build();
+    });
+  }
+
+  function popNote(anchor) {
+    var id = cur.sel, n = node(id);
+    var p = pop(anchor, function (box) {
+      box.classList.add('ask');
+      box.appendChild(el('div', 'meta', 'Nota del nodo'));
+      var ta = el('textarea'); ta.value = n.note || ''; ta.placeholder = 'Un appunto più lungo, che non sta nel nodo.';
+      ta.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Escape') closePop(); else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) ok.click(); });
+      var row = el('div', 'actions');
+      var ok = el('button', 'small', 'Va bene');
+      ok.onclick = function () { var v = ta.value.trim(); closePop(); edit(id, function (x) { if (v) x.note = v; else delete x.note; }); };
+      row.appendChild(ok); box.appendChild(ta); box.appendChild(row);
+    });
+    p.querySelector('textarea').focus();
+  }
+
+  function pickImage(id) {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = function () {
+      var f = inp.files[0]; if (!f) return;
+      var url = URL.createObjectURL(f), im = new Image();
+      im.onload = function () {
+        var max = 440, k = Math.min(1, max / Math.max(im.width, im.height));
+        var c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var data = c.toDataURL('image/jpeg', 0.8);
+        edit(id, function (x) { x.image = { data: data, w: Math.round(c.width / 2), h: Math.round(c.height / 2) }; });
+        msg('ok', 'Immagine aggiunta al nodo: è salvata dentro il file della mappa, rimpicciolita.');
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); msg('ko', 'Questo file non è un\'immagine leggibile.'); };
+      im.src = url;
+    };
+    inp.click();
+  }
+
+  function nodeMenu(id) {
+    var f = M.find(cur.map, id), n = f.node, isRoot = !f.parent;
+    var a = function () { return $('m-nodes').querySelector('.mnode[data-id="' + id + '"]') || $('m-stage'); };
+    return [
+      { label: 'Nuovo ramo figlio', key: 'Tab', run: function () { cur.sel = id; newChild(); } },
+      { label: 'Nuovo ramo fratello', key: 'Invio', off: isRoot, run: function () { cur.sel = id; newSibling(); } },
+      { label: 'Scrivi nel nodo', key: 'F2', run: function () { startEdit(id); } },
+      null,
+      { label: n.image ? 'Togli l\'immagine' : 'Immagine…', run: function () { if (n.image) edit(id, function (x) { delete x.image; }); else pickImage(id); } },
+      { label: n.boundary ? 'Togli il riquadro' : 'Riquadro attorno al ramo', off: isRoot, run: function () { if (n.boundary) edit(id, function (x) { delete x.boundary; }); else { edit(id, function (x) { x.boundary = { label: '' }; }); askText(a(), 'Titolo del riquadro (facoltativo)', '', 'che cosa tiene insieme', function (v) { if (v) edit(id, function (x) { x.boundary = { label: v }; }); }); } } },
+      { label: n.boundary ? 'Titolo del riquadro…' : null, run: function () { askText(a(), 'Titolo del riquadro', n.boundary.label, '', function (v) { edit(id, function (x) { x.boundary = { label: v || '' }; }); }); } },
+      { label: n.summary ? 'Cambia il riepilogo…' : 'Riepilogo del ramo…', off: !n.children.length, run: function () { askText(a(), 'Riepilogo: che cosa dicono insieme i rami di questo nodo', n.summary || '', 'in una frase', function (v) { edit(id, function (x) { if (v) x.summary = v; else delete x.summary; }); }); } },
+      { label: 'Collega a un altro nodo', run: function () { linking = id; msg('', 'Premi il nodo da collegare a «' + shortText(n.text, 40) + '». Esc per rinunciare.'); render(); $('m-stage').focus(); } },
+      null,
+      { label: cur.focus === id ? 'Torna a tutta la mappa' : 'Metti a fuoco questo ramo', off: isRoot && !cur.focus, run: function () { setFocus(cur.focus === id ? null : id); } },
+      { label: n.collapsed ? 'Apri il ramo' : 'Chiudi il ramo', key: 'Spazio', off: !n.children.length, run: function () { edit(id, function (x) { x.collapsed = !x.collapsed; }); } },
+      null,
+      { label: 'Copia il ramo', key: 'Ctrl C', run: function () { copyBranch(id, false); } },
+      { label: 'Taglia il ramo', key: 'Ctrl X', off: isRoot, run: function () { copyBranch(id, true); } },
+      { label: 'Incolla qui', key: 'Ctrl V', run: function () { cur.sel = id; pasteBranch(); } },
+      { label: 'Duplica', key: 'Ctrl D', off: isRoot, run: function () { duplicate(id); } },
+      null,
+      { label: 'Elimina il ramo', key: 'Canc', off: isRoot, danger: true, run: function () { change(function (m) { var nx = M.remove(m, id); cur.sel = nx ? nx.id : m.root.id; }); } }
+    ].filter(function (x) { return x === null || x.label; });
+  }
+  function stageMenu() {
+    var items = [
+      { label: 'Nuovo ramo dal centro', run: function () { cur.sel = scope().id; newChild(); } },
+      { label: 'Incolla', key: 'Ctrl V', run: pasteBranch },
+      null,
+      { label: 'Inquadra tutta la mappa', run: fit }
+    ];
+    if (cur.focus) items.push({ label: 'Torna a tutta la mappa', run: function () { setFocus(null); } });
+    items.push(null);
+    Object.keys(M.LAYOUTS).forEach(function (k) { items.push({ label: 'Disposizione: ' + M.LAYOUTS[k].toLowerCase(), off: (cur.map.layout || 'destra') === k, run: function () { setLayout(k); } }); });
+    return items;
+  }
+
+  // ------------------------------------------------------------------ copia, taglia, incolla, duplica
+  function reid(n) { n.id = M.uid(); n.children.forEach(reid); return n; }
+  function copyBranch(id, cut) {
+    var f = M.find(cur.map, id); if (!f) return;
+    clip = JSON.parse(JSON.stringify(f.node));
+    var text = M.toMarkdown({ root: { text: f.node.text, note: f.node.note, children: f.node.children }, tags: cur.map.tags });
+    try { navigator.clipboard.writeText(text); } catch (e) { /* resta la copia interna */ }
+    if (cut && f.parent) change(function (m) { var nx = M.remove(m, id); cur.sel = nx ? nx.id : m.root.id; });
+    msg('ok', cut ? 'Ramo tagliato: incollalo su un altro nodo.' : 'Ramo copiato; negli appunti c\'è anche come scaletta.');
+  }
+  async function pasteBranch() {
+    var id = cur.sel, sys = '';
+    try { sys = await navigator.clipboard.readText(); } catch (e) { sys = ''; }
+    var mine = clip && (!sys || sys.indexOf(clip.text.replace(/\s+/g, ' ').trim().slice(0, 40)) !== -1);
+    if (mine) {
+      var copy = reid(JSON.parse(JSON.stringify(clip)));
+      change(function (m) { var f = M.find(m, id); f.node.children.push(copy); f.node.collapsed = false; cur.sel = copy.id; });
+      reveal(cur.sel); return;
+    }
+    if (!sys.trim()) { msg('warnt', 'Negli appunti non c\'è testo da incollare.'); return; }
+    var got = M.fromOutlineText(sys, '\u0000');
+    var items = got.root.text === '\u0000' ? got.root.children : [got.root];
+    change(function (m) { var f = M.find(m, id); items.forEach(function (x) { f.node.children.push(x); }); f.node.collapsed = false; });
+    msg('ok', S.plural(items.length, 'ramo incollato', 'rami incollati') + ' dalla scaletta negli appunti.');
+  }
+  function duplicate(id) {
+    var f = M.find(cur.map, id); if (!f || !f.parent) return;
+    var copy = reid(JSON.parse(JSON.stringify(f.node)));
+    change(function (m) { var g = M.find(m, id); g.parent.children.splice(g.index + 1, 0, copy); cur.sel = copy.id; });
+  }
+
+  // ------------------------------------------------------------------ nomi dei legami, scritti sulla linea
+  function inlineInput(x, y, value, placeholder, done) {
+    var over = $('m-over');
+    var i = el('input', 'medge-input'); i.type = 'text'; i.value = value || ''; i.placeholder = placeholder; i.dataset.nomic = '';
+    i.style.left = x + 'px'; i.style.top = y + 'px';
+    over.appendChild(i);
+    var fin = false;
+    function finish(ok) { if (fin) return; fin = true; var v = i.value.trim(); i.remove(); if (ok) done(v); $('m-stage').focus(); }
+    i.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); finish(true); } else if (ev.key === 'Escape') finish(false); });
+    i.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); });
+    i.addEventListener('blur', function () { finish(true); });
+    i.focus(); i.select();
+  }
+  function editLink(id) {
+    var n = node(id), b = lay.pos[id]; if (!n || !b) return;
+    var f = M.find(cur.map, id), a = lay.pos[b.from] || lay.pos[f.parent.id];
+    var g = edgeGeom(a, b);
+    inlineInput(g.mx - 70, g.my - 16, n.link, 'presuppone, contraddice…', function (v) { if ((n.link || '') !== v) edit(id, function (x) { if (v) x.link = v; else delete x.link; }); });
+  }
+  function editCross(id) {
+    var c = (cur.map.cross || []).filter(function (y) { return y.id === id; })[0]; if (!c) return;
+    var a = lay.pos[c.from], b = lay.pos[c.to]; if (!a || !b) return;
+    var g = crossGeom(a, b);
+    inlineInput(g.mx - 70, g.my - 16, c.label, 'nome del legame', function (v) { if ((c.label || '') !== v) change(function (m) { m.cross.forEach(function (y) { if (y.id === id) y.label = v; }); }); });
   }
 
   // ------------------------------------------------------------------ scrittura del testo di un nodo
@@ -227,6 +856,7 @@
     var before = t.textContent;
     editing = id;
     d.classList.add('editing');
+    placeFloat(); drawHandles();
     t.contentEditable = 'plaintext-only';
     if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true';
     if (first != null) t.textContent = first;
@@ -265,34 +895,51 @@
     if (n) { reveal(n.id); startEdit(n.id, null, true); }
   }
   function newSibling() {
+    if (cur.sel === scope().id) return newChild();
     var n = change(function (m) { var x = M.addSibling(m, cur.sel, ''); cur.sel = x.id; return x; });
     if (n) { reveal(n.id); startEdit(n.id, null, true); }
   }
 
   // ------------------------------------------------------------------ tastiera sulla mappa
+  /* Con le frecce ci si muove nello spazio: verso il nodo più vicino nella direzione premuta. */
   function neighbour(dir) {
-    var f = M.find(cur.map, cur.sel);
-    if (!f) return null;
-    if (dir === 'left') return f.parent;
-    if (dir === 'right') { if (f.node.collapsed && f.node.children.length) { change(function (m) { M.find(m, f.node.id).node.collapsed = false; }); } return M.find(cur.map, cur.sel).node.children[0] || null; }
-    // su e giù: il nodo visibile più vicino in verticale alla stessa profondità, altrimenti il fratello
-    var vis = M.visible(cur.map).filter(function (v) { return v.depth === f.depth; });
-    var i = vis.map(function (v) { return v.node.id; }).indexOf(cur.sel);
-    return (vis[i + (dir === 'down' ? 1 : -1)] || {}).node || null;
+    var p = lay.pos[cur.sel]; if (!p) return null;
+    var cx = p.x + p.w / 2, cy = p.y + p.h / 2, best = null, bestScore = Infinity;
+    Object.keys(lay.pos).forEach(function (id) {
+      if (id === cur.sel) return;
+      var q = lay.pos[id], dx = q.x + q.w / 2 - cx, dy = q.y + q.h / 2 - cy;
+      var along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
+      var across = Math.abs(dir === 'left' || dir === 'right' ? dy : dx);
+      if (along <= 4) return;
+      var score = along + across * 2.4;
+      if (score < bestScore) { bestScore = score; best = id; }
+    });
+    var n = node(cur.sel);
+    if (!best && n.collapsed && n.children.length) { edit(cur.sel, function (x) { x.collapsed = false; }); return null; }
+    return best;
   }
 
   $('m-stage').addEventListener('keydown', function (ev) {
     if (!cur || editing) return;
-    var k = ev.key, mod = ev.ctrlKey || ev.metaKey;
+    if (ev.target !== $('m-stage')) return;
+    var k = ev.key, mod = ev.ctrlKey || ev.metaKey, low = k.toLowerCase();
+    if (presenting) return;
     if (linking && k === 'Escape') { linking = null; msg('', ''); render(); return; }
-    if (mod && k.toLowerCase() === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return; }
-    if (mod && k.toLowerCase() === 'y') { ev.preventDefault(); redo(); return; }
-    if (mod && k === 'Enter') { ev.preventDefault(); var n0 = M.find(cur.map, cur.sel).node; if (n0.ref) openRef(n0); return; }
+    if (k === 'Escape' && cur.focus) { setFocus(null); return; }
+    if (mod && low === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); return; }
+    if (mod && low === 'y') { ev.preventDefault(); redo(); return; }
+    if (mod && low === 'f') { ev.preventDefault(); openFind(); return; }
+    if (mod && low === 'c') { ev.preventDefault(); copyBranch(cur.sel, false); return; }
+    if (mod && low === 'x') { ev.preventDefault(); copyBranch(cur.sel, true); return; }
+    if (mod && low === 'v') { ev.preventDefault(); pasteBranch(); return; }
+    if (mod && low === 'd') { ev.preventDefault(); duplicate(cur.sel); return; }
+    if (mod && k === 'Enter') { ev.preventDefault(); var n0 = node(cur.sel); if (n0.ref) openRef(n0); return; }
     if (mod) return;
     if (k === 'Tab') { ev.preventDefault(); newChild(); return; }
     if (k === 'Enter') { ev.preventDefault(); newSibling(); return; }
     if (k === 'F2') { ev.preventDefault(); startEdit(cur.sel); return; }
-    if (k === ' ') { ev.preventDefault(); var f0 = M.find(cur.map, cur.sel); if (f0.node.children.length) change(function (m) { var x = M.find(m, cur.sel).node; x.collapsed = !x.collapsed; }); return; }
+    if (k === 'ContextMenu') { ev.preventDefault(); var d0 = $('m-nodes').querySelector('.mnode.sel'); if (d0) popMenu(d0, nodeMenu(cur.sel)); return; }
+    if (k === ' ') { ev.preventDefault(); if (node(cur.sel).children.length && cur.sel !== scope().id) edit(cur.sel, function (x) { x.collapsed = !x.collapsed; }); return; }
     if (k === 'Delete' || k === 'Backspace') { ev.preventDefault(); if (cur.sel !== cur.map.root.id) change(function (m) { var nx = M.remove(m, cur.sel); cur.sel = nx ? nx.id : m.root.id; }); return; }
     if (k.indexOf('Arrow') === 0) {
       ev.preventDefault();
@@ -301,7 +948,7 @@
         var id = cur.sel;
         change(function (m) { if (dir === 'up') M.moveBy(m, id, -1); else if (dir === 'down') M.moveBy(m, id, 1); else if (dir === 'left') M.outdent(m, id); else M.indent(m, id); });
         reveal(id);
-      } else { var nb = neighbour(dir); if (nb) select(nb.id); }
+      } else { var nb = neighbour(dir); if (nb) select(nb); }
       return;
     }
     if (k.length === 1 && !ev.altKey) { ev.preventDefault(); startEdit(cur.sel, k); }
@@ -309,21 +956,25 @@
 
   // ------------------------------------------------------------------ puntatore: scelta, trascinamento, spostamento della vista
   $('m-stage').addEventListener('pointerdown', function (ev) {
-    if (!cur || editing || ev.button !== 0) return;
-    if (ev.target.closest('button')) return;
+    if (!cur || editing || ev.button !== 0 || presenting) return;
+    if (ev.target.closest('button, input, .map-find, .map-crumb, .map-coach, .map-play, .msum, canvas')) return;
+    var edge = ev.target.closest && ev.target.closest('.mhit');
+    if (edge) { ev.preventDefault(); if (edge.dataset.edge) editLink(edge.dataset.edge); else editCross(edge.dataset.cross); return; }
     var nd = ev.target.closest('.mnode');
     var sx = ev.clientX, sy = ev.clientY, moved = false, target = null;
     var st = $('m-stage');
     if (nd) {
       var id = nd.dataset.id;
       if (linking) {
-        if (id !== linking) { var from = linking; linking = null; change(function (m) { m.cross.push({ id: 'x' + M.uid(), from: from, to: id, label: '' }); }); msg('ok', 'Legame aggiunto: puoi dargli un nome nel riquadro a destra.'); }
+        ev.preventDefault();
+        if (id !== linking) { var from = linking, xid = 'x' + M.uid(); linking = null; msg('', ''); change(function (m) { m.cross.push({ id: xid, from: from, to: id, label: '' }); }); setTimeout(function () { editCross(xid); }, 40); }
         return;
       }
       select(id, true);
-      if (id === cur.map.root.id) return;
+      if (id === scope().id) return;
       var move = function (e) {
         if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) < 7) return;
+        if (!moved) { $('m-float').hidden = true; Array.prototype.forEach.call($('m-over').querySelectorAll('.mhandle'), function (h) { h.remove(); }); }
         moved = true; nd.classList.add('dragging');
         nd.style.transform = 'translate(' + (e.clientX - sx) / cur.zoom + 'px,' + (e.clientY - sy) / cur.zoom + 'px)';
         nd.style.pointerEvents = 'none';
@@ -350,7 +1001,25 @@
     var end = function () { st.classList.remove('panning'); window.removeEventListener('pointermove', pan); window.removeEventListener('pointerup', end); };
     window.addEventListener('pointermove', pan); window.addEventListener('pointerup', end);
   });
-  $('m-stage').addEventListener('dblclick', function (ev) { var nd = ev.target.closest('.mnode'); if (nd && !editing && !ev.target.closest('button')) startEdit(nd.dataset.id); });
+  $('m-stage').addEventListener('dblclick', function (ev) {
+    if (!cur || editing || presenting || ev.target.closest('button, input')) return;
+    var sm = ev.target.closest('.msum');
+    if (sm) { var sid = sm.dataset.sum; askText(sm, 'Riepilogo del ramo', node(sid).summary, '', function (v) { edit(sid, function (x) { if (v) x.summary = v; else delete x.summary; }); }); return; }
+    var nd = ev.target.closest('.mnode');
+    if (nd) startEdit(nd.dataset.id);
+    else if (ev.target === $('m-stage') || ev.target === $('m-world') || ev.target.id === 'm-nodes') { cur.sel = scope().id; newChild(); }
+  });
+  $('m-stage').addEventListener('contextmenu', function (ev) {
+    if (!cur || editing || presenting) return;
+    ev.preventDefault();
+    var at = { x: ev.clientX, y: ev.clientY };
+    var hit = ev.target.closest && ev.target.closest('.mhit');
+    if (hit && hit.dataset.cross) { var xid = hit.dataset.cross; popMenu(null, [{ label: 'Dai un nome al legame', run: function () { editCross(xid); } }, { label: 'Togli il legame', danger: true, run: function () { change(function (m) { m.cross = m.cross.filter(function (y) { return y.id !== xid; }); }); } }], at); return; }
+    if (hit && hit.dataset.edge) { var eid = hit.dataset.edge; popMenu(null, [{ label: 'Dai un nome al legame', run: function () { editLink(eid); } }], at); return; }
+    var nd = ev.target.closest('.mnode');
+    if (nd) { select(nd.dataset.id, true); popMenu(null, nodeMenu(nd.dataset.id), at); }
+    else popMenu(null, stageMenu(), at);
+  });
   $('m-stage').addEventListener('wheel', function (ev) {
     if (!cur) return;
     ev.preventDefault();
@@ -358,19 +1027,120 @@
     else { cur.px -= ev.deltaX; cur.py -= ev.deltaY; applyView(); }
   }, { passive: false });
 
+  // ------------------------------------------------------------------ messa a fuoco, disposizione, tema
+  function setFocus(id) { cur.focus = id && id !== cur.map.root.id ? id : null; if (cur.focus) cur.sel = cur.focus; fitted = false; render(); fit(); $('m-stage').focus(); }
+  function setLayout(k) { change(function (m) { if (k === 'destra') delete m.layout; else m.layout = k; }); fit(); }
+  function renderCrumb() {
+    var c = $('m-crumb');
+    c.textContent = '';
+    c.hidden = !cur.focus;
+    if (!cur.focus) return;
+    var all = el('button', 'ghost small', '← Tutta la mappa'); all.onclick = function () { setFocus(null); };
+    c.appendChild(all);
+    var chain = [], f = M.find(cur.map, cur.focus);
+    while (f && f.parent) { chain.unshift(f.node); f = M.find(cur.map, f.parent.id); }
+    chain.forEach(function (n, i) {
+      c.appendChild(el('span', 'meta', '›'));
+      var b = el('button', 'ghost small' + (i === chain.length - 1 ? ' on' : ''), shortText(n.text, 26)); b.onclick = function () { setFocus(n.id); };
+      c.appendChild(b);
+    });
+  }
+  var coachForced = false;
+  function renderCoach() {
+    var c = $('m-coach');
+    var show1 = !presenting && (coachForced || (prefs.coach && M.count(cur.map) <= 3));
+    c.hidden = !show1;
+    if (!show1 || c.children.length) return;
+    c.appendChild(el('strong', null, 'Per cominciare'));
+    [['Premi il «+» accanto al nodo scelto', 'oppure Tab: nasce un ramo figlio; Invio ne fa uno accanto.'],
+     ['Scrivi e premi Invio', 'doppio clic su un nodo per cambiarne il testo.'],
+     ['La barretta in alto', 'vale per il nodo scelto: forma, colore, etichette, segni, sticker, nota e fonte.'],
+     ['Tasto destro', 'su un nodo o sullo sfondo: tutti gli altri comandi.']
+    ].forEach(function (r) { var d = el('div'); d.appendChild(el('b', null, r[0] + ': ')); d.appendChild(document.createTextNode(r[1])); c.appendChild(d); });
+    var x = el('button', 'ghost small', 'Ho capito'); x.onclick = function () { prefs.coach = false; coachForced = false; savePrefs(); c.hidden = true; $('m-stage').focus(); };
+    c.appendChild(x);
+  }
+
+  // ------------------------------------------------------------------ cerca nella mappa, etichetta in luce
+  function matchSet() {
+    var q = Core.normalize(cur.find || '').trim(), tag = cur.filterTag;
+    if (!q && !tag) return null;
+    var out = {}, words = q.split(/\s+/).filter(Boolean);
+    M.walk(cur.map, function (n) {
+      var okTag = !tag || (n.tags || []).indexOf(tag) !== -1;
+      var hay = words.length ? Core.normalize(n.text + ' ' + (n.note || '') + ' ' + (n.summary || '') + ' ' + (n.ref ? M.refLabel(n.ref) : '')) : '';
+      if (okTag && words.every(function (w) { return hay.indexOf(w) !== -1; })) out[n.id] = 1;
+    });
+    return out;
+  }
+  function openFind() { $('m-find').hidden = false; placeFloat(); $('m-find-q').value = cur.find || ''; $('m-find-q').focus(); $('m-find-q').select(); }
+  function closeFind(silent) { $('m-find').hidden = true; placeFloat(); if (cur && cur.find) { cur.find = ''; if (!silent) render(); } if (!silent) $('m-stage').focus(); }
+  function findStep(dirn) {
+    var hits = matchSet(); if (!hits) return;
+    var order = []; M.walk(cur.map, function (n) { if (hits[n.id]) order.push(n.id); });
+    $('m-find-n').textContent = order.length ? '' : 'nessuno';
+    if (!order.length) return;
+    var i = order.indexOf(cur.sel);
+    var next = order[(i + dirn + order.length) % order.length];
+    if (i === -1) next = order[0];
+    select(next);
+    $('m-find-n').textContent = (order.indexOf(next) + 1) + ' di ' + order.length;
+  }
+  $('m-find-q').addEventListener('input', function () { cur.find = this.value; render(); var h = matchSet(); var n = h ? Object.keys(h).length : 0; $('m-find-n').textContent = this.value.trim() ? (n ? n + (n === 1 ? ' nodo' : ' nodi') : 'nessuno') : ''; });
+  $('m-find-q').addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); findStep(ev.shiftKey ? -1 : 1); } else if (ev.key === 'Escape') closeFind(); });
+  $('m-find-x').onclick = function () { closeFind(); };
+
+  // ------------------------------------------------------------------ mappa in miniatura
+  function drawMini() {
+    var c = $('m-mini');
+    if (!cur || !lay || !prefs.mini || presenting) { c.hidden = true; return; }
+    var st = $('m-stage'), b = lay.bounds || { x1: 0, y1: 0, x2: lay.width, y2: lay.height };
+    var bw = b.x2 - b.x1, bh = b.y2 - b.y1;
+    var inside = bw * cur.zoom + 60 < st.clientWidth && bh * cur.zoom + 60 < st.clientHeight && cur.px + b.x1 * cur.zoom > -20 && cur.py + b.y1 * cur.zoom > -20;
+    c.hidden = inside;
+    if (inside) return;
+    var W = c.width, H = c.height, k = Math.min((W - 12) / bw, (H - 12) / bh);
+    var ox = (W - bw * k) / 2 - b.x1 * k, oy = (H - bh * k) / 2 - b.y1 * k;
+    var g = c.getContext('2d'), css = getComputedStyle(document.documentElement);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = css.getPropertyValue('--ink-2').trim() || '#666';
+    Object.keys(lay.pos).forEach(function (id) { var p = lay.pos[id]; g.globalAlpha = id === cur.sel ? 1 : 0.5; g.fillRect(ox + p.x * k, oy + p.y * k, Math.max(2, p.w * k), Math.max(2, p.h * k)); });
+    g.globalAlpha = 1;
+    g.strokeStyle = css.getPropertyValue('--rubric').trim() || '#b00'; g.lineWidth = 1.5;
+    g.strokeRect(ox + (-cur.px / cur.zoom) * k, oy + (-cur.py / cur.zoom) * k, st.clientWidth / cur.zoom * k, st.clientHeight / cur.zoom * k);
+    c._k = k; c._ox = ox; c._oy = oy;
+  }
+  $('m-mini').addEventListener('pointerdown', function (ev) {
+    var c = this, st = $('m-stage');
+    function go(e) {
+      var r = c.getBoundingClientRect();
+      var wx = ((e.clientX - r.left) * (c.width / r.width) - c._ox) / c._k, wy = ((e.clientY - r.top) * (c.height / r.height) - c._oy) / c._k;
+      cur.px = st.clientWidth / 2 - wx * cur.zoom; cur.py = st.clientHeight / 2 - wy * cur.zoom;
+      applyView();
+    }
+    ev.stopPropagation(); go(ev);
+    function up() { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', up); }
+    window.addEventListener('pointermove', go); window.addEventListener('pointerup', up);
+  });
+
   // ------------------------------------------------------------------ scaletta gemella
   function renderOutline() {
     var box = $('m-outline');
     if (box.hidden) return;
     var active = document.activeElement && document.activeElement.classList.contains('otext') ? document.activeElement.parentNode.dataset.id : null;
     box.textContent = '';
-    M.visible(cur.map).forEach(function (v) {
+    var colors = colorMap();
+    visibleNodes().forEach(function (v) {
       var n = v.node;
       var row = el('div', 'orow' + (n.id === cur.sel ? ' sel' : '') + (v.depth === 0 ? ' root' : '') + (n.proposed ? ' proposed' : ''));
       row.dataset.id = n.id;
       row.style.paddingLeft = (6 + v.depth * 18) + 'px';
-      row.appendChild(el('span', 'odot' + (n.role ? ' role-' + n.role : ''), n.children.length ? (n.collapsed ? '▸' : '▾') : '•'));
-      var t = el('div', 'otext', n.text);
+      var dot = el('span', 'odot' + (n.role ? ' role-' + n.role : ''), n.children.length && v.depth > 0 ? (n.collapsed ? '▸' : '▾') : '•');
+      if (colors[n.id] != null) dot.style.color = 'var(--b' + colors[n.id] + ')';
+      row.appendChild(dot);
+      if (n.task) row.appendChild(el('span', 'otask', n.task === 'done' ? '☑' : '☐'));
+      if (n.sticker) row.appendChild(el('span', 'ostick', n.sticker));
+      var t = el('div', 'otext' + (n.task === 'done' ? ' done' : ''), n.text);
       t.contentEditable = 'plaintext-only';
       if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true';
       t.spellcheck = false;
@@ -387,7 +1157,7 @@
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
   var outlineSnap = false;
-  $('m-outline').addEventListener('focusin', function (ev) { var row = ev.target.closest('.orow'); if (row) { outlineSnap = false; if (cur.sel !== row.dataset.id) { cur.sel = row.dataset.id; Array.prototype.forEach.call($('m-nodes').children, function (d) { d.classList.toggle('sel', d.dataset.id === cur.sel); }); Array.prototype.forEach.call($('m-outline').children, function (d) { d.classList.toggle('sel', d.dataset.id === cur.sel); }); reveal(cur.sel); renderSide(); } } });
+  $('m-outline').addEventListener('focusin', function (ev) { var row = ev.target.closest('.orow'); if (row) { outlineSnap = false; if (cur.sel !== row.dataset.id) { cur.sel = row.dataset.id; Array.prototype.forEach.call($('m-nodes').children, function (d) { d.classList.toggle('sel', d.dataset.id === cur.sel); }); Array.prototype.forEach.call($('m-outline').children, function (d) { d.classList.toggle('sel', d.dataset.id === cur.sel); }); drawHandles(); reveal(cur.sel); renderSide(); } } });
   $('m-outline').addEventListener('input', function (ev) {
     var row = ev.target.closest('.orow'); if (!row) return;
     var f = M.find(cur.map, row.dataset.id); if (!f) return;
@@ -402,7 +1172,7 @@
     var id = row.dataset.id, k = ev.key, mod = ev.ctrlKey || ev.metaKey;
     function structural(fn, focusId) { ev.preventDefault(); clearTimeout(renderOutline._t); var r = change(fn); focusRow(focusId || (r && r.id) || id, true); }
     if (mod && k.toLowerCase() === 'z') { ev.preventDefault(); if (ev.shiftKey) redo(); else undo(); focusRow(cur.sel, true); return; }
-    if (k === 'Enter') { structural(function (m) { var x = M.addSibling(m, id, ''); cur.sel = x.id; return x; }); return; }
+    if (k === 'Enter') { structural(function (m) { var x = id === scope().id ? M.addChild(m, id, '') : M.addSibling(m, id, ''); cur.sel = x.id; return x; }); return; }
     if (k === 'Tab') { structural(function (m) { if (ev.shiftKey) M.outdent(m, id); else M.indent(m, id); }, id); return; }
     if (ev.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { structural(function (m) { M.moveBy(m, id, k === 'ArrowUp' ? -1 : 1); }, id); return; }
     if (k === 'ArrowUp' || k === 'ArrowDown') {
@@ -418,7 +1188,7 @@
   $('m-outline').addEventListener('click', function (ev) {
     if (!ev.target.classList.contains('odot')) return;
     var id = ev.target.parentNode.dataset.id;
-    if (M.find(cur.map, id).node.children.length) change(function (m) { var x = M.find(m, id).node; x.collapsed = !x.collapsed; });
+    if (node(id).children.length) edit(id, function (x) { x.collapsed = !x.collapsed; });
   });
 
   // ------------------------------------------------------------------ fonti
@@ -445,8 +1215,10 @@
     ownDocs().forEach(function (d) { var src = S.sourceById(d.sourceId); items.push({ label: d.name, hint: (src ? src.label : 'Testo'), ref: { type: 'doc', key: d.key, label: d.name }, t: d.mtime || 0 }); });
     if (zot === undefined) { try { zot = (await S.kvGet('zotero')) || null; } catch (e) { zot = null; } }
     if (zot) Object.keys(zot.works).forEach(function (k) { var w = zot.works[k]; if (w.type === 'attachment') return; var lab = (w.creators ? w.creators + ', ' : '') + w.title + (w.year ? ' (' + w.year + ')' : ''); items.push({ label: lab, hint: 'Zotero', ref: { type: 'work', key: k, label: lab }, t: 0 }); });
-    try { (await V.listNotes(await V.dir('zibaldone', true))).forEach(function (n) { var m = /^\d{4}-\d{2}-\d{2} \d{4} (.*)\.md$/i.exec(n.name); items.push({ label: m ? m[1] : n.name, hint: 'Riflessione', ref: { type: 'zib', key: n.name, label: m ? m[1] : n.name }, t: n.mtime }); }); } catch (e) { /* nessuna riflessione */ }
-    try { (await V.listNotes(await V.dir('pezzi', true))).forEach(function (n) { var t = V.front(n.text).get('titolo') || n.name.replace(/\.md$/i, ''); items.push({ label: t, hint: 'Pezzo', ref: { type: 'pezzo', key: n.name, label: t }, t: n.mtime }); }); } catch (e) { /* nessun pezzo */ }
+    if (V.ready) {
+      try { (await V.listNotes(await V.dir('zibaldone', true))).forEach(function (n) { var m = /^\d{4}-\d{2}-\d{2} \d{4} (.*)\.md$/i.exec(n.name); items.push({ label: m ? m[1] : n.name, hint: 'Riflessione', ref: { type: 'zib', key: n.name, label: m ? m[1] : n.name }, t: n.mtime }); }); } catch (e) { /* nessuna riflessione */ }
+      try { (await V.listNotes(await V.dir('pezzi', true))).forEach(function (n) { var t = V.front(n.text).get('titolo') || n.name.replace(/\.md$/i, ''); items.push({ label: t, hint: 'Pezzo', ref: { type: 'pezzo', key: n.name, label: t }, t: n.mtime }); }); } catch (e) { /* nessun pezzo */ }
+    }
     items.forEach(function (i) { i.norm = Core.normalize(i.label); });
     var dlg = $('m-pick'), q = $('m-pick-q'), list = $('m-pick-list');
     function build() {
@@ -454,7 +1226,7 @@
       pickItems = items.filter(function (i) { return words.every(function (w) { return i.norm.indexOf(w) !== -1; }); }).sort(function (a, b) { return b.t - a.t; }).slice(0, 40);
       pickSel = 0;
       list.textContent = '';
-      if (!pickItems.length) list.appendChild(el('div', 'pal-foot', 'Nessuna fonte con questo nome.'));
+      if (!pickItems.length) list.appendChild(el('div', 'pal-foot', items.length ? 'Nessuna fonte con questo nome.' : 'Nessuna fonte ancora: aggiungi le cartelle dei tuoi testi in «Fonti».'));
       pickItems.forEach(function (it, i) {
         var b = el('button', 'pal-item' + (i === 0 ? ' sel' : ''));
         b.appendChild(el('span', 'pal-name', it.label)); b.appendChild(el('span', 'meta', it.hint));
@@ -479,6 +1251,7 @@
     return out;
   }
 
+  var liveTimer = null, liveCache = {};
   function renderSide() {
     var s = $('m-side');
     if (s.hidden || !cur) return;
@@ -493,21 +1266,21 @@
       var seg = el('div', 'seg');
       ['ragione', 'obiezione', 'replica', 'appoggio'].forEach(function (r) {
         var b = el('button', n.role === r ? 'on' : '', M.ROLE[r]);
-        b.onclick = function () { change(function (m) { M.find(m, n.id).node.role = r; }); };
+        b.onclick = function () { edit(n.id, function (x) { x.role = r; }); };
         seg.appendChild(b);
       });
       s.appendChild(seg);
     }
-    if (!isRoot && (cur.map.kind === 'concetti' || n.link)) {
+    if (!isRoot) {
       var l1 = el('label', 'meta', 'Come si lega al nodo da cui nasce');
       var i1 = el('input'); i1.type = 'text'; i1.placeholder = 'presuppone, contraddice, è un caso di…'; i1.value = n.link || '';
-      i1.onchange = function () { change(function (m) { var x = M.find(m, n.id).node; if (i1.value.trim()) x.link = i1.value.trim(); else delete x.link; }); };
+      i1.onchange = function () { edit(n.id, function (x) { if (i1.value.trim()) x.link = i1.value.trim(); else delete x.link; }); };
       l1.appendChild(i1); s.appendChild(l1);
     }
 
     var l2 = el('label', 'meta', 'Nota');
     var ta = el('textarea'); ta.value = n.note || ''; ta.placeholder = 'Un appunto più lungo, che non sta nel nodo.';
-    ta.onchange = function () { change(function (m) { var x = M.find(m, n.id).node; if (ta.value.trim()) x.note = ta.value.trim(); else delete x.note; }); };
+    ta.onchange = function () { edit(n.id, function (x) { if (ta.value.trim()) x.note = ta.value.trim(); else delete x.note; }); };
     l2.appendChild(ta); s.appendChild(l2);
 
     if (n.ref) {
@@ -516,13 +1289,13 @@
       s.appendChild(rl);
       var ra = el('div', 'actions');
       var o = el('button', 'small', 'Apri'); o.onclick = function () { openRef(n); };
-      var x = el('button', 'ghost small', 'Stacca'); x.onclick = function () { change(function (m) { delete M.find(m, n.id).node.ref; }); };
+      var x = el('button', 'ghost small', 'Stacca'); x.onclick = function () { edit(n.id, function (y) { delete y.ref; }); };
       ra.appendChild(o); ra.appendChild(x); s.appendChild(ra);
     }
 
     var crosses = (cur.map.cross || []).filter(function (c) { return c.from === n.id || c.to === n.id; });
     if (crosses.length) {
-      s.appendChild(el('div', 'meta', 'Legami con altri rami'));
+      s.appendChild(el('div', 'meta', 'Collegamenti con altri rami'));
       crosses.forEach(function (c) {
         var other = M.find(cur.map, c.from === n.id ? c.to : c.from);
         var row = el('div', 'side-cross');
@@ -533,35 +1306,39 @@
         row.appendChild(inp); row.appendChild(go); row.appendChild(rm); s.appendChild(row);
       });
     }
-    var acts = el('div', 'actions');
-    var lk = el('button', 'ghost small', 'Lega a un altro ramo');
-    lk.onclick = function () { linking = n.id; msg('', 'Premi il nodo da legare a «' + shortText(n.text, 40) + '». Esc per rinunciare.'); render(); $('m-stage').focus(); };
-    acts.appendChild(lk);
-    s.appendChild(acts);
 
     s.appendChild(el('h2', 'sect', 'Il socio'));
     var a2 = el('div', 'actions');
-    var sup = el('button', 'ghost small', 'Cerca appoggi nei tuoi testi'); sup.onclick = function () { supports(n.id); };
+    var sup = el('button', 'ghost small', 'Cerca appoggi'); sup.title = 'Cerca nei tuoi testi i passi che parlano di questo nodo'; sup.onclick = function () { supports(n.id); };
     var ai = el('button', 'ghost small', 'Proponi rami'); ai.title = 'Chiede al modello alcuni rami: restano tratteggiati finché non li accetti'; ai.onclick = function () { propose(n.id); };
-    a2.appendChild(sup); a2.appendChild(ai); s.appendChild(a2);
+    var ob = el('button', 'ghost small', 'Metti alla prova'); ob.title = 'Chiede al modello le obiezioni più forti a questo nodo, a partire dai tuoi testi'; ob.onclick = function () { challenge(n.id); };
+    a2.appendChild(sup); a2.appendChild(ai); a2.appendChild(ob); s.appendChild(a2);
     var box = el('div'); box.id = 'm-help-box'; s.appendChild(box);
+    // margine vivo: i passi dei tuoi testi che parlano del nodo scelto compaiono da soli
+    clearTimeout(liveTimer);
+    if (prefs.live && n.text.trim().split(/\s+/).length >= 2 && !n.proposed && ownDocs().length) {
+      var key = n.id + '\u0001' + n.text;
+      if (liveCache[key]) showPassages(box, n.id, liveCache[key]);
+      else { box.appendChild(el('div', 'meta', 'Margine vivo: cerco nei tuoi testi…')); liveTimer = setTimeout(function () { supports(n.id, true); }, 520); }
+    }
   }
 
-  // ------------------------------------------------------------------ il socio: appoggi e proposte
-  async function supports(id) {
-    var box = $('m-help-box');
-    if (!box) return;
-    box.textContent = '';
+  // ------------------------------------------------------------------ il socio: appoggi, proposte, obiezioni
+  async function findPassages(id) {
     var docs = ownDocs();
-    if (!docs.length) { box.appendChild(el('div', 'meta', 'Nessun testo indicizzato tra cui cercare.')); return; }
     var path = pathText(id);
     var query = path[path.length - 1] + ' ' + path[path.length - 1] + ' ' + path.slice(0, -1).join(' ');
     var found = [];
     try { found = Core.passages(query, docs, { max: 6, perDoc: 2 }); } catch (e) { found = []; }
-    var Senso = window.SociusSenso, bySense = false;
-    if (Senso && Senso.usable) { found = await Senso.merge(found, path.slice().reverse().join('. '), { docs: docs, max: 5, perDoc: 1, total: 9 }); bySense = found.some(function (p) { return p.senso; }); box = $('m-help-box'); if (!box) return; box.textContent = ''; }
-    if (!found.length) { box.appendChild(el('div', 'meta', 'Nessun passo dei tuoi testi ha abbastanza termini in comune con questo ramo.')); return; }
-    box.appendChild(el('div', 'meta', bySense ? 'Scelti per termini in comune e, dove indicato, per significato.' : 'Scelti per termini in comune, non per significato.'));
+    var Senso = window.SociusSenso;
+    if (Senso && Senso.usable) found = await Senso.merge(found, path.slice().reverse().join('. '), { docs: docs, max: 5, perDoc: 1, total: 9 });
+    return found;
+  }
+  function showPassages(box, id, found) {
+    box.textContent = '';
+    if (!found.length) { box.appendChild(el('div', 'meta', 'Nessun passo dei tuoi testi ha abbastanza in comune con questo ramo.')); return; }
+    var bySense = found.some(function (p) { return p.senso; });
+    box.appendChild(el('div', 'meta', bySense ? 'Dai tuoi testi, per termini in comune e, dove indicato, per significato.' : 'Dai tuoi testi, per termini in comune.'));
     found.forEach(function (p) {
       var card = el('div', 'side-pass');
       card.appendChild(el('div', 'side-pass-name', p.doc.name + (p.senso ? ' · per significato' : '')));
@@ -574,12 +1351,30 @@
       box.appendChild(card);
     });
   }
+  async function supports(id, auto) {
+    var box = $('m-help-box');
+    if (!box) return;
+    if (!ownDocs().length) { box.textContent = ''; box.appendChild(el('div', 'meta', 'Nessun testo indicizzato tra cui cercare.')); return; }
+    var n = node(id); if (!n) return;
+    var key = id + '\u0001' + n.text;
+    var found = await findPassages(id);
+    liveCache[key] = found;
+    box = $('m-help-box');
+    if (!box || (auto && cur.sel !== id)) return;
+    showPassages(box, id, found);
+  }
 
+  function modelReady(box) {
+    if (!Model) return null;
+    var cfg = Model.load();
+    if (!cfg[cfg.provider].model) { box.textContent = ''; box.appendChild(el('div', 'meta ko', 'Nessun modello scelto: apri «Impostazioni».')); return null; }
+    return cfg;
+  }
   async function propose(id) {
     var box = $('m-help-box');
-    if (!box || !Model) return;
-    var cfg = Model.load();
-    if (!cfg[cfg.provider].model) { box.textContent = ''; box.appendChild(el('div', 'meta ko', 'Nessun modello scelto: apri «Impostazioni».')); return; }
+    if (!box) return;
+    clearTimeout(liveTimer);
+    var cfg = modelReady(box); if (!cfg) return;
     var f = M.find(cur.map, id);
     var path = pathText(id);
     var kind = cur.map.kind;
@@ -595,34 +1390,53 @@
       var lines = answer.split('\n').map(function (l) { return l.replace(/^[\s\-–•*\d.)]+/, '').replace(/^["«]|["»]$/g, '').trim(); }).filter(function (l) { return l.length > 2; }).slice(0, 5);
       if (!lines.length) throw new Error('nessuna proposta leggibile');
       change(function (m) { lines.forEach(function (l) { M.addChild(m, id, l, { proposed: true }); }); });
-      var b2 = $('m-help-box'); if (b2) b2.appendChild(el('div', 'meta', S.plural(lines.length, 'ramo proposto', 'rami proposti') + ', tratteggiati: accetta o scarta ciascuno.'));
+      var b2 = $('m-help-box'); if (b2) { b2.textContent = ''; b2.appendChild(el('div', 'meta', S.plural(lines.length, 'ramo proposto', 'rami proposti') + ', tratteggiati: accetta o scarta ciascuno.')); }
     } catch (e) {
       box.textContent = '';
       box.appendChild(el('div', 'meta ko', 'Non riuscito: ' + Model.explain(e, cfg.provider)));
     }
   }
 
-  // ------------------------------------------------------------------ uscite: scaletta, Word, Officina
-  async function exportAs(what) {
-    if (!cur) return;
-    var title = cur.file.replace(/\.canvas$/i, '');
+  /* Mette alla prova un nodo: obiezioni del modello, fondate sui passi dei tuoi testi, come rami tratteggiati. */
+  async function challenge(id) {
+    var box = $('m-help-box');
+    if (!box) return;
+    clearTimeout(liveTimer);
+    var cfg = modelReady(box); if (!cfg) return;
+    var path = pathText(id);
+    box.textContent = '';
+    box.appendChild(el('div', 'meta', 'Cerco nei tuoi testi i passi da cui muovere le obiezioni…'));
+    var used = (await findPassages(id)).slice(0, 6);
+    var system = 'Sei il contraddittore di uno studioso. Formula da due a quattro obiezioni, le più forti, all\'affermazione indicata. ' +
+      'Dove un passo dei suoi testi sostiene l\'obiezione, citalo con il numero tra parentesi quadre. Una obiezione per riga, in questa forma: obiezione in una frase | [numero del passo, se c\'è]. ' +
+      'Niente introduzioni, niente conclusioni. Scrivi in italiano.';
+    var user = 'Affermazione da mettere alla prova:\n' + shortText(path[path.length - 1], 400) + (path.length > 1 ? '\n\nContesto, dalla radice della mappa:\n' + path.slice(0, -1).map(function (t) { return '- ' + shortText(t, 160); }).join('\n') : '') +
+      (used.length ? '\n\nPassi dei suoi testi:\n' + used.map(function (p, i) { return '[' + (i + 1) + '] ' + p.doc.name + ': ' + shortText(p.text, 500); }).join('\n') : '\n\nNessun passo dei suoi testi è disponibile: formula le obiezioni senza citazioni.');
+    box.textContent = '';
+    box.appendChild(el('div', 'meta', (Model.isCloud(cfg) ? 'Al modello cloud vanno il ramo e ' + S.plural(used.length, 'passo', 'passi') + ' dei tuoi testi. ' : '') + 'Il modello sta pensando…'));
     try {
-      if (what === 'copia') { await navigator.clipboard.writeText(M.toOutline(cur.map)); msg('ok', 'Scaletta copiata negli appunti.'); }
-      else if (what === 'word') {
-        var blob = new Blob([M.docx(cur.map)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title + ' - scaletta.docx';
-        document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-        msg('ok', 'Scaletta scaricata come documento Word.');
-      } else if (what === 'pezzo') {
-        if (!window.SociusOfficina || !window.SociusOfficina.create) throw new Error('Officina non disponibile');
-        var name = await window.SociusOfficina.create(cur.map.root.text, 'Nato dalla mappa [[' + cur.file + ']].\n\n' + M.toOutline(cur.map));
-        msg('ok', 'Creato il pezzo Socius/pezzi/' + name + ', con la scaletta nel corpo della nota.');
-      }
-    } catch (e) { msg('ko', 'Non riuscito: ' + S.errText(e)); }
+      var answer = await Model.chat(cfg, { system: system, messages: [{ role: 'user', content: user }], maxTokens: 600 });
+      var rows = answer.split('\n').map(function (l) { return l.replace(/^[\s\-–•*\d.)]+/, '').trim(); }).filter(function (l) { return l.length > 8; }).slice(0, 4);
+      if (!rows.length) throw new Error('nessuna obiezione leggibile');
+      change(function (m) {
+        rows.forEach(function (l) {
+          var refs = []; l.replace(/\[(\d+)\]/g, function (_, d) { refs.push(Number(d)); return ''; });
+          var text = l.split('|')[0].replace(/\s*\[\d+\]/g, '').trim();
+          var props = { proposed: true };
+          if (m.kind === 'argomento') props.role = 'obiezione'; else props.marks = ['dubbio'];
+          var x = M.addChild(m, id, text, props);
+          refs.forEach(function (d) { var p = used[d - 1]; if (p) M.addChild(m, x.id, '«' + shortText(p.text, 150) + '»', { proposed: true, role: m.kind === 'argomento' ? 'appoggio' : null, ref: { type: 'doc', key: p.doc.key, label: p.doc.name, pos: p.pos, len: p.len } }); });
+        });
+      });
+      var b2 = $('m-help-box'); if (b2) { b2.textContent = ''; b2.appendChild(el('div', 'meta', S.plural(rows.length, 'obiezione proposta', 'obiezioni proposte') + ', tratteggiate: accetta quelle che meritano una replica.')); }
+    } catch (e) {
+      box.textContent = '';
+      box.appendChild(el('div', 'meta ko', 'Non riuscito: ' + Model.explain(e, cfg.provider)));
+    }
   }
 
   // ------------------------------------------------------------------ mappe nate altrove
-  async function ready() { await V.load(); return V.ready; }
+  async function ready() { await storeInit(); return !!store.kind && !store.pending; }
 
   /* Dal Contraddittore: la tesi alla radice, un ramo per obiezione, i passi citati come appoggi. */
   async function fromContraddittore(last) {
@@ -680,6 +1494,7 @@
     dlg.showModal(); $('m-title').focus();
   };
   $('m-kind').onchange = function () { var k = this.value; change(function (m) { m.kind = k; if (k === 'argomento' && !m.root.role) m.root.role = 'tesi'; }); };
+  $('m-layout').onchange = function () { setLayout(this.value); $('m-stage').focus(); };
   $('m-toggle-out').onclick = function () { var o = $('m-outline'); o.hidden = !o.hidden; this.classList.toggle('on', !o.hidden); try { localStorage.setItem('socius.mappa.scaletta', o.hidden ? '0' : '1'); } catch (e) { /* non conservata */ } if (cur) { render(); } };
   $('m-toggle-side').onclick = function () { var o = $('m-side'); o.hidden = !o.hidden; this.classList.toggle('on', !o.hidden); if (cur) renderSide(); };
   $('m-src').onclick = openPicker;
@@ -687,8 +1502,27 @@
   $('m-outz').onclick = function () { if (cur) zoomAt(1 / 1.2); };
   $('m-fit').onclick = fit;
   $('m-undo').onclick = undo;
-  $('m-export').onchange = function () { var v = this.value; this.value = ''; if (v) exportAs(v); };
+  $('m-redo').onclick = redo;
+  $('m-search').onclick = function () { if (cur) openFind(); };
   $('m-keys').onclick = function () { $('m-keys-box').hidden = !$('m-keys-box').hidden; };
+  $('m-view').onclick = function () {
+    var b = this;
+    var items = Object.keys(THEMES).map(function (k) { return { label: ((cur.map.theme || 'carta') === k ? '● ' : '○ ') + THEMES[k], run: function () { change(function (m) { if (k === 'carta') delete m.theme; else m.theme = k; }); } }; });
+    items.push(null);
+    items.push({ label: (prefs.mini ? '☑ ' : '☐ ') + 'Mappa in miniatura', run: function () { prefs.mini = !prefs.mini; savePrefs(); drawMini(); } });
+    items.push({ label: (prefs.live ? '☑ ' : '☐ ') + 'Margine vivo: passi dei tuoi testi per il nodo scelto', run: function () { prefs.live = !prefs.live; savePrefs(); renderSide(); } });
+    items.push({ label: (prefs.nosup ? '☑ ' : '☐ ') + 'Segnala i nodi senza appoggio', run: function () { prefs.nosup = !prefs.nosup; savePrefs(); render(); } });
+    items.push(null);
+    items.push({ label: document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero', run: function () { if (document.fullscreenElement) document.exitFullscreen(); else if ($('view-mappe').requestFullscreen) $('view-mappe').requestFullscreen().catch(function () { /* non concesso */ }); } });
+    items.push({ label: cur.focus ? 'Torna a tutta la mappa' : 'Metti a fuoco il ramo scelto', off: !cur.focus && cur.sel === cur.map.root.id, run: function () { setFocus(cur.focus ? null : cur.sel); } });
+    items.push({ label: 'Rivedi i primi passi', run: function () { coachForced = true; renderCoach(); } });
+    items.push(null);
+    items.push({ label: 'Le mappe stanno ' + store.label + '. Cambia posto…', run: function () {
+      clearTimeout(saveTimer);
+      save().then(function () { store = { kind: '', dir: null, pending: false, label: '' }; cur = null; first = true; $('m-main').hidden = true; setupCard(); });
+    } });
+    popMenu(b, items);
+  };
 
   // dal testo aperto nel margine o in una scheda libera: «Alla mappa»
   if (S.readerActions) S.readerActions.push({
@@ -717,8 +1551,8 @@
 
   var first = true;
   async function show() {
-    await V.load();
-    var blocked = V.setupCard($('m-setup'), 'Per usare le Mappe indica il vault di Obsidian. Ogni mappa è un file nella cartella Socius/mappe, apribile anche da Obsidian. Socius scrive soltanto dentro Socius.', show);
+    await storeInit();
+    var blocked = setupCard();
     $('m-main').hidden = blocked;
     if (blocked) return;
     if (first || !cur) {
@@ -734,11 +1568,20 @@
     if (cur && !fitted) requestAnimationFrame(fit);
   }
   try { if (localStorage.getItem('socius.mappa.scaletta') === '0') { $('m-outline').hidden = true; $('m-toggle-out').classList.remove('on'); } } catch (e) { /* predefinito */ }
+  buildFloat();
   S.onShow.mappe = show;
   window.addEventListener('resize', function () { if (cur && !$('view-mappe').hidden && !fitted) fit(); });
   // quando il margine si apre o si chiude la mappa cambia larghezza: il nodo scelto deve restare in vista
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (cur && lay && !editing && !$('view-mappe').hidden) reveal(cur.sel); }).observe($('m-stage'));
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (cur && lay && !editing && !presenting && !$('view-mappe').hidden) reveal(cur.sel); }).observe($('m-stage'));
   window.addEventListener('beforeunload', function () { if (cur) { clearTimeout(saveTimer); save(); } });
 
-  window.SociusMappeUI = { addQuote: addQuote, fromContraddittore: fromContraddittore, fromGraph: fromGraph, get current() { return cur; }, select: select, change: change, startEdit: startEdit, fit: fit };
+  window.SociusMappeUI = {
+    addQuote: addQuote, fromContraddittore: fromContraddittore, fromGraph: fromGraph, get current() { return cur; }, select: select, change: change, startEdit: startEdit, fit: fit,
+    // per mappe-piu.js
+    _: {
+      get lay() { return lay; }, get store() { return store; }, get presenting() { return presenting; }, set presenting(v) { presenting = v; },
+      render: render, createMap: createMap, ready: ready, msg: msg, measure: measure, visibleNodes: visibleNodes, colorMap: colorMap, edgeGeom: edgeGeom, crossGeom: crossGeom,
+      fitTo: fitTo, applyView: applyView, save: save, scope: scope, shortText: shortText, MARKS: MARKS, NCOL: NCOL, tagOf: tagOf, supportsOf: supportsOf, show: show, ownDocs: ownDocs, edit: edit, node: node, openTo: openTo
+    }
+  };
 })();

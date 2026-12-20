@@ -29,4 +29,6 @@ La cartella `vendor/grafo/` contiene 3d-force-graph e force-graph di Vasco Astur
 
 La cartella `vendor/modelli/` contiene [Transformers.js](https://github.com/huggingface/transformers.js) di Hugging Face, con licenza Apache 2.0 (`vendor/modelli/LICENSE-transformers.txt`), e i file di ONNX Runtime Web di Microsoft, con licenza MIT (`vendor/modelli/LICENSE-onnxruntime.txt`). Servono a eseguire nel browser i modelli della ricerca per significato e della dettatura.
 
+La cartella `vendor/pdf/` contiene [PDF.js](https://github.com/mozilla/pdf.js) di Mozilla, con licenza Apache 2.0 (`vendor/pdf/LICENSE-pdfjs.txt`): legge il testo di un PDF quando se ne vuole ricavare una mappa.
+
 I pesi dei modelli non fanno parte di Socius: vengono scaricati da `huggingface.co` quando l'utente attiva quelle funzioni, e ciascuno ha la propria licenza, indicata nella sua pagina. I modelli predefiniti sono `Xenova/multilingual-e5-small` e `onnx-community/whisper-base`.

@@ -165,44 +165,100 @@
       <div class="map-bar">
         <h1>Mappe</h1>
         <select id="m-file" title="Mappa aperta"></select>
-        <button id="m-new">Nuova mappa</button>
-        <span id="m-tools" class="map-tools" hidden>
-          <select id="m-kind" title="Genere della mappa">
+        <button id="m-new" title="Una mappa vuota, con il suo nodo centrale">Nuova mappa</button>
+        <button class="ghost" id="m-text" title="Ricava una mappa dalla struttura di un tuo testo, di un file o di un testo incollato">Dal testo</button>
+        <button class="ghost" id="m-import" title="Apre una mappa di Xmind, FreeMind o Freeplane, un file OPML, una scaletta in Markdown o di testo">Importa</button>
+        <span class="meta" id="m-count"></span>
+      </div>
+      <div id="m-tools" class="map-tools" hidden>
+        <span class="tool-group">
+          <select id="m-kind" title="Genere della mappa: decide che cosa Socius propone per i rami nuovi">
             <option value="idee">Idee</option>
             <option value="concetti">Concetti</option>
             <option value="argomento">Argomento</option>
           </select>
-          <button class="ghost small on" id="m-toggle-out" title="Mostra o nascondi la scaletta">Scaletta</button>
-          <button class="ghost small on" id="m-toggle-side" title="Mostra o nascondi il riquadro del nodo">Nodo</button>
-          <button class="ghost small" id="m-src" title="Aggiunge al nodo scelto un testo, un'opera, una riflessione o un pezzo">Aggiungi una fonte</button>
+          <select id="m-layout" title="Disposizione dei rami">
+            <option value="destra">A destra</option>
+            <option value="lati">Sui due lati</option>
+            <option value="basso">Ad albero</option>
+            <option value="tempo">Linea del tempo</option>
+          </select>
+          <button class="ghost small" id="m-view" title="Tema dei colori, miniatura, margine vivo, schermo intero, dove stanno le mappe">Vista</button>
+        </span>
+        <span class="tool-group">
+          <button class="ghost small on" id="m-toggle-out" title="Mostra o nascondi la scaletta: è la stessa mappa, scritta come elenco">Scaletta</button>
+          <button class="ghost small on" id="m-toggle-side" title="Mostra o nascondi il riquadro del nodo, con il socio">Nodo</button>
+        </span>
+        <span class="tool-group">
+          <button class="ghost small" id="m-undo" title="Annulla (Ctrl Z)">Annulla</button>
+          <button class="ghost small" id="m-redo" title="Ripeti (Ctrl Y)">Ripeti</button>
+        </span>
+        <span class="tool-group">
+          <button class="ghost small" id="m-outz" title="Allontana (Ctrl e rotella)">−</button>
+          <button class="ghost small" id="m-in" title="Avvicina (Ctrl e rotella)">+</button>
+          <button class="ghost small" id="m-fit" title="Mostra tutta la mappa">Inquadra</button>
+          <button class="ghost small" id="m-search" title="Cerca nella mappa (Ctrl F)">Cerca</button>
+        </span>
+        <span class="tool-group">
+          <button class="ghost small" id="m-src" title="Ancora al nodo scelto un testo, un'opera di Zotero, una riflessione o un pezzo">Fonte</button>
+          <button class="ghost small" id="m-talk" title="Detta la mappa: ogni frase diventa un nodo">Detta</button>
+          <button class="ghost small" id="m-present" title="Presenta la mappa, un ramo alla volta">Presenta</button>
           <select id="m-export" title="Porta la mappa fuori di qui">
             <option value="">Esporta…</option>
-            <option value="copia">Copia la scaletta</option>
-            <option value="word">Scaletta in Word</option>
-            <option value="pezzo">Nuovo pezzo nell'Officina</option>
+            <optgroup label="Per scrivere">
+              <option value="bozza">Bozza in Word, con le fonti in nota</option>
+              <option value="word">Scaletta in Word</option>
+              <option value="copia">Copia la scaletta</option>
+              <option value="pezzo">Nuovo pezzo nell'Officina</option>
+            </optgroup>
+            <optgroup label="Come disegno">
+              <option value="png">Immagine (PNG)</option>
+              <option value="pdf">PDF</option>
+              <option value="svg">SVG</option>
+            </optgroup>
+            <optgroup label="Per altri programmi">
+              <option value="md">Markdown</option>
+              <option value="opml">OPML</option>
+              <option value="canvas">File della mappa (.canvas)</option>
+            </optgroup>
           </select>
-          <button class="ghost small" id="m-undo" title="Annulla (Ctrl Z)">Annulla</button>
-          <button class="ghost small" id="m-outz" title="Allontana">−</button>
-          <button class="ghost small" id="m-in" title="Avvicina">+</button>
-          <button class="ghost small" id="m-fit" title="Mostra tutta la mappa">Inquadra</button>
-          <button class="ghost small" id="m-keys" title="Tasti">Tasti</button>
-          <span class="meta" id="m-count"></span>
+          <button class="ghost small" id="m-keys" title="Tasti e gesti">?</button>
         </span>
       </div>
       <div id="m-keys-box" class="card map-keys" hidden>
-        <div><kbd>Tab</kbd> ramo figlio</div><div><kbd>Invio</kbd> ramo fratello</div><div><kbd>F2</kbd> o una lettera: scrivi nel nodo</div>
-        <div><kbd>Frecce</kbd> spostati tra i nodi</div><div><kbd>Alt</kbd> + <kbd>frecce</kbd> sposta il nodo, rientra, esci</div><div><kbd>Spazio</kbd> chiudi o apri il ramo</div>
-        <div><kbd>Canc</kbd> togli il ramo</div><div><kbd>Ctrl Z</kbd> annulla, <kbd>Ctrl Y</kbd> ripeti</div><div><kbd>Ctrl Invio</kbd> apri la fonte del nodo</div>
-        <div>Trascina un nodo su un altro per spostarlo; trascina lo sfondo per muovere la vista; <kbd>Ctrl</kbd> + rotella per ingrandire.</div>
+        <div><b>Con il mouse</b></div><div><b>Con la tastiera</b></div><div><b>Scorciatoie</b></div>
+        <div>«+» accanto al nodo: ramo figlio o fratello</div><div><kbd>Tab</kbd> ramo figlio · <kbd>Invio</kbd> ramo fratello</div><div><kbd>Ctrl Z</kbd> annulla · <kbd>Ctrl Y</kbd> ripeti</div>
+        <div>Doppio clic su un nodo: scrivi; sullo sfondo: nuovo ramo</div><div><kbd>F2</kbd> o una lettera: scrivi nel nodo</div><div><kbd>Ctrl C</kbd> <kbd>X</kbd> <kbd>V</kbd> copia, taglia, incolla un ramo</div>
+        <div>Barretta in alto: stile, etichette, segni, nota, fonte del nodo scelto</div><div><kbd>Frecce</kbd> spostati verso il nodo vicino</div><div><kbd>Ctrl D</kbd> duplica · <kbd>Canc</kbd> elimina</div>
+        <div>Tasto destro: tutti i comandi del nodo o della mappa</div><div><kbd>Alt</kbd> + <kbd>frecce</kbd> riordina, rientra, esci</div><div><kbd>Ctrl F</kbd> cerca nella mappa</div>
+        <div>Trascina un nodo su un altro: lo sposta lì</div><div><kbd>Spazio</kbd> chiudi o apri il ramo</div><div><kbd>Ctrl Invio</kbd> apri la fonte del nodo</div>
+        <div>Trascina la freccetta in alto a destra del nodo: collega due nodi</div><div><kbd>Esc</kbd> esci dal fuoco, dalla ricerca, dalla presentazione</div><div><kbd>Ctrl</kbd> + rotella: ingrandisci</div>
+        <div>Clic su una linea: scrivi il nome del legame</div><div></div><div>Incollando una scaletta di testo, ogni riga diventa un ramo</div>
       </div>
       <div id="m-msg" class="progress"></div>
+      <div id="m-empty" class="card map-empty" hidden>
+        <h2>Nessuna mappa ancora</h2>
+        <p class="meta">Una mappa parte da un'idea al centro e cresce per rami. Puoi cominciare da zero, da un tuo testo, oppure da una mappa fatta con un altro programma.</p>
+        <div class="actions">
+          <button id="m-empty-new">Nuova mappa</button>
+          <button class="ghost" id="m-empty-text">Dal testo alla mappa</button>
+          <button class="ghost" id="m-empty-import">Importa una mappa</button>
+        </div>
+      </div>
       <div class="map-body" id="m-body" hidden>
         <div class="map-outline" id="m-outline" aria-label="Scaletta"></div>
         <div class="map-stage" id="m-stage" tabindex="0" aria-label="Mappa">
           <div class="map-world" id="m-world">
             <svg id="m-edges" xmlns="http://www.w3.org/2000/svg"></svg>
             <div id="m-nodes"></div>
+            <div id="m-over"></div>
           </div>
+          <div class="map-crumb" id="m-crumb" hidden></div>
+          <div class="map-find" id="m-find" hidden><input id="m-find-q" type="search" placeholder="Cerca nella mappa" autocomplete="off" spellcheck="false" data-nomic><span class="meta" id="m-find-n"></span><button class="ghost small" id="m-find-x" title="Chiudi la ricerca (Esc)">×</button></div>
+          <div class="map-float" id="m-float" hidden></div>
+          <div class="map-coach" id="m-coach" hidden></div>
+          <canvas class="map-mini" id="m-mini" width="190" height="124" hidden title="Tutta la mappa: clic per spostarti"></canvas>
+          <div class="map-play" id="m-play" hidden></div>
         </div>
         <aside class="map-side" id="m-side"></aside>
       </div>
@@ -369,6 +425,8 @@
   </form>
 </dialog>
 
+<dialog id="m-text-dlg" class="wide"></dialog>
+
 <dialog id="m-pick" class="picker" aria-label="Aggiungi una fonte">
   <input id="m-pick-q" type="text" placeholder="Un testo, un'opera di Zotero, una riflessione, un pezzo" autocomplete="off" spellcheck="false">
   <div id="m-pick-list"></div>
@@ -421,7 +479,9 @@
 <script src="schedario.js"></script>
 <script src="officina.js"></script>
 <script src="mappe-core.js"></script>
+<script src="mappe-formati.js"></script>
 <script src="mappe.js"></script>
+<script src="mappe-piu.js"></script>
 <script src="cruscotto.js"></script>
 <script src="guida.js"></script>
 <script src="grafo-dati.js"></script>
