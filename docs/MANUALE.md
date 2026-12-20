@@ -613,7 +613,7 @@ In alto scegli la vista:
 
 ### Come guardarlo
 
-- **Spazio** disegna il grafo in tre dimensioni: trascina per ruotare, usa la rotella per avvicinarti, il tasto destro per spostarti. **Ruota** lo fa girare da solo.
+- **Spazio** disegna il grafo in tre dimensioni: trascina per ruotare, usa la rotella per avvicinarti, il tasto destro per spostarti. Appena disposto, il grafo fa da sé un breve giro, perché visto fermo e di fronte sembrerebbe piatto. **Ruota** lo fa girare di continuo.
 - **Piano** lo disegna in due dimensioni: i nomi si leggono meglio.
 
 Le disposizioni sono cinque:
