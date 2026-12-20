@@ -219,7 +219,7 @@
     dev.onchange = function () { cfg.device = dev.value; save(); if (cfg.on) restart(); };
     l1.appendChild(dev); form.appendChild(l1);
     var l2 = el('label', null, 'Modello');
-    var mi = document.createElement('input'); mi.type = 'text'; mi.id = 'sn-model'; mi.spellcheck = false; mi.value = cfg.model;
+    var mi = document.createElement('input'); mi.type = 'text'; mi.id = 'sn-model'; mi.spellcheck = false; mi.value = cfg.model; mi.dataset.nomic = '1';
     mi.onchange = function () { var v = mi.value.trim() || DEF.model; if (v === cfg.model) return; cfg.model = v; save(); vec.clear(); loadVectors().then(function () { if (cfg.on) restart(); else { count(); render(); } }); };
     l2.appendChild(mi);
     l2.appendChild(el('span', 'meta', 'Predefinito: ' + DEF.model + ', multilingue. Cambiandolo i vettori vanno ricalcolati.'));

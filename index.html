@@ -81,7 +81,7 @@
     <div id="z-main" hidden>
       <div class="card">
         <h2>Nuova riflessione</h2>
-        <textarea id="z-text" placeholder="Scrivi qui. Per dettare su Windows: tasto Windows + H."></textarea>
+        <textarea id="z-text" placeholder="Scrivi qui, oppure detta: il microfono è nell'angolo del campo (Ctrl M)."></textarea>
         <div class="actions"><button id="z-propose">Proponi i collegamenti</button></div>
       </div>
       <div id="z-proposal" class="card" hidden></div>
@@ -275,7 +275,7 @@
     <div id="m-local" class="card" hidden>In LM Studio avvia il server locale, attiva CORS nelle impostazioni del server e carica un modello.</div>
     <div class="card form">
       <label id="m-url-row">Indirizzo del servizio
-        <input id="m-url" type="text" spellcheck="false" autocomplete="off">
+        <input id="m-url" type="text" spellcheck="false" autocomplete="off" data-nomic>
       </label>
       <label id="m-key-row">Chiave API
         <input id="m-key" type="password" spellcheck="false" autocomplete="off">
@@ -362,6 +362,19 @@
   <div class="pal-foot">La fonte diventa un ramo del nodo scelto. Frecce, Invio, Esc.</div>
 </dialog>
 
+<dialog id="voce-dlg">
+  <form method="dialog">
+    <h2>Come vuoi dettare?</h2>
+    <p class="meta">La scelta si può cambiare in ogni momento nelle impostazioni.</p>
+    <label class="radio"><input type="radio" name="voce-engine" value="locale" checked> Sul computer <span class="meta">la voce non lascia il PC. Più lingue, anche riconosciute da sole. Scarica un modello la prima volta; il testo arriva a ogni pausa.</span></label>
+    <label class="radio"><input type="radio" name="voce-engine" value="browser"> Con il browser <span class="meta">le parole compaiono mentre parli. L'audio passa dal servizio vocale di chi produce il browser: Microsoft per Edge, Google per Chrome.</span></label>
+    <div class="actions">
+      <button value="ok">Continua</button>
+      <button value="cancel" class="ghost" formnovalidate>Annulla</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="about">
   <div class="about">
     <img src="icons/icon.svg" alt="" width="84" height="84">
@@ -385,6 +398,7 @@
 <script src="modelli.js"></script>
 <script src="app.js"></script>
 <script src="senso.js"></script>
+<script src="dettatura.js"></script>
 <script src="model.js"></script>
 <script src="vault.js"></script>
 <script src="zibaldone.js"></script>
