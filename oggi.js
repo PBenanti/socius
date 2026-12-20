@@ -99,8 +99,8 @@
   // ------------------------------------------------------------------ pagina
   async function draw() {
     var my = ++turn;
+    var data = await vaultData();     // prima il vault: è qui che si rilegge quale cartella era stata scelta
     var list = await steps();
-    var data = await vaultData();
     if (my !== turn) return;
     var C = window.SociusCruscotto, O = window.SociusOfficina;
     var keepQ = $('t-q') ? $('t-q').value : '';
