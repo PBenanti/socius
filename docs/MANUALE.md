@@ -28,6 +28,44 @@ La finestra ha tre parti, come una pagina con le sue glosse.
 - Al centro la **sezione** in cui stai lavorando.
 - A destra il **margine**: è dove si apre un testo quando lo richiami da una ricerca, da un passo, da una citazione. La sezione al centro resta dov'era.
 
+### Oggi
+
+All'apertura Socius mostra la pagina **Oggi**: le scadenze dei prossimi quattordici giorni, i pezzi in lavorazione, le note in attesa nell'inbox, l'ultima mappa e gli ultimi testi modificati. In cima c'è la ricerca nei tuoi testi e quattro azioni rapide.
+
+Finché manca qualcosa di essenziale, la pagina mostra anche **Per cominciare**: le cartelle dei testi, il vault, il modello linguistico, e tre passi facoltativi (Zotero, ricerca per significato, dettatura). Ogni riga dice a che cosa serve e porta al punto giusto. Quando l'essenziale è a posto il riquadro scende in fondo, e si può nascondere.
+
+### Due sezioni affiancate
+
+Puoi tenere aperte due sezioni insieme, per esempio la mappa e il Contraddittore.
+
+- Tieni premuto **Alt** e fai clic su una sezione dell'indice, oppure premi il piccolo riquadro che compare a destra del nome: la sezione si apre a destra di quella corrente.
+- La sezione in cui stai lavorando ha un filo rosso in alto. Un clic nell'indice cambia quella.
+- La barra tra le due si trascina; il pulsante **×** in cima alla barra torna a una sola sezione.
+- Sotto «Grafo», il menu **Disposizione** offre tre coppie pronte (Scrittura, Verifica, Studio) e ti lascia salvare le tue con un nome.
+
+### Azioni sul testo scelto
+
+Dove leggi un testo (nel margine, in una scheda, in una risposta del Contraddittore, in una nota, nella guida), scegliere un brano con il mouse fa comparire una piccola barra con le stesse azioni ovunque:
+
+- **Alla mappa**: aggiunge il brano al nodo scelto della mappa aperta, con il rinvio al punto esatto se viene da un tuo testo.
+- **Allo zibaldone**: lo porta, tra caporali e con il nome del testo, in una nuova riflessione.
+- **Cerca nei testi**: cerca dove altro ne hai scritto.
+- **Metti alla prova**: lo porta nel Contraddittore.
+- **Copia**.
+
+Con due sezioni affiancate, l'azione apre la sua sezione nell'altra metà.
+
+### Dettatura
+
+Quando il cursore è in un campo di testo compare un microfono nell'angolo. Premilo, oppure usa **Ctrl M**, e parla: il testo entra dove sta il cursore. **Esc** ferma. Accanto al microfono scegli la lingua.
+
+La prima volta Socius chiede con quale motore dettare:
+
+- **Sul computer**: la voce non lascia il PC. Riconosce italiano, inglese, francese, tedesco, spagnolo, portoghese e latino, e può riconoscere da sé la lingua. Scarica un modello la prima volta; il testo arriva a ogni pausa, non parola per parola.
+- **Con il browser**: le parole compaiono mentre parli. L'audio passa dal servizio vocale di chi produce il browser (Microsoft per Edge, Google per Chrome). Con questo motore puoi attivare la punteggiatura a voce: «virgola», «punto fermo», «due punti», «a capo».
+
+La scelta si cambia in **Impostazioni**.
+
 ### Il margine e le schede libere
 
 Un testo aperto nel margine si può sfogliare tra le occorrenze con le due frecce. Il bordo sinistro del margine si trascina per allargarlo o restringerlo.
@@ -84,6 +122,16 @@ Serve a ritrovare dove hai già scritto di qualcosa.
 - Per una frase esatta usa le virgolette o i caporali: `«condizione umana»`.
 - Maiuscole e accenti non contano: `algoretica` trova anche «Algorètica».
 - Puoi restringere a una fonte e ordinare per pertinenza o per data.
+
+### Cercare per significato
+
+Sotto la casella di ricerca scegli tra **Parole** e **Significato**. Nel secondo modo scrivi una domanda o un'idea con parole tue: Socius mostra i passi che ne parlano, anche se usano altri termini o un'altra lingua, dal più affine.
+
+Va attivata una volta in **Impostazioni**. Socius scarica un modello (tra 100 e 250 MB circa) e prepara i testi in sottofondo: i più recenti per primi, e puoi cercare mentre lavora. Da quel momento il calcolo avviene sul computer, sulla scheda grafica se c'è.
+
+Una volta attiva, la ricerca per significato aggiunge i suoi passi anche a quelli del Contraddittore, agli appoggi delle mappe e ai collegamenti dello Zibaldone, indicandoli come tali.
+
+Due avvertenze. L'affinità è una stima: un passo vicino per significato può non essere pertinente, e va letto. E per una citazione o un nome preciso resta più adatta la ricerca per parole.
 
 Ogni risultato mostra fino a tre passi. Premendo un passo si apre il testo intero nel margine, con tutte le occorrenze evidenziate e due frecce per scorrerle.
 
@@ -151,7 +199,7 @@ Come leggerle:
 
 Perché obietti a partire dagli autori, tra le fonti deve esserci una cartella con testi altrui o schede di lettura. Con le sole fonti di tipo Opera, il Contraddittore ti oppone te stesso.
 
-Serve un modello scelto nella sezione **Modello**.
+Serve un modello scelto nella sezione **Impostazioni**.
 
 ## Schedario
 
@@ -342,9 +390,11 @@ Da sapere:
 - Quando i testi cambiano, il pulsante **Aggiorna** lo segnala.
 - I manoscritti compaiono nello Schedario solo dopo che ne hai controllato le citazioni.
 
-## Modello
+## Impostazioni
 
-Qui scegli il modello linguistico usato dal Contraddittore. La ricerca non lo usa.
+### Modello linguistico
+
+Qui scegli il modello linguistico usato dal Contraddittore e dalle proposte delle mappe. La ricerca non lo usa.
 
 - **Locale, LM Studio**: nulla lascia il computer. In LM Studio avvia il server locale, attiva CORS nelle impostazioni del server e carica un modello.
 - **Cloud, Anthropic**: con una chiave API creata su `console.anthropic.com`.
@@ -353,6 +403,20 @@ Qui scegli il modello linguistico usato dal Contraddittore. La ricerca non lo us
 Per tutte: premi **Carica i modelli**, scegline uno, premi **Prova** per vedere se risponde.
 
 La chiave resta nel browser di questo computer. **Cancella la chiave** la rimuove.
+
+### Ricerca per significato
+
+**Attiva** scarica il modello e avvia la preparazione dei testi; la riga di stato dice su che cosa lavora (scheda grafica o processore), quanti testi sono pronti e a che velocità. **Sospendi** la ferma senza perdere il lavoro fatto. **Cancella i vettori** libera lo spazio.
+
+«Dove calcolare» di norma resta su Automatico. Il nome del modello si può cambiare: i vettori vanno allora ricalcolati.
+
+### Dettatura
+
+Il motore, la lingua e, per la dettatura sul computer, la grandezza del modello vocale: più grande vuol dire più accurato e più lento. **Scarica e prepara ora** evita l'attesa alla prima dettatura.
+
+### Questo computer
+
+Che cosa il browser vede: processore, scheda grafica, microfono. Per misurare la velocità reale dei modelli c'è la prova 6 della pagina delle verifiche.
 
 ## Che cosa scrive Socius nel vault
 
@@ -375,12 +439,16 @@ Resta sul computer:
 - I tuoi file, che Socius legge senza spostarli.
 - L'indice dei testi, conservato nell'archivio del browser.
 - Le chiavi API e la copia della biblioteca di Zotero.
-- Tutta la ricerca, il controllo delle ripetizioni, la verifica delle citazioni, la scelta dei passi e dei collegamenti.
+- Tutta la ricerca, anche quella per significato, il controllo delle ripetizioni, la verifica delle citazioni, la scelta dei passi e dei collegamenti.
+- La voce, con la dettatura sul computer.
 
 Esce dal computer, e solo quando lo chiedi:
 
 - Con un modello cloud, la tesi e i passi che hai spuntato nel Contraddittore vanno al fornitore del modello.
 - Collegando Zotero, la tua chiave viene inviata a Zotero per leggere la biblioteca.
+- Con la dettatura del browser, l'audio va al servizio vocale di Microsoft (Edge) o di Google (Chrome).
+
+Attivando la ricerca per significato o la dettatura sul computer, Socius scarica una volta i pesi del modello da `huggingface.co`: è una richiesta di file, che non porta con sé nulla dei tuoi testi né della tua voce.
 
 Online c'è soltanto il codice dell'app. L'app non raccoglie statistiche e non ha un server proprio.
 
@@ -397,12 +465,18 @@ Su un altro computer, o in un altro browser, vanno ripetuti l'aggiunta delle fon
 - **File non leggibili in una fonte**: sono aperti in Word, oppure non scaricati da OneDrive.
 - **Un documento non compare**: è un .doc, un PDF o un altro formato non letto.
 - **LM Studio non risponde**: il server locale non è avviato, oppure CORS non è attivo.
+- **Il modello della ricerca per significato o della voce non parte**: serve la rete al primo avvio; se il nome del modello è stato cambiato, controlla che esista. Su una scheda grafica che non regge il modello Socius ripiega sul processore e lo scrive.
+- **La preparazione dei testi è lenta**: sul processore è normale. In Impostazioni, «Questo computer» dice se la scheda grafica è vista dal browser.
+- **Il microfono non parte**: il browser chiede il permesso la prima volta; se è stato negato, si riattiva dall'icona accanto all'indirizzo del sito.
 - **Zotero rifiuta la chiave**: la chiave non ha il permesso di lettura della biblioteca.
 - **Il modello cloud risponde 401 o 403**: la chiave è errata o scaduta. Con 429 hai superato un limite di richieste o esaurito il credito.
 
 ## Limiti noti
 
-- La ricerca, i collegamenti e la scelta dei passi lavorano sulle parole, non sul significato.
+- Senza la ricerca per significato attivata, ricerca, collegamenti e scelta dei passi lavorano sulle parole.
+- La ricerca per significato confronta passi di qualche riga: non ragiona, accosta. I legami del grafo restano per parole.
+- La dettatura sul computer scrive a ogni pausa, non parola per parola, e non esegue comandi vocali.
+- Sul processore, senza scheda grafica, i modelli locali usano un solo filo e sono lenti.
 - Nel grafo, i legami tra testi dedotti dalle parole possono segnalare parentele che sono solo di vocabolario.
 - I PDF e i vecchi .doc non vengono letti.
 - Le mappe crescono solo verso destra: non c'è la disposizione a raggiera.

@@ -91,6 +91,8 @@ self.onmessage = async (ev) => {
     if (r && r.transfer) self.postMessage({ id: id, ok: true, result: r.value }, r.transfer);
     else self.postMessage({ id: id, ok: true, result: r && 'value' in r ? r.value : r });
   } catch (e) {
-    self.postMessage({ id: id, ok: false, error: (e && e.message) || String(e) });
+    let text = (e && e.message) || String(e);
+    if (m.op === 'load' && /fetch|network|load failed/i.test(text)) text = 'il modello non si scarica da huggingface.co: controlla la rete, o il nome del modello (' + text + ')';
+    self.postMessage({ id: id, ok: false, error: text });
   }
 };

@@ -18,7 +18,9 @@
     <button class="brand" id="brand" title="Informazioni su Socius"><img src="icons/icon.svg" alt="" width="36" height="36">Socius</button>
     <button class="pal-open" id="pal-open" title="Cerca o vai a… (Ctrl K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2"/><path d="M20 20l-4.4-4.4"/></svg><span>Cerca o vai a…</span><kbd>Ctrl K</kbd></button>
     <nav aria-label="Sezioni">
-      <button class="tab active" data-view="memoria" title="Memoria dell'opera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v13c-3-1.2-6-1-9 1-3-2-6-2.2-9-1z"/><path d="M12 6.5v13"/></svg><span>Memoria dell'opera</span></button>
+      <button class="tab active" data-view="oggi" title="Oggi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2.5"/><path d="M12 18.5v2.5"/><path d="M3 12h2.5"/><path d="M18.5 12H21"/><path d="M5.6 5.6l1.800 1.800"/><path d="M16.6 16.6l1.800 1.800"/><path d="M5.6 18.400l1.800-1.800"/><path d="M16.6 7.400l1.800-1.800"/></svg><span>Oggi</span></button>
+      <hr>
+      <button class="tab" data-view="memoria" title="Memoria dell'opera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v13c-3-1.2-6-1-9 1-3-2-6-2.2-9-1z"/><path d="M12 6.5v13"/></svg><span>Memoria dell'opera</span></button>
       <button class="tab" data-view="zibaldone" title="Zibaldone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 16z"/><path d="M14.5 6.5l3 3"/></svg><span>Zibaldone</span></button>
       <button class="tab" data-view="contraddittore" title="Contraddittore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/></svg><span>Contraddittore</span></button>
       <button class="tab" data-view="schedario" title="Schedario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="10.5" rx="1.2"/><path d="M6.5 6h11"/><path d="M9 3.2h6"/></svg><span>Schedario</span></button>
@@ -28,6 +30,7 @@
       <button class="tab" data-view="cruscotto" title="Cruscotto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.8"/><path d="M4 10h16"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Cruscotto</span></button>
       <hr>
       <button class="navbtn" id="open-graph" title="Apre il grafo in una seconda finestra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="8.5" r="2.3"/><circle cx="11.5" cy="18" r="2.3"/><path d="M8.2 7.4l7.5.9"/><path d="M7 9.1l3.6 6.9"/><path d="M16.8 10.5l-4 5.7"/></svg><span>Grafo</span></button>
+      <select class="navsel" id="layout-sel" title="Due sezioni affiancate, come le hai disposte" aria-label="Disposizione"></select>
       <hr>
       <button class="tab" data-view="fonti" title="Fonti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.9l2 2.2h7.7A2.2 2.2 0 0 1 21 9.4v7.4a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 16.8z"/></svg><span>Fonti</span></button>
       <button class="tab" data-view="modello" title="Impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Impostazioni</span></button>
@@ -45,8 +48,12 @@
 <div class="banner" id="banner" hidden></div>
 
 <main>
+  <div class="split-grip" id="split-grip" hidden title="Trascina per dare più spazio a una delle due sezioni"><button class="ghost small" id="split-close" title="Torna a una sola sezione" aria-label="Torna a una sola sezione">×</button></div>
+  <!-- OGGI -->
+  <section id="view-oggi" class="view"></section>
+
   <!-- MEMORIA DELL'OPERA -->
-  <section id="view-memoria" class="view">
+  <section id="view-memoria" class="view" hidden>
     <h1>Memoria dell'opera</h1>
     <p class="lead">Dove ne hai già scritto, come è cambiato nel tempo, che cosa stai ripetendo.</p>
     <div class="searchbar">
@@ -384,7 +391,7 @@
     <p>Ideato e diretto da <strong>Paolo Benanti</strong>.<br>Copyright © 2026 Paolo Benanti.</p>
     <p class="meta">Distribuito con la licenza PolyForm Noncommercial 1.0.0. L'uso personale, di studio e di ricerca è consentito. Ogni uso commerciale è vietato senza autorizzazione scritta dell'autore: <a href="mailto:info@paolobenanti.com">info@paolobenanti.com</a>.</p>
     <p class="meta"><a href="https://github.com/PBenanti/socius/blob/main/LICENSE.md" target="_blank" rel="noopener">Testo della licenza</a> · <a href="https://github.com/PBenanti/socius/blob/main/NOTICE.md" target="_blank" rel="noopener">Avviso e sintesi</a> · <a href="https://github.com/PBenanti/socius" target="_blank" rel="noopener">Codice</a></p>
-    <p class="meta">Per leggere i file .docx Socius usa mammoth.js, distribuito con licenza BSD.</p>
+    <p class="meta">Per leggere i file .docx Socius usa mammoth.js (licenza BSD); per i modelli locali Transformers.js (Apache 2.0) e ONNX Runtime Web (MIT).</p>
     <form method="dialog" class="actions">
       <button type="button" class="ghost" id="about-guide">Apri la guida</button>
       <button>Chiudi</button>
@@ -410,6 +417,8 @@
 <script src="cruscotto.js"></script>
 <script src="guida.js"></script>
 <script src="grafo-dati.js"></script>
+<script src="oggi.js"></script>
+<script src="selezione.js"></script>
 <script src="shell.js"></script>
 </body>
 </html>

@@ -511,8 +511,20 @@
     return { pos: a, len: b - a, text: P.doc.text.slice(a, b) };
   }
 
+  var panels = [];
+  /* Il brano scelto in uno qualsiasi dei testi aperti: { doc, pos, len, text }, oppure null. */
+  function readerSelection() {
+    for (var i = 0; i < panels.length; i++) {
+      if (!panels[i].doc || !document.contains(panels[i].body)) continue;
+      var r = selectedRange(panels[i]);
+      if (r) { r.doc = panels[i].doc; return r; }
+    }
+    return null;
+  }
+
   function makePanel() {
     var P = { doc: null, marks: [], idx: 0, floating: false, frame: null };
+    panels.push(P);
     P.root = el('article', 'reader');
     P.head = el('div', 'reader-head');
     var info = el('div');
@@ -627,6 +639,7 @@
   }
 
   function closePanel(P) {
+    var at = panels.indexOf(P); if (at !== -1) panels.splice(at, 1);
     if (P.floating) { P.frame.remove(); return; }
     $('dock').hidden = true;
     $('dock-slot').textContent = '';
@@ -683,16 +696,93 @@
 
   // ------------------------------------------------------------------ avvio
   var onShow = {};
-  function showView(name) {
-    ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'mappe', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+  var VIEWS = ['oggi', 'memoria', 'zibaldone', 'contraddittore', 'schedario', 'mappe', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'];
+  /* La scrivania mostra una sezione, oppure due affiancate: `a` a sinistra, `b` a destra; `focus` è quella in cui si sta lavorando. */
+  var layout = { a: 'memoria', b: null, focus: 'a', ratio: 0.5 };
+  var onLayout = [];
+
+  function applyLayout() {
+    var main = document.querySelector('main');
+    var split = !!layout.b;
+    VIEWS.forEach(function (v) {
+      var n = $('view-' + v);
+      n.hidden = !(v === layout.a || v === layout.b);
+      n.classList.toggle('pane-b', split && v === layout.b);
+      n.classList.toggle('pane-focus', split && v === layout[layout.focus]);
+      n.style.flexGrow = split ? String(Math.round((v === layout.b ? 1 - layout.ratio : layout.ratio) * 1000)) : '';
+    });
+    main.classList.toggle('split', split);
+    $('split-grip').hidden = !split;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.classList.toggle('active', t.dataset.view === layout[layout.focus]);
+      t.classList.toggle('beside', split && t.dataset.view === layout[layout.focus === 'a' ? 'b' : 'a']);
+    });
+    onLayout.forEach(function (fn) { try { fn(layout); } catch (e) { /* un ascoltatore in errore non ferma gli altri */ } });
+  }
+
+  /* Mostra una sezione. `pane`: 'a', 'b', 'other' (quella in cui non si sta lavorando, se sono due), oppure nulla: quella in uso. */
+  function showView(name, pane) {
+    if (VIEWS.indexOf(name) === -1) return;
+    var p = layout.focus;
+    if (!layout.b) p = pane === 'b' ? 'b' : 'a';
+    else if (pane === 'a' || pane === 'b') p = pane;
+    else if (pane === 'other') p = layout.focus === 'a' ? 'b' : 'a';
+    var other = p === 'a' ? 'b' : 'a';
+    if (layout[other] === name) {
+      if (!layout.b && p === 'b') return;            // è già la sola sezione aperta
+      p = other;                                     // è già aperta di fianco: ci si sposta lì
+    } else layout[p] = name;
+    layout.focus = p;
+    applyLayout();
     if (onShow[name]) onShow[name]();
-    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
-    var m = document.querySelector('main'); if (m) m.scrollTop = 0;
-    if (name === 'memoria') $('q').focus();
+    var n = $('view-' + name);
+    if (layout.b) n.scrollTop = 0; else { var m = document.querySelector('main'); if (m) m.scrollTop = 0; }
+    if (name === 'memoria' && !layout.b) $('q').focus();
+  }
+  function closeSplit(keep) {
+    if (!layout.b) return;
+    var stay = keep === 'a' || keep === 'b' ? layout[keep] : layout[layout.focus];
+    layout.a = stay; layout.b = null; layout.focus = 'a';
+    applyLayout();
+  }
+  function setLayout(a, b, ratio) {
+    if (VIEWS.indexOf(a) === -1) return;
+    layout.a = a; layout.b = (b && b !== a && VIEWS.indexOf(b) !== -1) ? b : null; layout.focus = 'a';
+    if (ratio > 0.2 && ratio < 0.8) layout.ratio = ratio;
+    applyLayout();
+    if (onShow[a]) onShow[a]();
+    if (layout.b && onShow[layout.b]) onShow[layout.b]();
   }
 
   async function boot() {
-    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.onclick = function () { showView(t.dataset.view); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.onclick = function (ev) {
+        var v = t.dataset.view;
+        if (ev.altKey || (ev.target.closest && ev.target.closest('.tab-split'))) { if (layout.b && layout.b === v && layout.focus === 'a') closeSplit('a'); else showView(v, 'b'); }
+        else showView(v);
+      };
+      var s = el('span', 'tab-split'); s.title = 'Apri di fianco (Alt + clic)'; s.setAttribute('aria-hidden', 'true');
+      t.appendChild(s);
+    });
+    // la sezione in cui si clicca o si scrive diventa quella in uso
+    document.querySelector('main').addEventListener('pointerdown', function (ev) {
+      if (!layout.b) return;
+      var sec = ev.target.closest && ev.target.closest('.view');
+      if (!sec) return;
+      var name = sec.id.replace('view-', '');
+      var p = name === layout.b ? 'b' : 'a';
+      if (p !== layout.focus) { layout.focus = p; applyLayout(); }
+    }, true);
+    var grip = $('split-grip');
+    grip.addEventListener('pointerdown', function (ev) {
+      if (ev.target.closest('button')) return;
+      grip.setPointerCapture(ev.pointerId);
+      var box = document.querySelector('main').getBoundingClientRect();
+      function move(e) { layout.ratio = Math.max(0.25, Math.min(0.75, (e.clientX - box.left) / box.width)); applyLayout(); }
+      function up() { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', up); }
+      grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
+    });
+    $('split-close').onclick = function () { closeSplit(); };
     var timer = null;
     $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { state.shown = 60; state.year = null; state.mode = 'search'; doSearch(); }, state.qmode === 'senso' ? 480 : 160); });
     try { if (localStorage.getItem('socius.qmode') === 'senso') state.qmode = 'senso'; } catch (e) { /* si cerca per parole */ }
@@ -721,7 +811,7 @@
       $('results').appendChild(el('p', 'empty', 'Archivio del browser non disponibile: ' + errText(e)));
     }
     setStatus(); fillSourceFilter(); renderSources(); doSearch();
-    if (!state.sources.length) showView('fonti'); else $('q').focus();
+    showView('oggi');
 
     if (canPick) { await checkPerms(); renderSources(); reindexAll(true); }
     if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) { /* facoltativo */ } }
@@ -736,6 +826,6 @@
     }
   }
 
-  window.Socius = { version: '0.12.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
+  window.Socius = { version: '0.13.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
   boot();
 })();

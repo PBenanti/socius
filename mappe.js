@@ -693,20 +693,27 @@
   // dal testo aperto nel margine o in una scheda libera: «Alla mappa»
   if (S.readerActions) S.readerActions.push({
     label: 'Alla mappa', title: 'Aggiunge alla mappa aperta il brano scelto, o il testo intero se non hai scelto nulla',
-    run: function (doc, range) {
-      if (!cur) { S.showView('mappe'); return 'Apri prima una mappa'; }
-      var ref = { type: 'doc', key: doc.key, label: doc.name };
-      var text = doc.name;
-      if (range && range.len > 0) { ref.pos = range.pos; ref.len = range.len; text = '«' + shortText(range.text, 150) + '»'; }
-      var props = { ref: ref };
-      if (cur.map.kind === 'argomento') props.role = 'appoggio';
-      cur.undo.push(snapshot()); cur.redo = [];
-      var n = M.addChild(cur.map, cur.sel, text, props);
-      scheduleSave();
-      if (!$('view-mappe').hidden) render();
-      return n ? 'Aggiunto alla mappa' : 'Non riuscito';
-    }
+    run: function (doc, range) { return addQuote(doc, range, ''); }
   });
+
+  /* Aggiunge al nodo scelto un brano: di un documento (con il rinvio al punto esatto) oppure un testo qualsiasi. */
+  function addQuote(doc, range, plain) {
+    if (!cur) return 'Apri prima una mappa';
+    var props = {}, text = plain ? '«' + shortText(plain, 150) + '»' : '';
+    if (doc) {
+      var ref = { type: 'doc', key: doc.key, label: doc.name };
+      text = doc.name;
+      if (range && range.len > 0) { ref.pos = range.pos; ref.len = range.len; text = '«' + shortText(range.text, 150) + '»'; }
+      props.ref = ref;
+      if (cur.map.kind === 'argomento') props.role = 'appoggio';
+    }
+    if (!text) return 'Niente da aggiungere';
+    cur.undo.push(snapshot()); cur.redo = [];
+    var n = M.addChild(cur.map, cur.sel, text, props);
+    scheduleSave();
+    if (!$('view-mappe').hidden) render();
+    return n ? 'Aggiunto alla mappa' : 'Non riuscito';
+  }
 
   var first = true;
   async function show() {
@@ -733,5 +740,5 @@
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { if (cur && lay && !editing && !$('view-mappe').hidden) reveal(cur.sel); }).observe($('m-stage'));
   window.addEventListener('beforeunload', function () { if (cur) { clearTimeout(saveTimer); save(); } });
 
-  window.SociusMappeUI = { fromContraddittore: fromContraddittore, fromGraph: fromGraph, get current() { return cur; }, select: select, change: change, startEdit: startEdit, fit: fit };
+  window.SociusMappeUI = { addQuote: addQuote, fromContraddittore: fromContraddittore, fromGraph: fromGraph, get current() { return cur; }, select: select, change: change, startEdit: startEdit, fit: fit };
 })();

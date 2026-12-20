@@ -51,6 +51,7 @@
   function place() {
     if (!target || !document.contains(target)) { chip.hidden = true; return; }
     var r = target.getBoundingClientRect();
+    if (!target.offsetParent && !active) { chip.hidden = true; return; }
     if (r.width < 150 || r.bottom < 0 || r.top > window.innerHeight) { chip.hidden = !active; return; }
     chip.hidden = false;
     var w = chip.offsetWidth || 60;
@@ -277,11 +278,16 @@
       var was = active;
       if (was) { was.stop(); setTimeout(toggle, 250); } else if (target) target.focus();
     };
+    var watch = typeof ResizeObserver === 'function' ? new ResizeObserver(function () { if (!chip.hidden) place(); }) : null;   // il campo cambia misura quando si apre il margine
     document.addEventListener('focusin', function (ev) {
       if (chip.contains(ev.target)) return;
-      if (eligible(ev.target)) { if (active && ev.target !== target) active.stop(); target = ev.target; place(); }
+      if (eligible(ev.target)) { if (active && ev.target !== target) active.stop(); target = ev.target; if (watch) { watch.disconnect(); watch.observe(target); } place(); }
       else if (!active) { chip.hidden = true; if (!ev.target.closest || !ev.target.closest('dialog')) target = null; }
     });
+    document.addEventListener('focusout', function () {
+      setTimeout(function () { var a = document.activeElement; if (!active && a !== target && !chip.contains(a)) chip.hidden = true; }, 0);
+    });
+    if (S.onLayout) S.onLayout.push(function () { setTimeout(function () { if (!chip.hidden) place(); }, 0); });
     window.addEventListener('scroll', function () { if (!chip.hidden) place(); }, true);
     window.addEventListener('resize', function () { if (!chip.hidden) place(); });
     document.addEventListener('keydown', function (ev) {

@@ -44,6 +44,45 @@
     grip.addEventListener('pointercancel', up);
   });
 
+  // ------------------------------------------------------------------ disposizioni: due sezioni affiancate
+  var PRESETS = [
+    { name: 'Scrittura', a: 'zibaldone', b: 'memoria', hint: 'Zibaldone e Memoria dell\'opera' },
+    { name: 'Verifica', a: 'schedario', b: 'memoria', hint: 'Schedario e Memoria dell\'opera' },
+    { name: 'Studio', a: 'mappe', b: 'contraddittore', hint: 'Mappe e Contraddittore' }
+  ];
+  function customs() { try { var v = JSON.parse(localStorage.getItem('socius.disposizioni') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function saveCustoms(list) { try { localStorage.setItem('socius.disposizioni', JSON.stringify(list)); } catch (e) { /* non conservate */ } }
+  function viewName(v) { var t = document.querySelector('.tab[data-view="' + v + '"]'); return t ? t.title : v; }
+  var lsel = $('layout-sel');
+  function fillLayouts() {
+    lsel.textContent = '';
+    lsel.appendChild(new Option(S.layout.b ? viewName(S.layout.a) + ' | ' + viewName(S.layout.b) : 'Disposizione', ''));
+    if (S.layout.b) lsel.appendChild(new Option('Torna a una sola sezione', 'one'));
+    var g1 = document.createElement('optgroup'); g1.label = 'Affiancate';
+    PRESETS.forEach(function (p, i) { g1.appendChild(new Option(p.name + ' — ' + p.hint, 'p' + i)); });
+    customs().forEach(function (c, i) { g1.appendChild(new Option(c.name + ' — ' + viewName(c.a) + ' e ' + viewName(c.b), 'c' + i)); });
+    lsel.appendChild(g1);
+    var g2 = document.createElement('optgroup'); g2.label = 'Le tue';
+    if (S.layout.b) g2.appendChild(new Option('Salva questa disposizione…', 'save'));
+    customs().forEach(function (c, i) { g2.appendChild(new Option('Dimentica «' + c.name + '»', 'd' + i)); });
+    if (g2.children.length) lsel.appendChild(g2);
+    lsel.value = '';
+  }
+  function pickLayout(v) {
+    if (v === 'one') S.closeSplit();
+    else if (v[0] === 'p') { var p = PRESETS[Number(v.slice(1))]; S.setLayout(p.a, p.b, 0.5); }
+    else if (v[0] === 'c') { var c = customs()[Number(v.slice(1))]; if (c) S.setLayout(c.a, c.b, c.ratio); }
+    else if (v[0] === 'd') { var l = customs(); l.splice(Number(v.slice(1)), 1); saveCustoms(l); }
+    else if (v === 'save' && S.layout.b) {
+      var name = (window.prompt('Nome della disposizione', viewName(S.layout.a) + ' e ' + viewName(S.layout.b)) || '').trim();
+      if (name) { var all = customs().filter(function (x) { return x.name !== name; }); all.push({ name: name, a: S.layout.a, b: S.layout.b, ratio: S.layout.ratio }); saveCustoms(all); }
+    }
+    fillLayouts();
+  }
+  lsel.onchange = function () { var v = lsel.value; if (v) pickLayout(v); };
+  S.onLayout.push(fillLayouts);
+  fillLayouts();
+
   // ------------------------------------------------------------------ tavolozza dei comandi
   var pal = $('palette'), input = $('pal-q'), list = $('pal-list');
   var items = [], sel = 0;
@@ -56,6 +95,9 @@
     { name: 'Aggiungi una scadenza', hint: 'Cruscotto', run: function () { S.showView('cruscotto'); } },
     { name: 'Apri le mappe', hint: 'idee, concetti, argomenti', run: function () { S.showView('mappe'); } },
     { name: 'Apri il grafo', hint: 'in una seconda finestra', run: function () { if (S.openGraph) S.openGraph(); } },
+    { name: 'Detta nel campo in cui stai scrivendo', hint: 'Ctrl M', run: function () { if (window.SociusDettatura) setTimeout(window.SociusDettatura.toggle, 80); } },
+    { name: 'Cerca per significato', hint: 'Memoria dell\'opera', run: function () { S.showView('memoria'); var b = document.querySelector('#q-mode button[data-mode=senso]'); if (b) b.click(); } },
+    { name: 'Torna a una sola sezione', hint: 'chiude l\'affiancamento', run: function () { S.closeSplit(); } },
     { name: 'Cambia tema', hint: 'chiaro, scuro, come il sistema', run: nextTheme },
     { name: 'Informazioni e licenza', hint: '', run: function () { $('brand').click(); } }
   ];
@@ -69,6 +111,10 @@
     if (raw.length >= 2) items.push({ label: 'Cerca «' + raw + '» nei tuoi testi', hint: 'Memoria dell\'opera', run: function () { S.showView('memoria'); $('q').value = raw; $('q').dispatchEvent(new Event('input')); } });
     VIEWS.forEach(function (v) { if (hit(v.name)) items.push({ label: v.name, hint: 'sezione', run: function () { S.showView(v.view); } }); });
     ACTIONS.forEach(function (a) { if (hit(a.name + ' ' + a.hint)) items.push({ label: a.name, hint: a.hint, run: a.run }); });
+    if (words.length) {
+      PRESETS.concat(customs()).forEach(function (p) { if (hit('disposizione affianca ' + p.name + ' ' + (p.hint || ''))) items.push({ label: 'Disposizione «' + p.name + '»', hint: p.hint || viewName(p.a) + ' e ' + viewName(p.b), run: function () { S.setLayout(p.a, p.b, p.ratio || 0.5); } }); });
+      VIEWS.forEach(function (v) { if (hit('affianca di fianco ' + v.name)) items.push({ label: 'Affianca: ' + v.name, hint: 'apre la sezione a destra', run: function () { S.showView(v.view, 'b'); } }); });
+    }
     if (words.length && q.length >= 2) {
       S.state.docs.filter(function (d) { return d.path.indexOf('Socius/inbox/') === -1 && words.every(function (w) { return d.nameNorm.indexOf(w) !== -1; }); })
         .sort(function (a, b) { return (b.mtime || 0) - (a.mtime || 0); }).slice(0, 8)
