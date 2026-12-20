@@ -88,7 +88,8 @@
     raw.forEach(function (d) {
       if (d.itemType === 'attachment') { parentOf[d.key] = d.parentItem || null; if (!d.parentItem) works[d.key] = { key: d.key, title: d.title || d.filename || 'Allegato', creators: '', year: '', type: 'attachment', collections: d.collections || [] }; }
       else if (d.itemType !== 'note' && d.itemType !== 'annotation') {
-        works[d.key] = { key: d.key, title: d.title || '(senza titolo)', creators: creatorsOf(d), year: yearOf(d), type: d.itemType, collections: d.collections || [], publication: d.publicationTitle || d.bookTitle || d.publisher || '' };
+        works[d.key] = { key: d.key, title: d.title || '(senza titolo)', creators: creatorsOf(d), year: yearOf(d), type: d.itemType, collections: d.collections || [], publication: d.publicationTitle || d.bookTitle || d.publisher || '',
+          full: { authors: (d.creators || []).filter(function (c) { return !c.creatorType || c.creatorType === 'author' || c.creatorType === 'editor'; }).map(function (c) { return { first: c.firstName || '', last: c.lastName || c.name || '', role: c.creatorType || 'author' }; }), container: d.publicationTitle || d.bookTitle || '', publisher: d.publisher || '', place: d.place || '', volume: d.volume || '', issue: d.issue || '', pages: d.pages || '' } };
       }
     });
     function top(key) { var k = key; for (var i = 0; i < 4 && k && !works[k] && parentOf[k]; i++) k = parentOf[k]; return works[k] ? k : null; }
@@ -101,7 +102,10 @@
         if (n) extracts.push({ kind: 'nota', text: n, comment: '', page: '', work: top(d.parentItem) });
       }
     });
-    return { userID: uid, username: me.username || '', synced: Date.now(), works: works, extracts: extracts, collections: collections };
+    // allegato → opera: la cartella di Zotero tiene ogni PDF in una cartella col nome della chiave dell'allegato
+    var attach = {};
+    Object.keys(parentOf).forEach(function (k) { var t = top(k); if (t && works[t] && works[t].type !== 'attachment') attach[k] = t; });
+    return { userID: uid, username: me.username || '', synced: Date.now(), works: works, extracts: extracts, collections: collections, attach: attach };
   }
 
   function workLabel(key) {
@@ -300,7 +304,17 @@
       return 'Zotero — ' + workLabel(e.work) + (e.page ? ', p. ' + e.page : '') + ' — ' + e.kind;
     }
     var src = S.sourceById(m.source.sourceId);
-    return (src ? src.label + ' — ' : '') + m.source.name;
+    var wk = window.SociusCitare ? window.SociusCitare.workOf(m.source) : null, pg = S.pageAt(m.source, matchPos(m));
+    if (wk) return 'Zotero — ' + workLabel(wk) + (pg ? ', p. ' + pg.label : '') + ' — dal testo indicizzato';
+    return (src ? src.label + ' — ' : '') + m.source.name + (pg ? ', p. ' + pg.label : '');
+  }
+  function matchPos(m) { var sp = Core.wordSpan(m.source.text, m.sourceWord, m.sourceWord + m.len - 1); return sp ? sp.pos : 0; }
+  /* Che cosa serve per comporre la nota di una citazione ritrovata: opera di Zotero e pagina, quando si conoscono. */
+  function citeInfo(row) {
+    var m = row.match; if (!m) return null;
+    if (m.source.zotero) return { quote: row.quote.text, work: m.source.extract.work || null, page: m.source.extract.page || '', name: workLabel(m.source.extract.work) };
+    var pg = S.pageAt(m.source, matchPos(m));
+    return { quote: row.quote.text, work: window.SociusCitare ? window.SociusCitare.workOf(m.source) : null, page: pg ? pg.label : '', name: m.source.name, doc: m.source };
   }
 
   function renderResults() {
@@ -352,6 +366,12 @@
             card.appendChild(line);
           }
         }
+        if (window.SociusCitare && row.auto !== 'propria') {
+          var cite = el('button', 'small', 'Nota per Word');
+          cite.title = 'Compone la nota a piè di pagina di questa citazione nello stile scelto, da copiare o scaricare';
+          cite.onclick = function () { window.SociusCitare.open(citeInfo(row)); };
+          card.appendChild(cite);
+        }
         if (!m.source.zotero) {
           var os = el('button', 'ghost small', 'Apri la fonte');
           os.onclick = function () {
@@ -373,6 +393,8 @@
   $('s-filter').oninput = fillDocs;
   $('s-q').oninput = renderLibrary;
   $('s-coll').onchange = renderLibrary;
+
+  window.SociusSchedario = { get lib() { return lib; }, key: getKey, zget: zget, workLabel: workLabel, load: async function () { if (!lib) { try { lib = (await S.kvGet('zotero')) || null; } catch (e) { lib = null; } } return lib; } };
 
   var loaded = false;
   S.onShow.schedario = function () {

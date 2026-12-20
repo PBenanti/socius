@@ -102,7 +102,7 @@
     });
 
     // testatine e piedi che si ripetono, numeri di pagina
-    var seen = {};
+    var seen = {}, labels = {};
     function key(t) { return t.replace(/\d+/g, '#').toLowerCase(); }
     function marginal(s, l) { return l.y > s.h * 0.9 || l.y < s.h * 0.1; }
     seqs.forEach(function (s) { var here = {}; s.lines.forEach(function (l) { if (marginal(s, l)) here[key(l.text)] = true; }); Object.keys(here).forEach(function (k) { (seen[k] = seen[k] || {})[s.page] = true; }); });
@@ -113,6 +113,7 @@
         var rep = pages.length >= 3 && Object.keys(seen[key(l.text)] || {}).length >= Math.max(2, Math.ceil(pages.length * 0.4));
         // una riga breve in corpo minore, nel margine alto o basso, è una testatina anche se non si ripete uguale
         var small = pages.length >= 2 && l.size <= body * 0.93 && l.text.length < 120 && (l.y > s.h * 0.93 || l.y < s.h * 0.07);
+        if (bare) labels[s.page] = l.text.replace(/[\-–—\s]/g, '');
         if (bare || rep || small) { info.margins++; return false; }
         return true;
       });
@@ -144,7 +145,7 @@
     var ranks = Object.keys(hs).map(Number).sort(function (a, b) { return b - a; });
 
     // capoversi
-    var paras = [], cur = null, prev = null, prevSeq = null;
+    var paras = [], cur = null, prev = null, prevSeq = null, marks = [], lastPage = -1;
     function push(l, level) { cur = { text: l.text, level: level || 0 }; paras.push(cur); }
     seqs.forEach(function (s) {
       var xs = {}, right = 0;
@@ -174,9 +175,13 @@
           else if (/[A-Za-zÀ-ÿ]-$/.test(cur.text) && /^[a-zà-ÿ]/.test(l.text)) cur.text = cur.text.slice(0, -1) + l.text;
           else cur.text += ' ' + l.text;
         }
+        if (s.page !== lastPage) { lastPage = s.page; marks.push({ n: s.page + 1, para: paras.length - 1, off: Math.max(0, cur.text.length - l.text.length) }); }
         prev = l; prevSeq = s;
       });
     });
+    var at = 0, starts = paras.map(function (p) { var pre = p.level ? p.level + 1 : 0, st = at + pre; at += pre + p.text.length + 2; return st; });
+    // dove comincia ogni pagina nel testo ricostruito, con il numero stampato sulla pagina quando c'è
+    info.pagesAt = marks.map(function (m) { var o = { n: m.n, pos: starts[m.para] + m.off }; if (labels[m.n - 1]) o.label = labels[m.n - 1]; return o; });
     var text = paras.map(function (p) { return (p.level ? '####'.slice(0, p.level) + ' ' : '') + p.text; }).join('\n\n');
     return { text: text, notes: notes.map(function (n) { return n.text; }), info: info };
   }

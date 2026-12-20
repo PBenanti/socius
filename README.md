@@ -14,11 +14,12 @@ Socius è una web app installabile che gira nel browser, sul computer di chi la 
 
 | Sezione | Che cosa fa |
 | --- | --- |
-| **Oggi** | La pagina d'apertura: scadenze vicine, pezzi in lavorazione, note in attesa, da dove riprendere |
+| **Oggi** | La pagina d'apertura: stato dei progetti, scadenze vicine, pezzi in lavorazione, note in attesa, da dove riprendere |
+| **Progetti** | Un libro, un saggio, un corso: testi in ordine, materiali, mappe, opere di Zotero; controllo di coerenza del manoscritto (citazioni e passi ripetuti, termini definiti più volte, affermazioni in tensione) |
 | **Memoria dell'opera** | Ricerca nei propri testi per parole, per frasi esatte e per significato, distribuzione delle occorrenze per anno, controllo delle ripetizioni in un testo nuovo |
 | **Zibaldone** | Riflessioni salvate come note nel vault di Obsidian, con collegamenti proposti e confermati |
 | **Contraddittore** | Obiezioni a una tesi, fondate sui passi dei testi indicizzati e con rinvio a ciascun passo |
-| **Schedario** | Biblioteca di Zotero e verifica letterale delle citazioni di un manoscritto |
+| **Schedario** | Biblioteca di Zotero, verifica letterale delle citazioni di un manoscritto anche sui PDF, nota a piè di pagina pronta per Word nello stile scelto |
 | **Mappe** | Mappe mentali complete: comandi sul nodo e da tastiera, scaletta gemella, quattro disposizioni, etichette, segni, forme, sticker, riquadri, riepiloghi; importazione da Xmind, FreeMind e OPML; esportazione in immagine, PDF, SVG, Markdown, Word. Nodi a posizione libera, scelta di più nodi. In più i nodi si ancorano ai passi dei propri testi: margine vivo, mappa da un testo (Word con stili, PDF a colonne), bozza con le fonti in nota, ritorno dalla mappa al testo con la copia del Word riordinata. Si usano anche da sole, senza vault |
 | **Officina** | Stato di ogni pezzo lungo la filiera: idea, op-ed, Substack, podcast, LinkedIn |
 | **Cruscotto** | Tutte le scadenze in una vista |
@@ -33,7 +34,7 @@ Servono un PC con Windows e il browser Edge o Chrome.
 
 1. Apri https://pbenanti.github.io/socius/
 2. Dal menu del browser scegli la voce che installa il sito come app.
-3. Nella sezione **Fonti** aggiungi le cartelle con i tuoi testi (.docx, .md, .txt).
+3. Nella sezione **Fonti** aggiungi le cartelle con i tuoi testi (.docx, .md, .txt, .pdf).
 4. Nella sezione **Memoria dell'opera** cerca un tema.
 
 Il resto è nel [manuale](docs/MANUALE.md), disponibile anche dentro l'app alla sezione **Guida**.
@@ -55,7 +56,7 @@ Socius scrive soltanto nella cartella `Socius/` del vault di Obsidian. Le cartel
 
 ## Stato
 
-Versione 0.16. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; la ricerca per significato e la dettatura sono provate con modelli simulati, non ancora con quelli veri né su una scheda grafica reale. Il collaudo su cartelle, modelli e biblioteca reali è in corso.
+Versione 0.17. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; la ricerca per significato e la dettatura sono provate con modelli simulati, non ancora con quelli veri né su una scheda grafica reale. Il collaudo su cartelle, modelli e biblioteca reali è in corso.
 
 ## Sviluppo
 
