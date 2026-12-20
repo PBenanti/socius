@@ -364,6 +364,12 @@
       o.onclick = function () { post({ t: 'open', node: { id: n.id, goto: n.goto || null } }); };
       act.appendChild(o);
     }
+    var mp = el('button', 'ghost', 'Fanne una mappa');
+    mp.title = 'Apre in Socius una mappa nuova con questo nodo e i suoi vicini';
+    mp.onclick = function () {
+      post({ t: 'map', node: { id: n.id, label: n.label }, near: (shown.adj[id] || []).map(function (x) { var o = shown.byId[x.id]; return o ? { id: o.id, label: o.label, link: x.link.kind === 'termini' ? 'affine' : x.link.kind === 'passi' ? 'condivide passi' : (LINK[x.link.kind] || '').toLowerCase() } : null; }).filter(Boolean) });
+    };
+    act.appendChild(mp);
     if (st.layout !== 'dintorni' || st.focus !== id) {
       var a = el('button', 'ghost', 'Mostra i dintorni');
       a.onclick = function () { st.focus = id; setLayout('dintorni'); };

@@ -72,6 +72,17 @@
     return out;
   }
 
+  /* File di una cartella il cui nome soddisfa `re`, con il loro testo. */
+  async function listFiles(d, re) {
+    var out = [];
+    for await (var entry of d.values()) {
+      if (entry.kind !== 'file' || !re.test(entry.name) || entry.name[0] === '.') continue;
+      try { var f = await entry.getFile(); out.push({ name: entry.name, mtime: f.lastModified, text: await f.text() }); }
+      catch (e) { /* file non leggibile: si salta */ }
+    }
+    return out;
+  }
+
   async function writeNote(d, name, content) {
     var fh = await d.getFileHandle(name, { create: true });
     var w = await fh.createWritable();
@@ -119,7 +130,7 @@
     return '---\n' + head + '\n---\n' + String(body || '').replace(/^\r?\n*/, '\n');
   }
 
-  window.SociusVault = { front: front, setField: setField, frontText: frontText,  load: load, choose: choose, regrant: regrant, dir: dir, setupCard: setupCard, listNotes: listNotes, writeNote: writeNote, exists: exists, safeName: safeName,
+  window.SociusVault = { front: front, setField: setField, frontText: frontText,  load: load, choose: choose, regrant: regrant, dir: dir, setupCard: setupCard, listNotes: listNotes, listFiles: listFiles, writeNote: writeNote, exists: exists, safeName: safeName,
     get name() { return handle ? handle.name : ''; },
     get ready() { return !!handle && perm === 'granted'; } };
 })();

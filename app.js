@@ -461,6 +461,26 @@
 
   function setIds(P, on) { Object.keys(IDS).forEach(function (k) { if (on) P[k].id = IDS[k]; else P[k].removeAttribute('id'); }); }
 
+  var readerActions = [];   // pulsanti aggiunti al lettore da altri moduli: { label, title, run(doc, brano) }
+
+  /* Il brano scelto con il mouse nel lettore, come posizione nel testo del documento. */
+  function selectedRange(P) {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+    var r = sel.getRangeAt(0);
+    if (!P.body.contains(r.startContainer) || !P.body.contains(r.endContainer)) return null;
+    function abs(node, offset) {
+      var p = node.nodeType === 1 ? node.closest('p') : node.parentNode.closest('p');
+      if (!p || p.dataset.start === undefined) return null;
+      var m = document.createRange();
+      m.setStart(p, 0); m.setEnd(node, offset);
+      return Number(p.dataset.start) + m.toString().length;
+    }
+    var a = abs(r.startContainer, r.startOffset), b = abs(r.endContainer, r.endOffset);
+    if (a === null || b === null || b <= a) return null;
+    return { pos: a, len: b - a, text: P.doc.text.slice(a, b) };
+  }
+
   function makePanel() {
     var P = { doc: null, marks: [], idx: 0, floating: false, frame: null };
     P.root = el('article', 'reader');
@@ -475,7 +495,17 @@
     P.next = el('button', 'ghost', '›'); P.next.title = 'Occorrenza successiva';
     P.pin = el('button', 'ghost', 'Sgancia'); P.pin.title = 'Stacca il testo in una scheda libera, da spostare e affiancare ad altre';
     P.close = el('button', 'ghost', 'Chiudi');
-    [P.prev, P.pos, P.next, P.pin, P.close].forEach(function (n) { tools.appendChild(n); });
+    var extra = readerActions.map(function (a) {
+      var b = el('button', 'ghost', a.label);
+      b.title = a.title || '';
+      b.onclick = function () {
+        if (!P.doc) return;
+        var said = a.run(P.doc, selectedRange(P));
+        if (said) { b.textContent = said; setTimeout(function () { b.textContent = a.label; }, 1600); }
+      };
+      return b;
+    });
+    [P.prev, P.pos, P.next].concat(extra, [P.pin, P.close]).forEach(function (n) { tools.appendChild(n); });
     P.head.appendChild(info); P.head.appendChild(tools);
     P.body = el('div', 'reader-body');
     P.root.appendChild(P.head); P.root.appendChild(P.body);
@@ -502,6 +532,7 @@
       if (end === -1) end = text.length;
       if (end > start) {
         var p = document.createElement('p');
+        p.dataset.start = start;
         var cur = start;
         while (hi < hits.length && hits[hi].pos < end) {
           var h = hits[hi];
@@ -623,7 +654,7 @@
   // ------------------------------------------------------------------ avvio
   var onShow = {};
   function showView(name) {
-    ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
+    ['memoria', 'zibaldone', 'contraddittore', 'schedario', 'mappe', 'officina', 'cruscotto', 'fonti', 'modello', 'guida'].forEach(function (v) { $('view-' + v).hidden = (v !== name); });
     if (onShow[name]) onShow[name]();
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('active', t.dataset.view === name); });
     var m = document.querySelector('main'); if (m) m.scrollTop = 0;
@@ -665,6 +696,6 @@
     }
   }
 
-  window.Socius = { version: '0.11.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex };
+  window.Socius = { version: '0.12.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
   boot();
 })();

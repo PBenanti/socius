@@ -172,6 +172,24 @@
     } catch (e) { msg('ko', 'Cartella Socius/pezzi non raggiungibile: ' + S.errText(e)); }
   }
 
+  /* Crea un pezzo nuovo; `body` è il corpo della nota. Restituisce il nome del file. */
+  async function create(title, body, fixedName) {
+    var name = fixedName;
+    if (!name) {
+      await V.load();
+      if (!V.ready) throw new Error('il vault non è accessibile');
+      var d = await V.dir('pezzi', true);
+      var base = V.safeName(title), k = 2;
+      name = base + '.md';
+      while (await V.exists(d, name)) { name = base + ' ' + k + '.md'; k++; }
+    }
+    var p = { file: name, fields: [], body: '\n' + (body ? body.replace(/\s+$/, '') + '\n' : ''), title: title, created: today(), due: '', stages: {} };
+    STAGES.forEach(function (s) { p.stages[s.key] = 'da fare'; });
+    p.stages.idea = 'fatto';
+    await save(p);
+    return name;
+  }
+
   async function add() {
     var title = $('o-title').value.trim();
     if (!title) { msg('warnt', 'Scrivi il titolo o il tema del pezzo.'); return; }
@@ -179,10 +197,7 @@
       var d = await V.dir('pezzi', true);
       var base = V.safeName(title), name = base + '.md', k = 2;
       while (await V.exists(d, name)) { name = base + ' ' + k + '.md'; k++; }
-      var p = { file: name, fields: [], body: '\n', title: title, created: today(), due: '', stages: {} };
-      STAGES.forEach(function (s) { p.stages[s.key] = 'da fare'; });
-      p.stages.idea = 'fatto';
-      await save(p);
+      await create(title, '', name);
       $('o-title').value = '';
       msg('ok', 'Creato: Socius/pezzi/' + name);
       await refresh();
@@ -194,5 +209,5 @@
   $('o-hide').onchange = render;
   S.onShow.officina = function () { V.load().then(refresh); };
 
-  window.SociusOfficina = { parse: parse, serialize: serialize, versions: versions, STAGES: STAGES };
+  window.SociusOfficina = { parse: parse, serialize: serialize, versions: versions, create: create, STAGES: STAGES };
 })();

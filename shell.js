@@ -54,6 +54,7 @@
     { name: 'Metti alla prova una tesi', hint: 'Contraddittore', run: function () { S.showView('contraddittore'); setTimeout(function () { $('c-text').focus(); }, 50); } },
     { name: 'Verifica le citazioni di un manoscritto', hint: 'Schedario', run: function () { S.showView('schedario'); } },
     { name: 'Aggiungi una scadenza', hint: 'Cruscotto', run: function () { S.showView('cruscotto'); } },
+    { name: 'Apri le mappe', hint: 'idee, concetti, argomenti', run: function () { S.showView('mappe'); } },
     { name: 'Apri il grafo', hint: 'in una seconda finestra', run: function () { if (S.openGraph) S.openGraph(); } },
     { name: 'Cambia tema', hint: 'chiaro, scuro, come il sistema', run: nextTheme },
     { name: 'Informazioni e licenza', hint: '', run: function () { $('brand').click(); } }

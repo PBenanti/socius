@@ -22,6 +22,7 @@
       <button class="tab" data-view="zibaldone" title="Zibaldone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1L19.5 7.7a2.1 2.1 0 0 0-3-3L5.2 16z"/><path d="M14.5 6.5l3 3"/></svg><span>Zibaldone</span></button>
       <button class="tab" data-view="contraddittore" title="Contraddittore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13"/><path d="M14 5l3 3-3 3"/><path d="M20 16H7"/><path d="M10 13l-3 3 3 3"/></svg><span>Contraddittore</span></button>
       <button class="tab" data-view="schedario" title="Schedario"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="10.5" rx="1.2"/><path d="M6.5 6h11"/><path d="M9 3.2h6"/></svg><span>Schedario</span></button>
+      <button class="tab" data-view="mappe" title="Mappe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="9.5" width="6" height="5" rx="1"/><rect x="15.5" y="3.5" width="6" height="4.5" rx="1"/><rect x="15.5" y="9.8" width="6" height="4.5" rx="1"/><rect x="15.5" y="16" width="6" height="4.5" rx="1"/><path d="M8.5 12h7"/><path d="M12 12c0-6 1-6.2 3.5-6.2"/><path d="M12 12c0 6 1 6.2 3.5 6.2"/></svg><span>Mappe</span></button>
       <hr>
       <button class="tab" data-view="officina" title="Officina"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.2 12h2.6"/><path d="M14.2 12h2.6"/></svg><span>Officina</span></button>
       <button class="tab" data-view="cruscotto" title="Cruscotto"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1.8"/><path d="M4 10h16"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Cruscotto</span></button>
@@ -110,7 +111,7 @@
     <div id="c-msg" class="progress"></div>
     <div id="c-passages"></div>
     <div id="c-answer" class="card" hidden>
-      <div class="src-head"><h2>Obiezioni</h2><button id="c-copy" class="ghost small">Copia</button></div>
+      <div class="src-head"><h2>Obiezioni</h2><div class="src-tools"><button id="c-map" class="ghost small" title="Crea una mappa argomentativa: la tesi, le obiezioni, i passi citati">Porta in una mappa</button><button id="c-copy" class="ghost small">Copia</button></div></div>
       <div id="c-answer-body" class="answer"></div>
       <h2 class="sect" id="c-used-title">Passi usati</h2>
       <div id="c-used"></div>
@@ -146,6 +147,57 @@
         <select id="s-coll"><option value="">Tutte le collezioni</option></select>
       </div>
       <div id="s-lib"></div>
+    </div>
+  </section>
+
+  <!-- MAPPE -->
+  <section id="view-mappe" class="view" hidden>
+    <div id="m-setup" class="card" hidden></div>
+    <div id="m-main" hidden>
+      <div class="map-bar">
+        <h1>Mappe</h1>
+        <select id="m-file" title="Mappa aperta"></select>
+        <button id="m-new">Nuova mappa</button>
+        <span id="m-tools" class="map-tools" hidden>
+          <select id="m-kind" title="Genere della mappa">
+            <option value="idee">Idee</option>
+            <option value="concetti">Concetti</option>
+            <option value="argomento">Argomento</option>
+          </select>
+          <button class="ghost small on" id="m-toggle-out" title="Mostra o nascondi la scaletta">Scaletta</button>
+          <button class="ghost small on" id="m-toggle-side" title="Mostra o nascondi il riquadro del nodo">Nodo</button>
+          <button class="ghost small" id="m-src" title="Aggiunge al nodo scelto un testo, un'opera, una riflessione o un pezzo">Aggiungi una fonte</button>
+          <select id="m-export" title="Porta la mappa fuori di qui">
+            <option value="">Esporta…</option>
+            <option value="copia">Copia la scaletta</option>
+            <option value="word">Scaletta in Word</option>
+            <option value="pezzo">Nuovo pezzo nell'Officina</option>
+          </select>
+          <button class="ghost small" id="m-undo" title="Annulla (Ctrl Z)">Annulla</button>
+          <button class="ghost small" id="m-outz" title="Allontana">−</button>
+          <button class="ghost small" id="m-in" title="Avvicina">+</button>
+          <button class="ghost small" id="m-fit" title="Mostra tutta la mappa">Inquadra</button>
+          <button class="ghost small" id="m-keys" title="Tasti">Tasti</button>
+          <span class="meta" id="m-count"></span>
+        </span>
+      </div>
+      <div id="m-keys-box" class="card map-keys" hidden>
+        <div><kbd>Tab</kbd> ramo figlio</div><div><kbd>Invio</kbd> ramo fratello</div><div><kbd>F2</kbd> o una lettera: scrivi nel nodo</div>
+        <div><kbd>Frecce</kbd> spostati tra i nodi</div><div><kbd>Alt</kbd> + <kbd>frecce</kbd> sposta il nodo, rientra, esci</div><div><kbd>Spazio</kbd> chiudi o apri il ramo</div>
+        <div><kbd>Canc</kbd> togli il ramo</div><div><kbd>Ctrl Z</kbd> annulla, <kbd>Ctrl Y</kbd> ripeti</div><div><kbd>Ctrl Invio</kbd> apri la fonte del nodo</div>
+        <div>Trascina un nodo su un altro per spostarlo; trascina lo sfondo per muovere la vista; <kbd>Ctrl</kbd> + rotella per ingrandire.</div>
+      </div>
+      <div id="m-msg" class="progress"></div>
+      <div class="map-body" id="m-body" hidden>
+        <div class="map-outline" id="m-outline" aria-label="Scaletta"></div>
+        <div class="map-stage" id="m-stage" tabindex="0" aria-label="Mappa">
+          <div class="map-world" id="m-world">
+            <svg id="m-edges" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="m-nodes"></div>
+          </div>
+        </div>
+        <aside class="map-side" id="m-side"></aside>
+      </div>
     </div>
   </section>
 
@@ -282,6 +334,28 @@
   </form>
 </dialog>
 
+<dialog id="m-dlg">
+  <form method="dialog">
+    <h2>Nuova mappa</h2>
+    <label>Titolo, che diventa il nodo centrale
+      <input id="m-title" type="text" required autocomplete="off">
+    </label>
+    <label class="radio"><input type="radio" name="m-newkind" value="idee" checked> Idee <span class="meta">associazioni libere, per raccogliere</span></label>
+    <label class="radio"><input type="radio" name="m-newkind" value="concetti"> Concetti <span class="meta">legami con un nome: presuppone, contraddice</span></label>
+    <label class="radio"><input type="radio" name="m-newkind" value="argomento"> Argomento <span class="meta">tesi, ragioni, obiezioni, repliche</span></label>
+    <div class="actions">
+      <button value="ok">Crea</button>
+      <button value="cancel" class="ghost" formnovalidate>Annulla</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="m-pick" class="picker" aria-label="Aggiungi una fonte">
+  <input id="m-pick-q" type="text" placeholder="Un testo, un'opera di Zotero, una riflessione, un pezzo" autocomplete="off" spellcheck="false">
+  <div id="m-pick-list"></div>
+  <div class="pal-foot">La fonte diventa un ramo del nodo scelto. Frecce, Invio, Esc.</div>
+</dialog>
+
 <dialog id="about">
   <div class="about">
     <img src="icons/icon.svg" alt="" width="84" height="84">
@@ -308,6 +382,8 @@
 <script src="contraddittore.js"></script>
 <script src="schedario.js"></script>
 <script src="officina.js"></script>
+<script src="mappe-core.js"></script>
+<script src="mappe.js"></script>
 <script src="cruscotto.js"></script>
 <script src="guida.js"></script>
 <script src="grafo-dati.js"></script>
