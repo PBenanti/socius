@@ -30,7 +30,7 @@
       <button class="navbtn" id="open-graph" title="Apre il grafo in una seconda finestra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="8.5" r="2.3"/><circle cx="11.5" cy="18" r="2.3"/><path d="M8.2 7.4l7.5.9"/><path d="M7 9.1l3.6 6.9"/><path d="M16.8 10.5l-4 5.7"/></svg><span>Grafo</span></button>
       <hr>
       <button class="tab" data-view="fonti" title="Fonti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.9l2 2.2h7.7A2.2 2.2 0 0 1 21 9.4v7.4a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 16.8z"/></svg><span>Fonti</span></button>
-      <button class="tab" data-view="modello" title="Modello"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Modello</span></button>
+      <button class="tab" data-view="modello" title="Impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg><span>Impostazioni</span></button>
       <button class="tab" data-view="guida" title="Guida"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.4c-.8.4-1.2 1-1.2 1.8"/><path d="M12 17h.01"/></svg><span>Guida</span></button>
     </nav>
     <div class="side-foot">
@@ -59,6 +59,7 @@
       </select>
     </div>
     <div class="subbar">
+      <div class="seg" id="q-mode" role="group" aria-label="Modo di ricerca"><button data-mode="parole" class="on" title="Trova le parole scritte, accenti e maiuscole a parte">Parole</button><button data-mode="senso" title="Trova i passi che parlano della stessa cosa, anche con altre parole">Significato</button></div>
       <button class="ghost small" id="rep-open">Controlla un testo nuovo</button>
       <span class="hint">Trova i passi di un testo che ripetono cose già scritte.</span>
     </div>
@@ -261,8 +262,10 @@
   </section>
   <!-- MODELLO -->
   <section id="view-modello" class="view" hidden>
-    <h1>Modello</h1>
-    <p class="lead">Il modello linguistico servirà al Contraddittore e alle funzioni che ragionano sui testi. La ricerca nella Memoria dell'opera non lo usa.</p>
+    <h1>Impostazioni</h1>
+    <p class="lead">I motori di Socius: il modello linguistico che ragiona sui testi, la ricerca per significato, la dettatura, e che cosa questo computer mette a disposizione.</p>
+    <h2 class="sect">Modello linguistico</h2>
+    <p class="hint">Serve al Contraddittore e alle proposte delle mappe. La ricerca nella Memoria dell'opera non lo usa.</p>
     <div class="card">
       <label class="radio"><input type="radio" name="provider" value="lmstudio"> Locale — LM Studio <span class="meta">nulla lascia il computer</span></label>
       <label class="radio"><input type="radio" name="provider" value="anthropic"> Cloud — Anthropic (Claude) <span class="meta">qualità più alta, con chiave API</span></label>
@@ -289,6 +292,9 @@
       <div id="m-out" class="progress"></div>
     </div>
     <p class="hint">In uso: <span id="m-active"></span>. La chiave resta in questo browser, su questo computer: non è nel codice dell'app e non viene scritta nelle tue cartelle.</p>
+    <div id="set-senso" class="card"></div>
+    <div id="set-voce" class="card"></div>
+    <div id="set-hw" class="card"></div>
   </section>
   <!-- GUIDA -->
   <section id="view-guida" class="view" hidden>
@@ -375,7 +381,10 @@
 
 <script src="vendor/mammoth.browser.min.js"></script>
 <script src="core.js"></script>
+<script src="lavoro.js"></script>
+<script src="modelli.js"></script>
 <script src="app.js"></script>
+<script src="senso.js"></script>
 <script src="model.js"></script>
 <script src="vault.js"></script>
 <script src="zibaldone.js"></script>

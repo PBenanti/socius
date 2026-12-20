@@ -84,7 +84,7 @@
     return Core.related(stripFront(text), docs, { max: 8 });
   }
 
-  function propose(p) {
+  async function propose(p) {
     pending = p;
     msg('', '');
     var box = $('z-proposal');
@@ -102,10 +102,16 @@
 
     var rel = [];
     try { rel = candidates(p.text); } catch (e) { rel = []; }
+    var Senso = window.SociusSenso, bySense = false;
+    if (Senso && Senso.usable) {
+      rel = await Senso.merge(rel, stripFront(p.text), { docs: S.state.docs.filter(function (d) { return d.path.indexOf('Socius/inbox/') === -1; }), byDoc: true, max: 6, perDoc: 1, total: 12 });
+      bySense = rel.some(function (r) { return r.senso; });
+      if (pending !== p) return;
+    }
     pending.rel = rel;
     if (!S.state.docs.length) box.appendChild(el('p', 'meta', 'Nessun testo indicizzato: aggiungi le fonti per ricevere proposte di collegamento.'));
     else if (!rel.length) box.appendChild(el('p', 'meta', 'Nessun testo indicizzato ha abbastanza termini in comune con questa riflessione.'));
-    else box.appendChild(el('p', 'meta', 'Scelti per termini rari in comune, non per significato. Spunta quelli pertinenti: solo questi vengono scritti nella nota.'));
+    else box.appendChild(el('p', 'meta', (bySense ? 'Scelti per termini rari in comune e, dove indicato, per significato.' : 'Scelti per termini rari in comune, non per significato.') + ' Spunta quelli pertinenti: solo questi vengono scritti nella nota.'));
 
     rel.forEach(function (r, i) {
       var row = el('label', 'prop');
@@ -119,7 +125,7 @@
       if (src) head.appendChild(el('span', 'pill', src.label));
       head.appendChild(document.createTextNode(r.doc.name));
       info.appendChild(head);
-      info.appendChild(el('div', 'meta', 'In comune: ' + r.shared.join(', ')));
+      info.appendChild(el('div', 'meta', r.senso ? 'Vicino per significato.' : 'In comune: ' + r.shared.join(', ')));
       row.appendChild(info);
       box.appendChild(row);
     });

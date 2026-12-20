@@ -19,21 +19,25 @@
     last: null,           // ultimo esito di ricerca
     year: null,           // anno scelto nella vista «nel tempo»
     mode: 'search',       // 'search' | 'rep'
+    qmode: 'parole',      // 'parole' | 'senso': come cercare nella Memoria
     shingle: null,        // indice per il controllo delle ripetizioni
     shown: 60,
+    rev: 0,               // cresce a ogni cambiamento dei testi: serve a sapere se i fili di lavoro hanno la copia aggiornata
     reader: null          // { doc, marks, idx }
   };
+  var Lav = window.SociusLavoro;
 
   // ------------------------------------------------------------------ archivio
   var dbp = null;
   function db() {
     if (!dbp) dbp = new Promise(function (res, rej) {
-      var rq = indexedDB.open('socius', 2);
+      var rq = indexedDB.open('socius', 3);
       rq.onupgradeneeded = function () {
         var d = rq.result;
         if (!d.objectStoreNames.contains('sources')) d.createObjectStore('sources', { keyPath: 'id' });
         if (!d.objectStoreNames.contains('docs')) d.createObjectStore('docs', { keyPath: 'key' });
         if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+        if (!d.objectStoreNames.contains('vec')) d.createObjectStore('vec', { keyPath: 'key' });   // vettori della ricerca per significato
       };
       rq.onsuccess = function () { res(rq.result); };
       rq.onerror = function () { rej(rq.error); };
@@ -68,14 +72,14 @@
     var old = state.byKey.get(d.key);
     if (old) state.docs[state.docs.indexOf(old)] = d; else state.docs.push(d);
     state.byKey.set(d.key, d);
-    state.shingle = null;
+    state.shingle = null; state.rev++;
   }
   function dropDoc(key) {
     var old = state.byKey.get(key);
     if (!old) return;
     state.docs.splice(state.docs.indexOf(old), 1);
     state.byKey.delete(key);
-    state.shingle = null;
+    state.shingle = null; state.rev++;
   }
 
   // ------------------------------------------------------------------ utilità
@@ -127,6 +131,10 @@
   // ------------------------------------------------------------------ indice
   async function readFile(file, ext) {
     if (ext === 'docx') {
+      if (Lav && Lav.ok) {
+        try { return await Lav.docx(file); }
+        catch (e) { /* il filo non ce l'ha fatta: si legge qui */ }
+      }
       var buf = await file.arrayBuffer();
       var r = await window.mammoth.extractRawText({ arrayBuffer: buf });
       return r.value || '';
@@ -151,6 +159,7 @@
     state.docs.forEach(function (d) { if (d.sourceId === src.id) existing.set(d.key, d); });
     var seen = new Set();
     var stats = { files: 0, read: 0, kept: 0, legacy: 0, errors: 0, when: Date.now() };
+    var active = [], limit = (Lav && Lav.ok) ? Lav.readers : 1;
 
     await walk(src.handle, '', 0, async function (entry, path) {
       var name = entry.name;
@@ -167,15 +176,24 @@
         var ex = existing.get(key);
         if (ex && ex.mtime === file.lastModified && ex.size === file.size) { stats.kept++; }
         else {
-          var text = await readFile(file, ext);
-          var doc = hydrate({ key: key, sourceId: src.id, path: path, name: name.replace(/\.[^.]+$/, ''), ext: ext, mtime: file.lastModified, size: file.size, text: text });
-          await put('docs', stored(doc));
-          setDoc(doc);
-          stats.read++;
+          // più file insieme, quanti sono i fili di lettura: è la parte lenta dell'indicizzazione
+          while (active.length >= limit) await Promise.race(active);
+          var job = (async function () {
+            try {
+              var text = await readFile(file, ext);
+              var doc = hydrate({ key: key, sourceId: src.id, path: path, name: name.replace(/\.[^.]+$/, ''), ext: ext, mtime: file.lastModified, size: file.size, text: text });
+              await put('docs', stored(doc));
+              setDoc(doc);
+              stats.read++;
+            } catch (e) { stats.errors++; }
+          })();
+          active.push(job);
+          job.then(function () { active.splice(active.indexOf(job), 1); });
         }
       } catch (e) { stats.errors++; }
       if (progress && stats.files % 5 === 0) progress(src.label + ': ' + stats.files + ' file esaminati, ' + stats.read + ' letti…');
     }, stats);
+    await Promise.all(active);
 
     var gone = [];
     existing.forEach(function (d, key) { if (!seen.has(key)) gone.push(key); });
@@ -317,6 +335,7 @@
       box.appendChild(el('p', 'empty', state.sources.length ? 'L\'indice è vuoto: apri «Fonti» e aggiorna l\'indice.' : 'Per cominciare apri «Fonti» e aggiungi la cartella dei tuoi testi.'));
       return;
     }
+    if (state.qmode === 'senso' && window.SociusSenso) { state.last = null; window.SociusSenso.memoria(q, box, { sourceId: $('fsource').value || null }); return; }
     var out = Core.search(state.docs, q, { sourceId: $('fsource').value || null, sort: $('fsort').value });
     state.last = out;
     if (!out.terms.length) {
@@ -392,6 +411,17 @@
     if ((text.match(/\S+/g) || []).length < 8) { repMessage('Incolla o carica un testo di almeno qualche riga.'); return; }
     repMessage(state.shingle ? 'Confronto in corso…' : 'Preparazione dell\'indice dei testi (solo la prima volta dopo un aggiornamento)…');
     $('rep-run').disabled = true;
+    if (Lav && Lav.ok) {
+      var docs = state.docs.slice();
+      Lav.setCorpus('docs', state.rev, function () { return docs.map(function (d) { return d.text; }); })
+        .then(function () { return Lav.run('repeats', { name: 'docs', text: text }, function (p) { repMessage('Confronto in corso… ' + Math.round(p * 100) + '%'); }); })
+        .then(function (res) {
+          res.groups.forEach(function (g) { g.doc = docs[g.doc]; });
+          $('rep-run').disabled = false;
+          renderRepeats(res);
+        }, function () { Lav.disable(); $('rep-run').disabled = false; runRepeats(); });
+      return;
+    }
     setTimeout(function () {
       try {
         if (!state.shingle || state.shingle.docs !== state.docs) state.shingle = Core.buildShingleIndex(state.docs);
@@ -664,7 +694,17 @@
   async function boot() {
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.onclick = function () { showView(t.dataset.view); }; });
     var timer = null;
-    $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { state.shown = 60; state.year = null; state.mode = 'search'; doSearch(); }, 160); });
+    $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { state.shown = 60; state.year = null; state.mode = 'search'; doSearch(); }, state.qmode === 'senso' ? 480 : 160); });
+    try { if (localStorage.getItem('socius.qmode') === 'senso') state.qmode = 'senso'; } catch (e) { /* si cerca per parole */ }
+    var setMode = function (m) {
+      state.qmode = m;
+      try { localStorage.setItem('socius.qmode', m); } catch (e) { /* non conservato */ }
+      Array.prototype.forEach.call($('q-mode').children, function (b) { b.classList.toggle('on', b.dataset.mode === m); });
+      $('fsort').hidden = (m === 'senso');
+      $('q').placeholder = m === 'senso' ? 'Una domanda, una tesi, un\'idea: con parole tue' : 'Cerca nei tuoi testi: parole, oppure una «frase esatta»';
+    };
+    Array.prototype.forEach.call($('q-mode').children, function (b) { b.onclick = function () { setMode(b.dataset.mode); state.mode = 'search'; if (!$('rep-panel').hidden) $('rep-panel').hidden = true; doSearch(); $('q').focus(); }; });
+    setMode(state.qmode);
     $('rep-open').onclick = function () { $('rep-panel').hidden = !$('rep-panel').hidden; if ($('rep-panel').hidden) { state.mode = 'search'; doSearch(); } else $('rep-text').focus(); };
     $('rep-run').onclick = runRepeats;
     $('rep-file').onchange = function () { if (this.files[0]) loadRepFile(this.files[0]); this.value = ''; };
@@ -696,6 +736,6 @@
     }
   }
 
-  window.Socius = { version: '0.12.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
+  window.Socius = { version: '0.12.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
   boot();
 })();

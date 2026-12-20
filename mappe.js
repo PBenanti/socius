@@ -548,7 +548,7 @@
   }
 
   // ------------------------------------------------------------------ il socio: appoggi e proposte
-  function supports(id) {
+  async function supports(id) {
     var box = $('m-help-box');
     if (!box) return;
     box.textContent = '';
@@ -558,11 +558,13 @@
     var query = path[path.length - 1] + ' ' + path[path.length - 1] + ' ' + path.slice(0, -1).join(' ');
     var found = [];
     try { found = Core.passages(query, docs, { max: 6, perDoc: 2 }); } catch (e) { found = []; }
+    var Senso = window.SociusSenso, bySense = false;
+    if (Senso && Senso.usable) { found = await Senso.merge(found, path.slice().reverse().join('. '), { docs: docs, max: 5, perDoc: 1, total: 9 }); bySense = found.some(function (p) { return p.senso; }); box = $('m-help-box'); if (!box) return; box.textContent = ''; }
     if (!found.length) { box.appendChild(el('div', 'meta', 'Nessun passo dei tuoi testi ha abbastanza termini in comune con questo ramo.')); return; }
-    box.appendChild(el('div', 'meta', 'Scelti per termini in comune, non per significato.'));
+    box.appendChild(el('div', 'meta', bySense ? 'Scelti per termini in comune e, dove indicato, per significato.' : 'Scelti per termini in comune, non per significato.'));
     found.forEach(function (p) {
       var card = el('div', 'side-pass');
-      card.appendChild(el('div', 'side-pass-name', p.doc.name));
+      card.appendChild(el('div', 'side-pass-name', p.doc.name + (p.senso ? ' · per significato' : '')));
       card.appendChild(el('div', 'side-pass-text', shortText(p.text, 220)));
       var a = el('div', 'actions');
       var at = el('button', 'small', 'Attacca');
