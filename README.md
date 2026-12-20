@@ -55,7 +55,7 @@ Socius scrive soltanto nella cartella `Socius/` del vault di Obsidian. Le cartel
 
 ## Stato
 
-Versione 0.13. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; la ricerca per significato e la dettatura sono provate con modelli simulati, non ancora con quelli veri né su una scheda grafica reale. Il collaudo su cartelle, modelli e biblioteca reali è in corso.
+Versione 0.14. Tutte le funzioni previste sono presenti in prima versione. Sono provate con dati fittizi e servizi simulati; la ricerca per significato e la dettatura sono provate con modelli simulati, non ancora con quelli veri né su una scheda grafica reale. Il collaudo su cartelle, modelli e biblioteca reali è in corso.
 
 ## Sviluppo
 

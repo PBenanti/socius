@@ -403,7 +403,9 @@
     box.appendChild(el('p', 'empty', text));
   }
 
+  var qTimer = null;   // la ricerca parte poco dopo l'ultima lettera: un controllo delle ripetizioni avviato nel frattempo la annulla
   function runRepeats() {
+    clearTimeout(qTimer);
     var text = $('rep-text').value;
     state.mode = 'rep';
     closeReader();
@@ -783,8 +785,7 @@
       grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', up);
     });
     $('split-close').onclick = function () { closeSplit(); };
-    var timer = null;
-    $('q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { state.shown = 60; state.year = null; state.mode = 'search'; doSearch(); }, state.qmode === 'senso' ? 480 : 160); });
+    $('q').addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(function () { state.shown = 60; state.year = null; state.mode = 'search'; doSearch(); }, state.qmode === 'senso' ? 480 : 160); });
     try { if (localStorage.getItem('socius.qmode') === 'senso') state.qmode = 'senso'; } catch (e) { /* si cerca per parole */ }
     var setMode = function (m) {
       state.qmode = m;
@@ -830,6 +831,6 @@
     }
   }
 
-  window.Socius = { version: '0.13.1', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
+  window.Socius = { version: '0.14.0', state: state, kvGet: kvGet, kvSet: kvSet, reindexAll: reindexAll, store: { getAll: getAll, put: put, del: del }, el: el, fmtDate: fmtDate, plural: plural, errText: errText, sourceById: sourceById, canPick: canPick, onShow: onShow, showView: showView, closeSplit: closeSplit, setLayout: setLayout, layout: layout, onLayout: onLayout, views: VIEWS, readerSelection: readerSelection, openReader: openReader, closeReader: closeReader, detachReader: function () { if (docked) floatPanel(docked); }, onIndex: onIndex, readerActions: readerActions };
   boot();
 })();

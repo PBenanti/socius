@@ -97,6 +97,7 @@
     { name: 'Apri il grafo', hint: 'in una seconda finestra', run: function () { if (S.openGraph) S.openGraph(); } },
     { name: 'Detta nel campo in cui stai scrivendo', hint: 'Ctrl M', run: function () { if (window.SociusDettatura) setTimeout(window.SociusDettatura.toggle, 80); } },
     { name: 'Cerca per significato', hint: 'Memoria dell\'opera', run: function () { S.showView('memoria'); var b = document.querySelector('#q-mode button[data-mode=senso]'); if (b) b.click(); } },
+    { name: 'Guida a questa sezione', hint: 'F1', run: function () { if (S.help) S.help(S.layout[S.layout.focus]); } },
     { name: 'Torna a una sola sezione', hint: 'chiude l\'affiancamento', run: function () { S.closeSplit(); } },
     { name: 'Cambia tema', hint: 'chiaro, scuro, come il sistema', run: nextTheme },
     { name: 'Informazioni e licenza', hint: '', run: function () { $('g-about').click(); } },
