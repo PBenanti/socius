@@ -109,13 +109,27 @@
   };
 
   // ------------------------------------------------------------------ dal grafo ricevuto a quello mostrato
-  function posKey() { return 'socius.grafo.pos.' + st.view + '.' + st.dim; }
-  function loadPos() { try { return JSON.parse(localStorage.getItem(posKey()) || '{}'); } catch (e) { return {}; } }
+  function posKey() { return 'socius.grafo.pos.' + st.view + '.' + st.dim + (st.layout === 'famiglie' ? '.famiglie' : ''); }
+  /* Le posizioni ricordate. In Spazio valgono solo se hanno davvero una profondità: posizioni tutte sullo stesso piano
+     (salvate per errore da un disegno in Piano) terrebbero il grafo schiacciato, perché su un piano le forze non hanno spinta in profondità. */
+  function loadPos() {
+    var o;
+    try { o = JSON.parse(localStorage.getItem(posKey()) || '{}') || {}; } catch (e) { o = {}; }
+    if (st.dim === '3d') {
+      var ids = Object.keys(o), lo = Infinity, hi = -Infinity;
+      ids.forEach(function (id) { var z = Number(o[id][2]) || 0; lo = Math.min(lo, z); hi = Math.max(hi, z); });
+      if (ids.length > 3 && hi - lo < 2) { try { localStorage.removeItem(posKey()); } catch (e) { /* resta, ma non si usa */ } return {}; }
+    }
+    return o;
+  }
+  /* Salva le posizioni del grafo che è sullo schermo, sotto la chiave con cui è stato disegnato:
+     al momento di ridisegnare, vista, dimensioni e disposizione possono essere già quelle nuove. */
+  var drawn = null;      // { key, layout, dim } del grafo disegnato
   function savePos() {
-    if (!G || !shown.nodes.length || shown.nodes.length > 5000 || (st.layout !== 'libera' && st.layout !== 'famiglie')) return;
+    if (!G || !drawn || !shown.nodes.length || shown.nodes.length > 5000 || (drawn.layout !== 'libera' && drawn.layout !== 'famiglie')) return;
     var o = {};
-    shown.nodes.forEach(function (n) { if (n.x != null) o[n.id] = [Math.round(n.x), Math.round(n.y), Math.round(n.z || 0)]; });
-    try { localStorage.setItem(posKey(), JSON.stringify(o)); } catch (e) { /* troppo grande: si rinuncia */ }
+    shown.nodes.forEach(function (n) { if (n.x != null && isFinite(n.x) && isFinite(n.y)) o[n.id] = [Math.round(n.x), Math.round(n.y), drawn.dim === '3d' ? Math.round(n.z || 0) : 0]; });
+    try { localStorage.setItem(drawn.key, JSON.stringify(o)); } catch (e) { /* troppo grande: si rinuncia */ }
   }
 
   function build() {
@@ -196,8 +210,9 @@
 
   function destroy() {
     if (rotTimer) { clearInterval(rotTimer); rotTimer = null; }
+    stopSweep();
     if (G && G._destructor) { try { G._destructor(); } catch (e) { /* già rilasciato */ } }
-    G = null;
+    G = null; drawn = null;
     $('g-canvas').textContent = '';
     $('g-names').textContent = '';
     pool = [];
@@ -217,7 +232,7 @@
       .onLinkClick(function (l) { selectLink(l); })
       .onBackgroundClick(function () { st.sel = null; st.selLink = null; nearSel = null; clearSide(); repaint(); pickLabels(); })
       .cooldownTime(hasPos ? 1800 : 8000)
-      .onEngineStop(function () { savePos(); if (!firstFit) { firstFit = true; G.zoomToFit(600, 70); } });
+      .onEngineStop(function () { savePos(); if (!firstFit) { firstFit = true; G.zoomToFit(600, 70); setTimeout(sweep, 800); } });
     if (is3) G.showNavInfo(false).nodeOpacity(1).linkOpacity(1).nodeResolution(14);
     else G.linkLineDash(function (l) { return l.certain ? null : [3, 3]; });
     if (st.layout === 'filiera') G.dagMode('lr').dagLevelDistance(is3 ? 46 : 38).onDagError(function () { /* cicli ignorati */ });
@@ -246,11 +261,31 @@
       G.d3Force('famiglie', force);
     }
     firstFit = hasPos;
+    drawn = { key: posKey(), layout: st.layout, dim: st.dim };
     G.graphData({ nodes: shown.nodes, links: shown.links });
-    if (hasPos) setTimeout(function () { if (G) G.zoomToFit(400, 70); }, 300);
+    if (hasPos) setTimeout(function () { if (G) G.zoomToFit(400, 70); setTimeout(sweep, 650); }, 300);
     else { setTimeout(function () { if (G) G.zoomToFit(900, 70); }, 1600); setTimeout(function () { if (G && !firstFit) G.zoomToFit(900, 70); }, 4200); }
     setRotate(st.rotate);
   }
+
+  /* In Spazio, appena il grafo è disposto, un breve giro attorno all'asse: fermo e visto di fronte, un grafo in tre dimensioni
+     sembra piatto. Si ferma al primo tocco, e non parte se si è chiesto al sistema di ridurre i movimenti. */
+  var sweepTimer = null;
+  function stopSweep() { if (sweepTimer) { clearInterval(sweepTimer); sweepTimer = null; } }
+  function sweep() {
+    stopSweep();
+    if (!G || !drawn || drawn.dim !== '3d' || st.rotate || shown.nodes.length < 3) return;
+    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { /* si procede */ }
+    var i = 0, steps = 46, mine = G;
+    sweepTimer = setInterval(function () {
+      if (G !== mine || st.rotate || ++i > steps) { stopSweep(); return; }
+      var cam = G.camera(), t = G.controls().target;
+      var dx = cam.position.x - t.x, dz = cam.position.z - t.z, a = 0.011 * Math.sin(Math.PI * i / steps) * 1.6;
+      G.cameraPosition({ x: t.x + dx * Math.cos(a) - dz * Math.sin(a), y: cam.position.y, z: t.z + dx * Math.sin(a) + dz * Math.cos(a) });
+    }, 30);
+  }
+  document.getElementById('g-canvas').addEventListener('pointerdown', stopSweep, true);
+  document.getElementById('g-canvas').addEventListener('wheel', stopSweep, { capture: true, passive: true });
 
   // ------------------------------------------------------------------ nomi sovrapposti al disegno
   var pool = [];
